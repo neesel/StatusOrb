@@ -1,0 +1,1416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OfficeCoin</title>
+<style>
+:root {
+  color-scheme: dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  background: #101115;
+  color: #f5f5f7;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 460px;
+  margin: auto;
+  padding: 25px 20px 50px;
+}
+h1 {
+  font-size: 26px;
+  margin: 0 0 22px;
+  letter-spacing: -0.03em;
+}
+h2 {
+  font-size: 16px;
+  margin: 0;
+}
+button,
+input {
+  font: inherit;
+}
+button {
+  border: 0;
+  border-radius: 12px;
+  background: #30333c;
+  color: inherit;
+  padding: 11px 15px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  filter: brightness(1.18);
+}
+button:disabled,
+input:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.primary {
+  background: #f1f1f4;
+  color: #16171a;
+  font-weight: 700;
+}
+.spotify-button {
+  background: #1db954;
+  color: #07170d;
+  font-weight: 700;
+}
+.muted {
+  color: #a6a8b2;
+  font-size: 13px;
+}
+.now {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 70px;
+}
+.cover {
+  width: 64px;
+  height: 64px;
+  background: #292b32;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.track {
+  overflow: hidden;
+}
+.track strong,
+.track span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.track span {
+  margin-top: 5px;
+}
+.coin-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 30px 0;
+}
+.coin {
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: #15161a;
+  border: 16px solid #565963;
+  box-shadow: 0 4px 30px #0008;
+  position: relative;
+  padding: 0;
+}
+.coin.red {
+  border-color: #e0161e;
+}
+.coin.green {
+  border-color: #16c84a;
+}
+.coin.pulse {
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    filter: brightness(0.5);
+  }
+}
+.coin-label {
+  font-size: 15px;
+  color: #d0d1d6;
+}
+.toggles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.toggle {
+  background: #21232a;
+  padding: 14px;
+  border-radius: 14px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.toggle input {
+  accent-color: #16c84a;
+  width: 19px;
+  height: 19px;
+}
+.card {
+  background: #1b1d23;
+  border: 1px solid #2a2d35;
+  border-radius: 18px;
+  padding: 18px;
+  margin: 14px 0;
+}
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.timer {
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  text-align: center;
+  margin: 15px 0;
+  font-variant-numeric: tabular-nums;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.stepper button {
+  padding: 5px 13px;
+}
+.stepper input {
+  width: 55px;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  color: inherit;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 15px;
+}
+.actions button {
+  flex: 1;
+}
+.calendar-line {
+  margin: 12px 0 3px;
+}
+.calendar-info {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.status-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 23px 0;
+}
+.status {
+  min-width: 0;
+}
+.status-title {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.status-detail {
+  font-size: 11px;
+  color: #a6a8b2;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #6e7078;
+  margin-right: 5px;
+}
+.dot.on {
+  background: #16c84a;
+}
+.dot.work {
+  background: #e8a82b;
+}
+.bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+details {
+  margin-top: 16px;
+  background: #1b1d23;
+  border: 1px solid #2a2d35;
+  border-radius: 14px;
+  padding: 13px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+label.field {
+  display: block;
+  margin-top: 14px;
+  font-size: 13px;
+  color: #c5c6cd;
+}
+.field input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid #424550;
+  border-radius: 8px;
+  background: #111216;
+  color: #fff;
+}
+.redirect {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.small-button {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.warning {
+  padding: 12px;
+  background: #482d20;
+  border-radius: 10px;
+  margin: 14px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#log {
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 200px;
+  overflow: auto;
+}
+#override {
+  margin-top: 10px;
+}
+#calendarAuth {
+  margin-top: 14px;
+}
+a {
+  color: #b4d2ff;
+}
+[hidden] {
+  display: none !important;
+}
+</style>
+</head>
+<body><main>
+<h1>OfficeCoin</h1>
+<div id="warning" class="warning" hidden></div><div id="mtuWarning" class="warning" hidden></div>
+<div class="now"><img id="cover" class="cover" alt="Album cover" hidden><div id="coverPlaceholder" class="cover" aria-hidden="true"></div><div class="track"><strong id="trackTitle">Nothing playing</strong><span id="trackArtist" class="muted">Connect Spotify to begin</span></div></div>
+<div class="coin-wrap"><button id="border" class="coin" disabled aria-label="Toggle border colour"><span id="coinLabel" class="coin-label">Disconnected</span></button></div>
+<div class="toggles"><label class="toggle">Pulse <input id="pulse" type="checkbox" disabled></label><label class="toggle">Flip display 180° <input id="flip" type="checkbox" disabled></label></div>
+<section class="card" aria-labelledby="pomoHeading"><div class="card-head"><h2 id="pomoHeading">Pomodoro</h2><span id="pomoStatus" class="muted">Idle</span></div><div id="timer" class="timer">25:00</div><div class="stepper"><button id="minus" disabled aria-label="Decrease minutes">−</button><input id="minutes" type="number" min="1" max="180" value="25" disabled aria-label="Pomodoro minutes"><span class="muted">min</span><button id="plus" disabled aria-label="Increase minutes">+</button></div><div class="actions"><button id="pomoAction" class="primary" disabled>Start</button><button id="pomoReset" disabled>Reset</button></div></section>
+<section class="card" aria-labelledby="calendarHeading"><div class="card-head"><h2 id="calendarHeading">Microsoft 365 calendar</h2><span id="calendarStatus" class="muted">Not signed in</span></div><div id="calendarInfo" class="calendar-line muted calendar-info">Sign in to sync your availability.</div><label class="toggle">Calendar controls colour <input id="auto" type="checkbox" disabled></label><div id="override" hidden><div id="overrideText" class="muted"></div><button id="resumeAuto" class="small-button">Resume auto</button></div><button id="calendarAuth" class="small-button">Sign in to Microsoft 365</button></section>
+<div class="status-row"><div class="status"><div class="status-title"><i id="displayDot" class="dot"></i>Display</div><div id="displayDetail" class="status-detail">Disconnected</div></div><div class="status"><div class="status-title"><i id="spotifyDot" class="dot"></i>Spotify</div><div id="spotifyDetail" class="status-detail">Not signed in</div></div><div class="status"><div class="status-title"><i id="m365Dot" class="dot"></i>Microsoft 365</div><div id="m365Detail" class="status-detail">Not signed in</div></div></div>
+<div class="bottom"><button id="connect" class="primary">Connect coin</button><button id="spotifyAuth" class="spotify-button">Connect Spotify</button></div>
+<details><summary>Settings</summary><label class="field">Spotify client ID<input id="spotifyId" autocomplete="off"></label><label class="field">Entra client ID<input id="entraId" autocomplete="off"></label><label class="field">Entra tenant<input id="tenant" autocomplete="off" placeholder="organizations"></label><p class="muted redirect">Redirect URI: <span id="redirect"></span></p><button id="copyRedirect" class="small-button">Copy redirect URI</button><p class="muted">Register the exact URI above. Spotify requires 127.0.0.1 rather than localhost for HTTP redirects. Spotify playback controls require Premium.</p><button id="forget" class="small-button">Forget coin</button><button id="spotifySignout" class="small-button">Sign out of Spotify</button></details>
+<details><summary>Log</summary><div id="log" role="log"></div></details>
+</main><script>
+'use strict';
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(),
+  dec = new TextDecoder();
+const redirect = location.origin + location.pathname;
+const storage = {
+
+  get(key, fallback = null) {
+    try {
+      const x = localStorage.getItem('oc.' + key);
+      return x === null ? fallback : JSON.parse(x);
+    } catch {
+      return fallback;
+    }
+  },
+
+  set(key, value) {
+    localStorage.setItem('oc.' + key, JSON.stringify(value));
+  },
+
+  del(key) {
+    localStorage.removeItem('oc.' + key);
+  },
+};
+const Ui = {
+
+  log(message, error) {
+    const text = error ? `${message}: ${error.message || error}` : message;
+    console[error ? 'error' : 'log'](text, ...(error ? [error] : []));
+    const line = document.createElement('div');
+    line.textContent = `${new Date().toLocaleTimeString()} ${text}`;
+    $('log').prepend(line);
+    while ($('log').children.length > 100) $('log').lastChild.remove();
+  },
+
+  status(name, state, detail) {
+    $(name + 'Dot').className = 'dot' + (state === 'on' ? ' on' : state === 'work' ? ' work' : '');
+    $(name + 'Detail').textContent = detail;
+  },
+
+  task(promise, message) {
+    Promise.resolve(promise).catch(e => Ui.log(message, e));
+  },
+};
+const UUID = n => `4f43000${n}-8d3e-4b6e-9c51-6f6666696365`;
+const Ble = {
+  device: null,
+  server: null,
+  ctrl: null,
+  image: null,
+  eventChar: null,
+  eventHandler: null,
+  ready: false,
+  mtu: 23,
+  queue: Promise.resolve(),
+  generation: 0,
+  imageId: 0,
+  imageRun: Promise.resolve(),
+  waiters: new Set(),
+  acks: new Map(),
+  results: new Map(),
+  retry: 0,
+  retryTimer: null,
+  connecting: false,
+  forgotten: false,
+
+  async choose() {
+    if (!navigator.bluetooth) throw new Error('Web Bluetooth is unavailable');
+    const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [UUID(1)] }] });
+    this.forgotten = false;
+    this.useDevice(device);
+    await this.connect();
+  },
+
+  useDevice(device) {
+    if (this.device && this.device !== device)
+      this.device.removeEventListener('gattserverdisconnected', this.disconnected);
+    this.device = device;
+    device.removeEventListener('gattserverdisconnected', this.disconnected);
+    device.addEventListener('gattserverdisconnected', this.disconnected);
+  },
+
+  disconnected() {
+    Ble.ready = false;
+    if (Ble.eventChar && Ble.eventHandler)
+      Ble.eventChar.removeEventListener('characteristicvaluechanged', Ble.eventHandler);
+    Ble.eventChar = null;
+    Ble.ctrl = Ble.image = Ble.server = null;
+    Ble.generation++;
+    Ble.wake();
+    Coin.disconnected();
+    $('mtuWarning').hidden = true;
+    if (storage.get('spotifyToken')) Ui.status('spotify', 'work', 'Waiting for display');
+    Ui.status('display', 'work', 'Reconnecting…');
+    if (!Ble.forgotten) Ble.schedule();
+  },
+
+  schedule() {
+    if (this.retryTimer || this.forgotten || !this.device) return;
+    const delay = Math.min(30000, 1000 * 2 ** Math.min(this.retry++, 5));
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      this.connect().catch(e => {
+        Ui.log('Reconnect failed', e);
+        this.schedule();
+      });
+    }, delay);
+  },
+
+  async connect() {
+    if (this.connecting || this.ready || !this.device) return;
+    this.connecting = true;
+    this.mtu = 23;
+    Ui.status('display', 'work', 'Connecting…');
+    try {
+      const device = this.device;
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(UUID(1));
+      const ctrl = await service.getCharacteristic(UUID(2));
+      const image = await service.getCharacteristic(UUID(3));
+      const event = await service.getCharacteristic(UUID(4));
+      if (!this.eventHandler) this.eventHandler = e => this.event(e);
+      if (this.eventChar)
+        this.eventChar.removeEventListener('characteristicvaluechanged', this.eventHandler);
+      this.eventChar = event;
+      event.addEventListener('characteristicvaluechanged', this.eventHandler);
+      this.server = server;
+      this.ctrl = ctrl;
+      this.image = image;
+      await event.startNotifications();
+      if (!server.connected || device !== this.device || this.forgotten)
+        throw new Error('Connection closed');
+      this.ready = true;
+      this.retry = 0;
+      this.generation++;
+      Ui.status('display', 'on', 'Connected');
+      this.showMtu();
+      Coin.render();
+      Ui.task(this.time(), 'Time sync failed');
+      Spotify.resync();
+      M365.evaluate();
+    } catch (e) {
+      this.ready = false;
+      if (this.device?.gatt.connected) this.device.gatt.disconnect();
+      Ui.status('display', 'work', 'Connection failed; retrying');
+      this.schedule();
+      throw e;
+    } finally {
+      this.connecting = false;
+    }
+  },
+
+  event(e) {
+    try {
+      const value = e.target.value;
+      const msg = JSON.parse(
+        dec.decode(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)),
+      );
+      if ((msg.type === 'hello' || msg.type === 'mtu') && Number.isFinite(msg.mtu)) {
+        this.mtu = Math.max(23, Math.floor(msg.mtu));
+        if (this.ready) this.showMtu();
+      }
+      if (msg.type === 'ack') {
+        this.acks.set(msg.id, msg.received);
+        this.wake();
+      } else if (msg.type === 'image') {
+        this.results.set(msg.id, !!msg.ok);
+        this.wake();
+      } else if (msg.type === 'cmd') Ui.task(Spotify.command(msg.cmd), 'Spotify command failed');
+      else Coin.event(msg);
+      if ((msg.type === 'hello' || msg.type === 'mtu') && this.ready) {
+        Spotify.resync();
+        Ui.task(this.time(), 'Time sync failed');
+        M365.pending = null;
+        M365.evaluate();
+      }
+    } catch (err) {
+      Ui.log('Invalid display event', err);
+    }
+  },
+
+  showMtu() {
+    const needed = enc.encode(
+      JSON.stringify({
+        type: 'track',
+        title: '',
+        artist: '',
+        album: '',
+        duration: 0,
+        position: 0,
+        playing: false,
+      }),
+    ).length;
+    $('mtuWarning').hidden = this.mtu - 3 >= needed;
+    $('mtuWarning').textContent =
+      `Bluetooth MTU ${this.mtu} is too small for some OfficeCoin messages. Web Bluetooth cannot negotiate an MTU; a different browser or Bluetooth stack may be needed.`;
+  },
+
+  enqueue(fn) {
+    const generation = this.generation;
+    const work = this.queue
+      .catch(() => {})
+      .then(() => {
+        if (!this.ready || generation !== this.generation) throw new Error('Display disconnected');
+        return fn();
+      });
+    this.queue = work.catch(() => {});
+    return work;
+  },
+
+  encode(message) {
+    const m = { ...message };
+    const limit = Math.min(512, Math.max(20, this.mtu - 3));
+    let bytes = enc.encode(JSON.stringify(m));
+    if (m.type === 'track') {
+      const originals = {};
+      for (const k of ['title', 'artist', 'album']) originals[k] = Array.from(m[k] || '');
+      while (bytes.length > limit) {
+        const key = ['title', 'artist', 'album'].reduce((a, b) =>
+          originals[a].length >= originals[b].length ? a : b,
+        );
+        if (!originals[key].length) break;
+        originals[key].splice(
+          Math.max(0, originals[key].length - Math.max(1, Math.ceil(originals[key].length / 8))),
+        );
+        m[key] = originals[key].length ? originals[key].join('').trimEnd() + '…' : '';
+        bytes = enc.encode(JSON.stringify(m));
+      }
+    }
+    if (bytes.length > limit)
+      throw new Error(
+        `CTRL message needs ${bytes.length} bytes but negotiated MTU ${this.mtu} allows ${limit}; reconnect with a larger MTU`,
+      );
+    return bytes;
+  },
+
+  send(message) {
+    return this.enqueue(() => this.ctrl.writeValueWithResponse(this.encode(message)));
+  },
+
+  time() {
+    return this.send({
+      type: 'time',
+      epoch: Math.floor(Date.now() / 1000),
+      offset: -new Date().getTimezoneOffset(),
+    });
+  },
+
+  wake() {
+    for (const f of [...this.waiters]) f();
+  },
+
+  waitUntil(test, timeout = 10000) {
+    return new Promise((resolve, reject) => {
+      let timer;
+      const check = () => {
+        try {
+          if (test()) {
+            cleanup();
+            resolve();
+          }
+        } catch (e) {
+          cleanup();
+          reject(e);
+        }
+      };
+      const cleanup = () => {
+        clearTimeout(timer);
+        this.waiters.delete(check);
+      };
+      this.waiters.add(check);
+      timer = setTimeout(() => {
+        cleanup();
+        reject(new Error('Image acknowledgement timed out'));
+      }, timeout);
+      check();
+    });
+  },
+
+  cancelImage() {
+    this.imageId++;
+    this.wake();
+  },
+
+  sendImage(jpeg) {
+    const id = ++this.imageId,
+      generation = this.generation;
+    this.wake();
+    const stale = () => id !== this.imageId || generation !== this.generation || !this.ready;
+    const run = async () => {
+      if (stale()) return;
+      this.acks.set(id, 0);
+      this.results.delete(id);
+      try {
+        await this.send({ type: 'image', id, size: jpeg.length });
+        let offset = 0;
+        while (offset < jpeg.length) {
+          if (stale()) return;
+          const n = Math.min(Math.max(20, this.mtu - 3), jpeg.length - offset);
+          await this.waitUntil(() => stale() || offset + n - (this.acks.get(id) || 0) <= 16384);
+          if (stale()) return;
+          const part = jpeg.slice(offset, offset + n);
+          await this.enqueue(() => {
+            if (stale()) return;
+            return this.image.writeValueWithoutResponse(part);
+          });
+          offset += n;
+        }
+        await this.waitUntil(() => stale() || this.results.has(id), 20000);
+        if (!stale() && !this.results.get(id)) throw new Error('Display rejected the cover');
+      } finally {
+        this.acks.delete(id);
+        this.results.delete(id);
+      }
+    };
+    const result = this.imageRun.catch(() => {}).then(run);
+    this.imageRun = result.catch(() => {});
+    return result;
+  },
+
+  async forget() {
+    this.forgotten = true;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    const device = this.device;
+    this.device = null;
+    this.ready = false;
+    if (this.eventChar && this.eventHandler)
+      this.eventChar.removeEventListener('characteristicvaluechanged', this.eventHandler);
+    this.eventChar = null;
+    this.generation++;
+    this.cancelImage();
+    if (device) {
+      device.removeEventListener('gattserverdisconnected', this.disconnected);
+      if (device.gatt.connected) device.gatt.disconnect();
+      if (typeof device.forget === 'function') await device.forget();
+      else Ui.log('Browser cannot revoke this device; remove it in browser Bluetooth settings.');
+    }
+    Coin.disconnected();
+    $('mtuWarning').hidden = true;
+    Ui.status('display', 'off', 'Disconnected');
+  },
+
+  async remembered() {
+    if (!navigator.bluetooth?.getDevices) return;
+    try {
+      const devices = await navigator.bluetooth.getDevices();
+      const device =
+        devices.find(d => d.name === 'OfficeCoin') || (devices.length === 1 ? devices[0] : null);
+      if (device) {
+        this.useDevice(device);
+        await this.connect();
+      }
+    } catch (e) {
+      Ui.log('Automatic Bluetooth connection unavailable; use Connect coin', e);
+    }
+  },
+};
+const Coin = {
+  color: null,
+  pulse: false,
+  flip: false,
+  pomo: null,
+  minutes: Math.max(1, Math.min(180, Number(storage.get('minutes', 25)) || 25)),
+
+  event(e) {
+    if (e.type === 'hello') {
+      this.color = e.border;
+      this.pulse = !!e.pulse;
+      this.flip = !!e.flip;
+    } else if (e.type === 'border') {
+      this.color = e.color;
+      if (e.source === 'device') M365.deviceOverride(e.color);
+      M365.pending = null;
+    } else if (e.type === 'settings') {
+      if (typeof e.pulse === 'boolean') this.pulse = e.pulse;
+      if (typeof e.flip === 'boolean') this.flip = e.flip;
+    } else if (e.type === 'pomo') {
+      this.pomo = {
+        state: e.state,
+        duration: e.duration,
+        remaining: e.remaining,
+        at: performance.now(),
+      };
+    }
+    this.render();
+    if (e.type === 'hello' || e.type === 'border') M365.evaluate();
+  },
+
+  disconnected() {
+    this.color = null;
+    this.pomo = null;
+    M365.pending = null;
+    this.render();
+  },
+
+  render() {
+    const ready = Ble.ready;
+    $('connect').disabled = ready || !navigator.bluetooth;
+    const button = $('border');
+    button.disabled = !ready || !this.color;
+    button.className = 'coin ' + (this.color || '') + (this.pulse ? ' pulse' : '');
+    $('coinLabel').textContent = this.color
+      ? this.color[0].toUpperCase() + this.color.slice(1)
+      : 'Disconnected';
+    $('pulse').checked = this.pulse;
+    $('flip').checked = this.flip;
+    for (const id of ['pulse', 'flip', 'minus', 'plus', 'minutes', 'pomoAction', 'pomoReset'])
+      $(id).disabled = !ready;
+    $('minutes').value = this.minutes;
+    const p = this.pomo;
+    let remaining = p
+      ? p.remaining - (p.state === 'running' ? Math.floor((performance.now() - p.at) / 1000) : 0)
+      : this.minutes * 60;
+    remaining = Math.max(0, remaining);
+    $('timer').textContent =
+      `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+    $('pomoStatus').textContent = p ? p.state[0].toUpperCase() + p.state.slice(1) : 'Idle';
+    $('pomoAction').textContent =
+      p?.state === 'running' ? 'Pause' : p?.state === 'paused' ? 'Resume' : 'Start';
+  },
+
+  setMinutes(value) {
+    this.minutes = Math.max(1, Math.min(180, Math.round(Number(value) || 1)));
+    storage.set('minutes', this.minutes);
+    this.render();
+  },
+
+  async toggleBorder() {
+    if (!this.color) return;
+    const color = this.color === 'red' ? 'green' : 'red';
+    M365.manualOverride();
+    await Ble.send({ type: 'border', color });
+  },
+
+  async pomoCommand() {
+    const state = this.pomo?.state || 'idle';
+    const msg = { type: 'pomo', cmd: state === 'running' ? 'pause' : 'start' };
+    if (state === 'idle' || state === 'done') msg.minutes = this.minutes;
+    await Ble.send(msg);
+  },
+};
+const OAuth = {
+
+  config(provider) {
+    if (provider === 'spotify')
+      return {
+        id: storage.get('spotifyId', ''),
+        authorize: 'https://accounts.spotify.com/authorize',
+        token: 'https://accounts.spotify.com/api/token',
+        scope: 'user-read-playback-state user-modify-playback-state user-read-currently-playing',
+      };
+    const tenant = storage.get('tenant', 'organizations') || 'organizations';
+    return {
+      id: storage.get('entraId', ''),
+      authorize: `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/authorize`,
+      token: `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/token`,
+      scope: 'openid profile offline_access User.Read Calendars.ReadBasic',
+    };
+  },
+
+  base64(bytes) {
+    return btoa(String.fromCharCode(...bytes))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+  },
+
+  random(n) {
+    return this.base64(crypto.getRandomValues(new Uint8Array(n)));
+  },
+
+  async begin(provider) {
+    const c = this.config(provider);
+    if (!c.id)
+      throw new Error(
+        `Enter the ${provider === 'spotify' ? 'Spotify' : 'Entra'} client ID in Settings first`,
+      );
+    if (!crypto.subtle || location.protocol === 'file:')
+      throw new Error('Serve this page at a secure HTTP origin to sign in');
+    const verifier = this.random(48),
+      state = `${provider}.${this.random(24)}`;
+    const challenge = this.base64(
+      new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(verifier))),
+    );
+    sessionStorage.setItem(
+      'oc.oauth.' + provider,
+      JSON.stringify({ state, verifier, id: c.id, token: c.token }),
+    );
+    const params = new URLSearchParams({
+      client_id: c.id,
+      response_type: 'code',
+      redirect_uri: redirect,
+      scope: c.scope,
+      state,
+      code_challenge_method: 'S256',
+      code_challenge: challenge,
+    });
+    location.assign(c.authorize + '?' + params);
+  },
+
+  async request(url, params) {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(params),
+    });
+    let data;
+    try {
+      data = await r.json();
+    } catch {
+      throw new Error(`Token endpoint returned HTTP ${r.status}`);
+    }
+    if (!r.ok) throw new Error(data.error_description || data.error || `HTTP ${r.status}`);
+    return data;
+  },
+
+  save(provider, data, old = {}) {
+    const token = {
+      access: data.access_token,
+      refresh: data.refresh_token || old.refresh,
+      expires: Date.now() + Number(data.expires_in || 3600) * 1000,
+      clientId: old.clientId || this.config(provider).id,
+      tokenUrl: old.tokenUrl || this.config(provider).token,
+    };
+    if (!token.access) throw new Error('No access token returned');
+    storage.set(provider + 'Token', token);
+    return token;
+  },
+
+  async callback() {
+    const url = new URL(location.href);
+    if (!url.searchParams.has('code') && !url.searchParams.has('error')) return;
+    const state = url.searchParams.get('state') || '';
+    const provider = state.split('.')[0];
+    history.replaceState(null, '', location.pathname + location.hash);
+    if (!['spotify', 'm365'].includes(provider)) throw new Error('Unknown OAuth state');
+    let saved;
+    try {
+      saved = JSON.parse(sessionStorage.getItem('oc.oauth.' + provider) || 'null');
+    } catch {
+      saved = null;
+    }
+    sessionStorage.removeItem('oc.oauth.' + provider);
+    if (!saved || saved.state !== state)
+      throw new Error('OAuth state mismatch; try signing in again');
+    if (url.searchParams.has('error'))
+      throw new Error(url.searchParams.get('error_description') || url.searchParams.get('error'));
+    const data = await this.request(saved.token, {
+      grant_type: 'authorization_code',
+      code: url.searchParams.get('code'),
+      redirect_uri: redirect,
+      client_id: saved.id,
+      code_verifier: saved.verifier,
+    });
+    this.save(provider, data, { clientId: saved.id, tokenUrl: saved.token });
+    if (provider === 'm365' && storage.get('auto', null) === null) storage.set('auto', true);
+    Ui.log(`${provider === 'm365' ? 'Microsoft 365' : 'Spotify'} signed in`);
+  },
+  refreshing: {},
+
+  async token(provider, force = false) {
+    const t = storage.get(provider + 'Token');
+    if (!t) throw new Error('Not signed in');
+    if (!force && t.expires > Date.now() + 60000) return t.access;
+    if (this.refreshing[provider]) return this.refreshing[provider];
+    this.refreshing[provider] = (async () => {
+      try {
+        if (!t.refresh) throw new Error('No refresh token');
+        const params = {
+          grant_type: 'refresh_token',
+          refresh_token: t.refresh,
+          client_id: t.clientId,
+        };
+        if (provider === 'm365') params.scope = this.config(provider).scope;
+        const result = await this.request(t.tokenUrl, params);
+        const current = storage.get(provider + 'Token');
+        if (!current || current.access !== t.access || current.refresh !== t.refresh)
+          throw new Error('Session changed');
+        return this.save(provider, result, t).access;
+      } catch (e) {
+        const current = storage.get(provider + 'Token');
+        if (current && current.access === t.access && current.refresh === t.refresh) {
+          storage.del(provider + 'Token');
+          if (provider === 'spotify') Spotify.signedOut();
+          else M365.signedOut();
+        }
+        throw new Error(`Session expired; sign in again (${e.message})`);
+      } finally {
+        delete this.refreshing[provider];
+      }
+    })();
+    return this.refreshing[provider];
+  },
+
+  async fetch(provider, url, options = {}) {
+    let token = await this.token(provider);
+    const request = () =>
+      fetch(url, {
+        ...options,
+        headers: { ...(options.headers || {}), Authorization: 'Bearer ' + token },
+      });
+    let response = await request();
+    if (response.status === 401) {
+      token = await this.token(provider, true);
+      response = await request();
+    }
+    return response;
+  },
+};
+const Spotify = {
+  busy: false,
+  pollAgain: false,
+  trackKey: null,
+  lastSent: null,
+  needsSync: true,
+  playing: false,
+  revision: 0,
+  session: 0,
+  coverUrl: null,
+
+  signedOut() {
+    this.session++;
+    this.revision++;
+    Ble.cancelImage();
+    this.trackKey = null;
+    this.lastSent = null;
+    this.needsSync = true;
+    this.playing = false;
+    Ui.status('spotify', 'off', 'Not signed in');
+    $('spotifyAuth').textContent = 'Connect Spotify';
+    $('trackTitle').textContent = 'Nothing playing';
+    $('trackArtist').textContent = 'Connect Spotify to begin';
+    this.showCover(null);
+  },
+
+  showCover(url) {
+    if (this.coverUrl) URL.revokeObjectURL(this.coverUrl);
+    this.coverUrl = url;
+    $('cover').hidden = !url;
+    $('coverPlaceholder').hidden = !!url;
+    if (url) $('cover').src = url;
+    else $('cover').removeAttribute('src');
+  },
+
+  resync() {
+    this.needsSync = true;
+    this.lastSent = null;
+    this.revision++;
+    Ble.cancelImage();
+    this.requestPoll();
+  },
+
+  requestPoll() {
+    if (this.busy) this.pollAgain = true;
+    else this.poll();
+  },
+
+  async poll() {
+    if (this.busy || !Ble.ready || !storage.get('spotifyToken')) return;
+    this.busy = true;
+    const generation = Ble.generation,
+      session = this.session;
+    try {
+      Ui.status('spotify', 'work', 'Checking playback…');
+      const started = Date.now();
+      const response = await OAuth.fetch('spotify', 'https://api.spotify.com/v1/me/player');
+      if (session !== this.session || generation !== Ble.generation || !Ble.ready) return;
+      if (response.status === 403) throw new Error('Spotify Premium may be required (403)');
+      if (response.status !== 204 && !response.ok)
+        throw new Error(`Playback request failed (HTTP ${response.status})`);
+      const data = response.status === 204 ? null : await response.json();
+      if (session !== this.session || generation !== Ble.generation || !Ble.ready) return;
+      if (!data?.item) {
+        if (this.trackKey !== null || this.needsSync) {
+          this.revision++;
+          Ble.cancelImage();
+          await Ble.send({ type: 'clear' });
+          this.trackKey = null;
+          this.lastSent = null;
+          this.needsSync = false;
+        }
+        this.playing = false;
+        $('trackTitle').textContent = 'Nothing playing';
+        $('trackArtist').textContent = 'No active playback';
+        this.showCover(null);
+        Ui.status('spotify', 'on', 'No active playback');
+        return;
+      }
+      const item = data.item;
+      const key = item.uri || item.id || `${item.name}:${item.duration_ms}`;
+      const playing = !!data.is_playing;
+      const position = Math.max(
+        0,
+        Math.min(
+          item.duration_ms || Infinity,
+          Math.round((data.progress_ms || 0) + (playing ? Date.now() - started : 0)),
+        ),
+      );
+      this.playing = playing;
+      const artist = (item.artists || []).map(a => a.name).join(', ');
+      $('trackTitle').textContent = item.name || 'Unknown track';
+      $('trackArtist').textContent = artist || 'Unknown artist';
+      if (key !== this.trackKey || this.needsSync) {
+        const revision = ++this.revision;
+        Ble.cancelImage();
+        this.showCover(null);
+        await Ble.send({
+          type: 'track',
+          title: item.name || '',
+          artist,
+          album: item.album?.name || '',
+          duration: Math.max(0, Math.round(item.duration_ms || 0)),
+          position,
+          playing,
+        });
+        this.trackKey = key;
+        this.needsSync = false;
+        this.lastSent = { position, playing, at: Date.now() };
+        const images = item.album?.images || [];
+        const image = [...images].sort(
+          (a, b) => (b.width || 0) * (b.height || 0) - (a.width || 0) * (a.height || 0),
+        )[0];
+        if (image?.url)
+          Ui.task(this.cover(image.url, revision, generation), 'Cover transfer failed');
+      } else {
+        const last = this.lastSent;
+        const expected = last ? last.position + (last.playing ? Date.now() - last.at : 0) : 0;
+        if (!last || playing !== last.playing || Math.abs(position - expected) > 2000) {
+          await Ble.send({ type: 'state', position, playing });
+          this.lastSent = { position, playing, at: Date.now() };
+        }
+      }
+      Ui.status('spotify', 'on', playing ? 'Playing' : 'Paused');
+      $('spotifyAuth').textContent = 'Spotify connected';
+    } catch (e) {
+      Ui.status('spotify', storage.get('spotifyToken') ? 'work' : 'off', e.message);
+      Ui.log('Spotify playback', e);
+    } finally {
+      this.busy = false;
+      if (this.pollAgain) {
+        this.pollAgain = false;
+        this.poll();
+      }
+    }
+  },
+
+  async cover(url, revision, generation) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Cover download HTTP ${response.status}`);
+    const blob = await response.blob();
+    if (revision !== this.revision || generation !== Ble.generation) return;
+    const bitmap = await createImageBitmap(blob);
+    try {
+      if (revision !== this.revision || generation !== Ble.generation) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 466;
+      const side = Math.min(bitmap.width, bitmap.height);
+      canvas
+        .getContext('2d')
+        .drawImage(
+          bitmap,
+          (bitmap.width - side) / 2,
+          (bitmap.height - side) / 2,
+          side,
+          side,
+          0,
+          0,
+          466,
+          466,
+        );
+      let jpeg = null;
+      for (let quality = 0.82; quality >= -0.001; quality -= 0.1) {
+        jpeg = await new Promise((resolve, reject) =>
+          canvas.toBlob(
+            b => (b ? resolve(b) : reject(new Error('JPEG encoding failed'))),
+            'image/jpeg',
+            Math.max(0, quality),
+          ),
+        );
+        if (jpeg.size <= 256 * 1024) break;
+      }
+      if (!jpeg || jpeg.size > 256 * 1024) throw new Error('Cover exceeds 256 KB');
+      if (revision !== this.revision || generation !== Ble.generation) return;
+      this.showCover(URL.createObjectURL(blob));
+      await Ble.sendImage(new Uint8Array(await jpeg.arrayBuffer()));
+    } finally {
+      bitmap.close();
+    }
+  },
+
+  async command(cmd) {
+    if (!storage.get('spotifyToken')) return;
+    let method, path;
+    if (cmd === 'next' || cmd === 'prev') {
+      method = 'POST';
+      path = cmd === 'next' ? 'next' : 'previous';
+    } else if (cmd === 'toggle') {
+      method = 'PUT';
+      path = this.playing ? 'pause' : 'play';
+    } else return;
+    const r = await OAuth.fetch('spotify', 'https://api.spotify.com/v1/me/player/' + path, {
+      method,
+    });
+    if (r.status === 403) {
+      Ui.status('spotify', 'work', 'Playback controls require Spotify Premium');
+      throw new Error('Playback controls require Spotify Premium (403)');
+    }
+    if (!r.ok) throw new Error(`Spotify control HTTP ${r.status}`);
+    this.requestPoll();
+  },
+};
+const M365 = {
+  items: null,
+  mail: null,
+  busy: false,
+  session: 0,
+  pending: null,
+  lastAttempt: 0,
+  status: null,
+  next: null,
+  override: storage.get('override', null),
+
+  signedOut() {
+    this.session++;
+    this.items = null;
+    this.mail = null;
+    this.status = null;
+    this.next = null;
+    this.pending = null;
+    this.override = null;
+    storage.del('override');
+    $('auto').disabled = true;
+    $('calendarStatus').textContent = 'Not signed in';
+    $('calendarInfo').textContent = 'Sign in to sync your availability.';
+    $('calendarAuth').textContent = 'Sign in to Microsoft 365';
+    $('override').hidden = true;
+    Ui.status('m365', 'off', 'Not signed in');
+  },
+
+  signOut() {
+    storage.del('m365Token');
+    this.signedOut();
+  },
+
+  get auto() {
+    return !!storage.get('auto', true);
+  },
+
+  setAuto(value) {
+    storage.set('auto', value);
+    this.lastAttempt = 0;
+    if (!value) this.pending = null;
+    this.evaluate();
+  },
+
+  manualOverride() {
+    if (!this.auto || this.status === null || !storage.get('m365Token')) return;
+    this.override = { status: this.status };
+    storage.set('override', this.override);
+    this.evaluate();
+  },
+
+  deviceOverride(color) {
+    if (this.status !== null && color !== (this.status ? 'red' : 'green')) this.manualOverride();
+  },
+
+  async refresh() {
+    if (this.busy || !storage.get('m365Token')) return;
+    this.busy = true;
+    const session = this.session;
+    try {
+      Ui.status('m365', 'work', 'Refreshing calendar…');
+      if (!this.mail) {
+        const r = await OAuth.fetch('m365', 'https://graph.microsoft.com/v1.0/me');
+        if (!r.ok) throw new Error(`Profile HTTP ${r.status}`);
+        const me = await r.json();
+        if (session !== this.session) return;
+        this.mail = me.mail || me.userPrincipalName;
+        if (!this.mail) throw new Error('No mailbox address in profile');
+      }
+      const date = n => new Date(n).toISOString().replace(/Z$/, '');
+      const now = Date.now();
+      const body = {
+        schedules: [this.mail],
+        startTime: { dateTime: date(now - 3600000), timeZone: 'UTC' },
+        endTime: { dateTime: date(now + 86400000), timeZone: 'UTC' },
+        availabilityViewInterval: 15,
+      };
+      const r = await OAuth.fetch(
+        'm365',
+        'https://graph.microsoft.com/v1.0/me/calendar/getSchedule',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+      );
+      if (!r.ok) throw new Error(`Calendar HTTP ${r.status}`);
+      const result = await r.json();
+      if (session !== this.session) return;
+      const schedule = result.value?.[0];
+      if (!schedule) throw new Error('No schedule returned');
+      if (schedule.error) throw new Error(schedule.error.message || 'Schedule unavailable');
+      const parse = s => {
+        if (!s) return NaN;
+        return Date.parse(/[zZ]$|[+-]\d\d:\d\d$/.test(s) ? s : s + 'Z');
+      };
+      this.items = (schedule.scheduleItems || [])
+        .map(x => ({
+          start: parse(x.start?.dateTime),
+          end: parse(x.end?.dateTime),
+          status: String(x.status || '').toLowerCase(),
+          subject: x.subject || '',
+        }))
+        .filter(x => Number.isFinite(x.start) && Number.isFinite(x.end) && x.end > x.start);
+      Ui.status('m365', 'on', this.mail);
+      $('calendarAuth').textContent = 'Sign out';
+      $('auto').disabled = false;
+      this.evaluate();
+    } catch (e) {
+      if (session !== this.session) return;
+      if (storage.get('m365Token')) {
+        Ui.status('m365', 'work', e.message);
+        $('calendarInfo').textContent = `Calendar unavailable: ${e.message}`;
+      } else this.signedOut();
+      Ui.log('Microsoft 365 calendar', e);
+    } finally {
+      this.busy = false;
+    }
+  },
+
+  evaluate() {
+    $('auto').checked = this.auto;
+    if (!this.items || !storage.get('m365Token')) return;
+    const now = Date.now();
+    const isBusy = at => this.items.some(x => x.status === 'busy' && x.start <= at && x.end > at);
+    const status = isBusy(now);
+    const boundaries = [
+      ...new Set(
+        this.items.flatMap(x => (x.status === 'busy' ? [x.start, x.end] : [])).filter(t => t > now),
+      ),
+    ].sort((a, b) => a - b);
+    const next = boundaries.find(t => isBusy(t) !== status) || null;
+    this.status = status;
+    this.next = next;
+    if (this.override && this.override.status !== status) {
+      this.override = null;
+      storage.del('override');
+    }
+    $('calendarStatus').textContent = status ? 'Busy · red' : 'Available · green';
+    const relevant = this.items
+      .filter(x => x.end > now)
+      .sort((a, b) => {
+        const ac = a.start <= now,
+          bc = b.start <= now;
+        return ac !== bc ? (ac ? -1 : 1) : a.start - b.start;
+      })[0];
+    const when = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    let info = next
+      ? `Next colour change ${when(next)}.`
+      : 'No colour change in the next 24 hours.';
+    if (relevant)
+      info += ` ${relevant.start <= now ? 'Current' : 'Next'}: ${relevant.subject || 'Calendar event'} (${when(relevant.start)}–${when(relevant.end)}).`;
+    $('calendarInfo').textContent = info;
+    $('override').hidden = !this.override || !this.auto;
+    $('overrideText').textContent = next
+      ? `Override until ${when(next)} (next calendar change)`
+      : 'Override until the next calendar change';
+    const color = status ? 'red' : 'green';
+    if (
+      this.auto &&
+      !this.override &&
+      Ble.ready &&
+      Coin.color &&
+      Coin.color !== color &&
+      this.pending !== color &&
+      Date.now() - this.lastAttempt > 10000
+    ) {
+      this.lastAttempt = Date.now();
+      this.pending = color;
+      Ble.send({ type: 'border', color }).catch(e => {
+        this.pending = null;
+        Ui.log('Calendar colour update failed', e);
+      });
+    }
+  },
+
+  resume() {
+    this.override = null;
+    storage.del('override');
+    this.pending = null;
+    this.lastAttempt = 0;
+    this.evaluate();
+  },
+};
+$('redirect').textContent = redirect;
+$('spotifyId').value = storage.get('spotifyId', '');
+$('entraId').value = storage.get('entraId', '');
+$('tenant').value = storage.get('tenant', 'organizations');
+for (const [id, key] of [
+  ['spotifyId', 'spotifyId'],
+  ['entraId', 'entraId'],
+  ['tenant', 'tenant'],
+])
+  $(id).addEventListener('change', () =>
+    storage.set(key, $(id).value.trim() || (key === 'tenant' ? 'organizations' : '')),
+  );
+$('copyRedirect').addEventListener('click', () =>
+  Ui.task(
+    navigator.clipboard.writeText(redirect).then(() => Ui.log('Redirect URI copied')),
+    'Copy failed',
+  ),
+);
+$('connect').addEventListener('click', () => Ui.task(Ble.choose(), 'Bluetooth connection failed'));
+$('forget').addEventListener('click', () => Ui.task(Ble.forget(), 'Could not forget coin'));
+$('border').addEventListener('click', () => Ui.task(Coin.toggleBorder(), 'Border update failed'));
+for (const key of ['pulse', 'flip'])
+  $(key).addEventListener('change', () => {
+    const desired = $(key).checked;
+    $(key).checked = Coin[key];
+    Ui.task(Ble.send({ type: 'settings', [key]: desired }), 'Settings update failed');
+  });
+$('minus').addEventListener('click', () => Coin.setMinutes(Coin.minutes - 1));
+$('plus').addEventListener('click', () => Coin.setMinutes(Coin.minutes + 1));
+$('minutes').addEventListener('change', () => Coin.setMinutes($('minutes').value));
+$('pomoAction').addEventListener('click', () =>
+  Ui.task(Coin.pomoCommand(), 'Pomodoro command failed'),
+);
+$('pomoReset').addEventListener('click', () =>
+  Ui.task(Ble.send({ type: 'pomo', cmd: 'reset' }), 'Pomodoro reset failed'),
+);
+$('auto').addEventListener('change', () => M365.setAuto($('auto').checked));
+$('resumeAuto').addEventListener('click', () => M365.resume());
+$('spotifyAuth').addEventListener('click', () => {
+  if (storage.get('spotifyToken')) {
+    Ui.log('Spotify is already signed in; use Settings to sign out.');
+    return;
+  }
+  Ui.task(OAuth.begin('spotify'), 'Spotify sign-in failed');
+});
+$('spotifySignout').addEventListener('click', () => {
+  storage.del('spotifyToken');
+  Spotify.signedOut();
+});
+$('calendarAuth').addEventListener('click', () => {
+  if (storage.get('m365Token')) M365.signOut();
+  else Ui.task(OAuth.begin('m365'), 'Microsoft 365 sign-in failed');
+});
+async function start() {
+  if (!navigator.bluetooth) {
+    $('warning').hidden = false;
+    $('warning').textContent =
+      'Web Bluetooth is unavailable. Use Chrome or Edge on a secure origin (HTTPS, http://127.0.0.1 or localhost). OAuth redirects do not work from file://.';
+    $('connect').disabled = true;
+  } else if (location.protocol === 'file:') {
+    $('warning').hidden = false;
+    $('warning').textContent =
+      'Serve this page over HTTP on 127.0.0.1; file:// cannot be used for OAuth redirects.';
+  }
+  try {
+    await OAuth.callback();
+  } catch (e) {
+    Ui.log('Sign-in failed', e);
+  }
+  Coin.render();
+  if (storage.get('spotifyToken')) {
+    Ui.status('spotify', 'work', 'Signed in; waiting for display');
+    $('spotifyAuth').textContent = 'Spotify connected';
+  }
+  if (storage.get('m365Token')) {
+    $('calendarAuth').textContent = 'Sign out';
+    $('auto').disabled = false;
+    M365.refresh();
+  } else M365.signedOut();
+  Ble.remembered();
+}
+setInterval(() => {
+  Coin.render();
+  M365.evaluate();
+}, 1000);
+setInterval(() => Spotify.poll(), 3000);
+setInterval(() => M365.refresh(), 60000);
+setInterval(() => {
+  for (const p of ['spotify', 'm365'])
+    if (storage.get(p + 'Token')) Ui.task(OAuth.token(p), `${p} token refresh failed`);
+}, 60000);
+setInterval(
+  () => {
+    if (Ble.ready) Ui.task(Ble.time(), 'Time sync failed');
+  },
+  30 * 60 * 1000,
+);
+start();
+</script></body></html>

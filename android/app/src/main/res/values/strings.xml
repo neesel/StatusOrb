@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OfficeCoin</string>
+    <string name="authorize">Authorize Spotify</string>
+    <string name="start_bridge">Start bridge</string>
+    <string name="stop_bridge">Stop bridge</string>
+    <string name="spotify">Spotify</string>
+    <string name="display">Display</string>
+    <string name="border_red">Red</string>
+    <string name="border_green">Green</string>
+    <string name="border_unknown">—</string>
+    <string name="border_toggle_description">Display border: %1$s. Tap to switch.</string>
+    <string name="notif_channel">OfficeCoin bridge</string>
+    <string name="notif_title">OfficeCoin bridge running</string>
+    <string name="missing_client_id">Set spotify.clientId in android/local.properties and rebuild.</string>
+    <string name="spotify_missing">Spotify is not installed on this device.</string>
+    <string name="permissions_denied">Bluetooth permissions are required.</string>
+    <string name="pulse_setting">Static / Pulse</string>
+    <string name="flip_display">Flip display 180°</string>
+    <string name="pomodoro">Pomodoro</string>
+    <string name="minutes">Minutes</string>
+    <string name="minutes_value">%1$d</string>
+    <string name="minutes_decrease">Decrease minutes</string>
+    <string name="minutes_increase">Increase minutes</string>
+    <string name="minus">−</string>
+    <string name="plus">+</string>
+    <string name="countdown">%1$02d:%2$02d</string>
+    <string name="pomo_done">Done · %1$s</string>
+    <string name="pomo_start">Start</string>
+    <string name="pomo_pause">Pause</string>
+    <string name="pomo_resume">Resume</string>
+    <string name="pomo_reset">Reset</string>
+</resources>

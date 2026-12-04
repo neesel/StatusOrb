@@ -1,0 +1,39 @@
+<variant
+    name="debug"
+    package="com.officecoin.app"
+    minSdkVersion="26"
+    targetSdkVersion="35"
+    debuggable="true"
+    mergedManifest="build\intermediates\merged_manifest\debug\processDebugMainManifest\AndroidManifest.xml"
+    proguardFiles="build\intermediates\default_proguard_files\global\proguard-android-optimize.txt-9.2.0"
+    partialResultsDir="build\intermediates\lint_partial_results\debug\lintAnalyzeDebug\out"
+    desugaredMethodsFiles="C:\Users\joach\.gradle\caches\9.4.1\transforms\9b8ab8881de04c31beab14948422d078\transformed\D8BackportedDesugaredMethods.txt">
+  <buildFeatures/>
+  <sourceProviders>
+    <sourceProvider
+        manifests="src\main\AndroidManifest.xml"
+        javaDirectories="src\main\java;src\debug\java;src\main\kotlin;src\debug\kotlin"
+        resDirectories="src\main\res;src\debug\res"
+        assetsDirectories="src\main\assets;src\debug\assets"
+        keepRulesDirectories="src\main\keepRules;src\debug\keepRules"/>
+  </sourceProviders>
+  <testSourceProviders>
+  </testSourceProviders>
+  <testFixturesSourceProviders>
+  </testFixturesSourceProviders>
+  <manifestPlaceholders>
+    <placeholder
+        name="redirectHostName"
+        value="callback" />
+    <placeholder
+        name="redirectSchemeName"
+        value="officecoin" />
+  </manifestPlaceholders>
+  <artifact
+      classOutputs="build\intermediates\javac\debug\compileDebugJavaWithJavac\classes;build\intermediates\built_in_kotlinc\debug\compileDebugKotlin\classes;build\intermediates\compile_r_class_jar\debug\generateDebugRFile\R.jar"
+      type="MAIN"
+      applicationId="com.officecoin.app"
+      generatedSourceFolders="build\generated\ap_generated_sources\debug\out;build\generated\source\buildConfig\debug"
+      desugaredMethodsFiles="C:\Users\joach\.gradle\caches\9.4.1\transforms\9b8ab8881de04c31beab14948422d078\transformed\D8BackportedDesugaredMethods.txt">
+  </artifact>
+</variant>

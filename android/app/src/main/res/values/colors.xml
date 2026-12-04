@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same colours as the display's ring (firmware/main/ui.c). -->
+    <color name="border_red">#E0161E</color>
+    <color name="border_green">#16C84A</color>
+    <color name="border_unknown">#5A5A64</color>
+    <color name="coin_face">#0B0B0F</color>
+
+    <color name="light_on">#2ECC71</color>
+    <color name="light_busy">#F5A623</color>
+    <color name="light_off">#5A5A64</color>
+</resources>

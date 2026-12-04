@@ -1,0 +1,215 @@
+# OfficeCoin
+
+A round "now playing" puck for the office. A **Waveshare ESP32-S3-Touch-AMOLED-1.32** (466×466 round AMOLED)
+shows what Spotify is playing on your Android phone. The two talk over Bluetooth Low Energy.
+
+```
+┌──────────── Android phone ────────────┐          BLE          ┌──── ESP32-S3 AMOLED ────┐
+│ Spotify app ◄─ App Remote SDK ─► OfficeCoin bridge ◄──────────► OfficeCoin firmware     │
+│              (auth via installed app)  │  JSON + JPEG cover     │ LVGL 9 + NimBLE         │
+└────────────────────────────────────────┘                       └─────────────────────────┘
+```
+
+What the display does. It has four screens; **swipe up / down** cycles through them (wrapping): colour → music → pomodoro → clock. The current screen survives reboots.
+
+- **Colour:** the whole screen in red or green.
+- **Music (Spotify):**
+  - The album cover is the background, darkened toward the bottom so the text stays readable.
+  - Song title, artist and album sit below the centre; long texts scroll.
+  - A progress bar shows elapsed time on the left and remaining time on the right.
+  - **Swipe left / right** skips to the next / previous track.
+  - **Long hold** (~0.7 s, finger still) plays or pauses.
+  - **Idle:** when nothing has played for 10 s (paused, or no track at all), the music info is replaced by the full-screen colour. It returns as soon as playback starts.
+- **Pomodoro:** a big mm:ss countdown with a progress arc.
+  - **Long hold** starts, pauses or resumes it, and resets it once it's done.
+  - The duration (1–180 min, default 25) is set from the app or the browser. Starting it from the app or browser switches to this screen.
+  - When time is up, the coin jumps to this screen and shows "Time's up".
+- **Clock:** time and date, set by the phone or browser on connect (the coin has no RTC battery).
+- **Double tap** (any screen) toggles red ↔ green. The colour shows as the 15px outer ring, or fills the screen on the colour screen and when the music screen is idle.
+- **Pulse / static** (set in the app or browser) applies to both colours:
+  - The ring pulses its opacity.
+  - The full-screen colour pulses through the panel's own brightness, so nothing is redrawn and there's no tearing.
+- **Flip** (set in the app or browser) rotates the UI 180°, for moving the coin from the desk to hanging on a monitor.
+  - The default orientation is `LV_DISPLAY_ROTATION_180`.
+  - Touch is polled every 15 ms, because the BSP's interrupt mode drops short taps.
+  - Every touch logs a `ui: touch (x,y)->(x,y) held N ms` line in `idf.py monitor`.
+- Colour, pulse, flip, screen and pomodoro duration are stored in NVS.
+- Two clients (the phone and a browser) can be connected at the same time.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `firmware/` | ESP-IDF 5.4 project: LVGL 9.2, NimBLE, Waveshare BSP, `esp_jpeg` |
+| `firmware/main/protocol.h` | **The BLE protocol contract** (UUIDs, messages, flow control) |
+| `android/` | Kotlin Android app: Spotify App Remote 0.8.0 + auth 2.1.0, BLE bridge foreground service |
+| `web/` | Self-contained browser page (Web Bluetooth, Spotify Web API, Microsoft 365 free/busy) + `serve.ps1` |
+| `tools/idf-env.ps1` | Loads the ESP-IDF environment in PowerShell |
+| `tools/make_fonts.ps1` | Regenerates the Montserrat LVGL fonts (Latin-1 + Latin Extended-A) |
+
+Why not MicroPython? Full-screen 466×466 JPEG covers, a smooth pulsing ring and
+reliable BLE transfers of about 60 KB need native LVGL, a DMA-driven QSPI display and NimBLE, so the firmware uses ESP-IDF.
+
+## Firmware
+
+### Build and flash
+
+Requirements: ESP-IDF **v5.4**. Its components (LVGL, the BSP and esp_jpeg) are fetched automatically by the component manager.
+
+```powershell
+. .\tools\idf-env.ps1          # or: your own ESP-IDF 5.4 export script
+cd firmware
+idf.py build
+idf.py -p COM5 flash monitor   # replace COM5 with the board's port
+```
+
+`tools\idf-env.ps1` points at this machine's IDF install (`IDF_TOOLS_PATH=D:\NowPlaying\ESP`). Adjust it if
+your setup differs. If you change `sdkconfig.defaults`, delete `firmware\sdkconfig` before rebuilding.
+
+### Structure
+
+| File | Role |
+|---|---|
+| `main.c` | NVS settings, display start, app task. Parses CTRL JSON (cJSON), sets the clock, routes events per client. |
+| `ble.c` | NimBLE peripheral for up to 2 clients: GATT service, cover reassembly with acks, advertising, MTU events |
+| `ui.c` | LVGL screens (colour, music, pomodoro, clock), colour ring/pulse, flip, gesture detection, pomodoro timer |
+| `cover.c` | JPEG → RGB565 decode into PSRAM, centring, readability gradient |
+| `fonts/` | Montserrat Bold 30 / SemiBold 22 / Medium 18, plus SemiBold 100 clock digits; 4bpp (SIL OFL, see `OFL-Montserrat.txt`) |
+
+## Android app
+
+### 1. Register the app with Spotify
+
+1. Open the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and **Create app**.
+   - Redirect URI: `officecoin://callback`
+   - APIs used: tick **Android**
+2. In the app settings, add the Android package:
+   - Package name: `com.officecoin.app`
+   - SHA1 fingerprint of your signing key. For debug builds, either command works:
+
+     ```powershell
+     cd android; .\gradlew.bat signingReport
+     # or
+     keytool -list -v -keystore $env:USERPROFILE\.android\debug.keystore -alias androiddebugkey -storepass android -keypass android
+     ```
+3. While the app is in *Development mode*, add every Spotify account that will use it under **User Management**.
+   Skip/previous control needs Spotify Premium.
+
+### 2. Configure and build
+
+Put the client ID in `android/local.properties`. This file is not committed, and Android Studio creates it with `sdk.dir`:
+
+```properties
+spotify.clientId=your_client_id_here
+# optional, defaults shown; must match the dashboard redirect URI
+spotify.redirectScheme=officecoin
+spotify.redirectHost=callback
+```
+
+Build with JDK 17+ (Android Studio's bundled JBR, or any Temurin/OpenJDK):
+
+```powershell
+cd android
+.\gradlew.bat assembleDebug           # app\build\outputs\apk\debug\app-debug.apk
+.\gradlew.bat installDebug            # with a phone connected over adb
+```
+
+The Spotify App Remote SDK is not on Maven. Its `.aar` lives in `android/app/libs/` and comes from the
+[spotify/android-sdk releases](https://github.com/spotify/android-sdk/releases).
+
+### 3. Use
+
+1. Install and log in to the Spotify app on the phone.
+2. Open OfficeCoin and tap **Authorize Spotify**. This uses the *Spotify installed on the device* flow:
+   the Spotify app shows the consent screen for the `app-remote-control` scope, and no browser is involved.
+3. Tap **Start bridge** and grant the Bluetooth (and notification) permissions. A foreground service then:
+   - connects to Spotify through App Remote and follows the player state;
+   - scans for the OfficeCoin service UUID, connects, and reconnects automatically;
+   - sends the track metadata and position, plus the cover. The cover is centre-cropped to 466×466 and sent as a baseline JPEG of about 40–70 KB.
+   - executes `next` / `prev` commands coming from swipes on the display.
+
+The screen shows the cover and track above a round button that mirrors and switches the display colour. The settings card controls static/pulsing mode (for either colour) and 180° rotation. Its Pomodoro controls set a remembered 1–180 minute duration and start, pause, resume or reset the display timer; the countdown updates locally. These controls are available when the display is connected. The bridge also synchronizes the display clock on connection and every 30 minutes. At the bottom are Spotify and Display status lights and the **Authorize** / **Start bridge** buttons; lights are green when connected, amber while connecting, and grey when stopped.
+
+| File | Role |
+|---|---|
+| `MainActivity.kt` | Authorization, permissions, status screen |
+| `BridgeService.kt` | Foreground service: Spotify ↔ display relay, resend on reconnect |
+| `SpotifyController.kt` | App Remote connection (auto-retry), player state, cover loading, next/prev |
+| `BleLink.kt` | GATT client: scan/connect loop, serialized GATT operations, windowed cover upload |
+| `Protocol.kt` / `CoverEncoder.kt` | Message building (kept under 512 bytes), JPEG encoding |
+
+## BLE protocol
+
+Service `4f430001-8d3e-4b6e-9c51-6f6666696365`. The device advertises the UUID, and its name `OfficeCoin` is in the scan response.
+
+| Characteristic | UUID | Properties | Content |
+|---|---|---|---|
+| CTRL | `4f430002-…` | write | UTF-8 JSON from a client, ≤ 512 bytes |
+| IMAGE | `4f430003-…` | write without response | raw JPEG bytes of the announced cover |
+| EVENT | `4f430004-…` | notify, read | UTF-8 JSON from display |
+
+Up to two clients can be connected. `firmware/main/protocol.h` is the full reference.
+
+Client → display:
+
+```json
+{"type":"track","title":"…","artist":"…","album":"…","duration":215000,"position":1200,"playing":true}
+{"type":"state","position":64000,"playing":false}
+{"type":"image","id":7,"size":58213}
+{"type":"clear"}
+{"type":"border","color":"green"}
+{"type":"settings","pulse":true,"flip":false}
+{"type":"time","epoch":1733300000,"offset":60}
+{"type":"pomo","cmd":"start","minutes":25}
+```
+
+How the display handles these:
+
+- `pomo` commands are `set`, `start`, `pause` and `reset`.
+- Each `border`, `settings` and `pomo` command is confirmed with the matching event, sent to all clients.
+- The client that last sent `track`/`state` is the *music source* and receives the `cmd` events. `clear` from another client is ignored while a music source is connected.
+
+Display → client:
+
+```json
+{"type":"hello","fw":"1.1.0","border":"red","pulse":true,"flip":false,"screen":"music","mtu":517}
+{"type":"pomo","state":"running","duration":1500,"remaining":1234}
+{"type":"cmd","cmd":"next"}
+{"type":"border","color":"green","source":"device"}
+{"type":"settings","pulse":true,"flip":false}
+{"type":"screen","screen":"pomo"}
+{"type":"mtu","mtu":517}
+{"type":"ack","id":7,"received":16384}
+{"type":"image","id":7,"ok":true}
+```
+
+Notes on the events:
+
+- A border `source` of `device` means a double tap on the coin; `remote` means a client sent the `border` command.
+- `pomo` events are only sent when the state changes; clients count down locally.
+
+How a cover is transferred:
+
+1. The phone requests MTU 517 and announces the image on CTRL.
+2. It streams the image on IMAGE in MTU−3 chunks.
+3. The display acks every 4096 bytes and at the end. The phone never has more than 16384 unacknowledged bytes in flight.
+4. Covers must be baseline JPEGs of at most 466×466 pixels and 256 KB. Smaller images are centred.
+5. Announcing a new image cancels any transfer still in progress.
+
+## Notes
+
+- Swipe and tap thresholds are at the top of `firmware/main/ui.c`. Border colours and pulse speed are there too.
+- The Spotify auth library is pinned to 2.1.0, the version shipped with App Remote 0.8.0. Newer auth releases
+  (3.x–5.x) change the manifest requirements; see the android-auth changelog before upgrading.
+
+## Browser page
+
+The self-contained browser page connects to OfficeCoin over Web Bluetooth and bridges Spotify playback, controls, covers, Pomodoro and display settings. It can also use Microsoft 365 calendar availability to control the ring. Use Chrome or Edge on a secure origin; OAuth redirects do not work from `file://`.
+
+1. In PowerShell, run `.\web\serve.ps1` from the repository root and open **http://127.0.0.1:8000/officecoin.html**. The server uses Python, or `npx` if Python is unavailable.
+2. In the Spotify developer dashboard, register **http://127.0.0.1:8000/officecoin.html** as a redirect URI and enter the client ID in the page's Settings. Spotify requires the numeric loopback address, not `localhost`. Spotify playback controls require Premium.
+3. In Entra ID, create an app registration and under **Authentication** add a **Single-page application** platform with the same redirect URI. Add Microsoft Graph delegated permissions **User.Read**, **Calendars.ReadBasic**, and **offline_access**; enter the client ID and tenant in Settings and sign in.
+
+Calendar auto mode sets **busy = red** and **everything else = green**. A manual colour selection on the page or a double tap on the coin overrides auto mode until the next busy/not-busy change; **Resume auto** clears it sooner. The override survives page reloads. The phone and browser can both connect to the coin at the same time; the last client to send playback state receives its music commands.
+
+Web Bluetooth cannot request an MTU. If the negotiated MTU is too small even for the required JSON control messages, the page reports the problem; a different browser/Bluetooth stack may be needed. Spotify and Microsoft tokens are stored in the browser's local storage on this origin.

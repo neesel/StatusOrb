@@ -1,0 +1,63 @@
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.android.application)
+}
+
+// Spotify client ID / redirect URI: set in local.properties (preferred) or gradle.properties.
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun prop(name: String, default: String): String =
+    localProps.getProperty(name) ?: (project.findProperty(name) as String?) ?: default
+
+val spotifyClientId = prop("spotify.clientId", "")
+val redirectScheme = prop("spotify.redirectScheme", "officecoin")
+val redirectHost = prop("spotify.redirectHost", "callback")
+
+android {
+    namespace = "com.officecoin.app"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.officecoin.app"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0.0"
+
+        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"$spotifyClientId\"")
+        buildConfigField("String", "SPOTIFY_REDIRECT_URI", "\"$redirectScheme://$redirectHost\"")
+        manifestPlaceholders["redirectSchemeName"] = redirectScheme
+        manifestPlaceholders["redirectHostName"] = redirectHost
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation(files("libs/spotify-app-remote-release-0.8.0.aar"))
+    implementation(libs.gson) // required by App Remote's default JSON mapper
+    implementation(libs.spotify.auth)
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.material)
+    implementation(libs.androidx.lifecycle.service)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.kotlinx.coroutines.android)
+}
