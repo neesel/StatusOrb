@@ -1,6 +1,6 @@
 <variant
     name="debug"
-    package="com.officecoin.app"
+    package="com.statusorb.app"
     minSdkVersion="26"
     targetSdkVersion="35"
     debuggable="true"
@@ -26,7 +26,7 @@
         value="callback" />
     <placeholder
         name="redirectSchemeName"
-        value="officecoin" />
+        value="statusorb" />
   </manifestPlaceholders>
   <artifact
       type="UNIT_TEST">

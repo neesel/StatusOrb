@@ -10,7 +10,7 @@ D:/Code/skenmini/firmware/build/CMakeFiles/monitor.dir
 D:/Code/skenmini/firmware/build/CMakeFiles/flash.dir
 D:/Code/skenmini/firmware/build/CMakeFiles/encrypted-flash.dir
 D:/Code/skenmini/firmware/build/CMakeFiles/_project_elf_src.dir
-D:/Code/skenmini/firmware/build/CMakeFiles/officecoin.elf.dir
+D:/Code/skenmini/firmware/build/CMakeFiles/statusorb.elf.dir
 D:/Code/skenmini/firmware/build/CMakeFiles/size.dir
 D:/Code/skenmini/firmware/build/CMakeFiles/size-files.dir
 D:/Code/skenmini/firmware/build/CMakeFiles/size-components.dir

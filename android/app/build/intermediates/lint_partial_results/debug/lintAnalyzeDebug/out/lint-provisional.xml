@@ -7,13 +7,13 @@
         message="When targeting Android 13 or higher, posting a permission requires holding the `POST_NOTIFICATIONS` permission">
         <fix-data missing="android.permission.POST_NOTIFICATIONS"/>
         <location
-            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/officecoin/app/BridgeService.kt"
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/statusorb/app/BridgeService.kt"
             line="333"
             column="9"
-            startOffset="12181"
+            startOffset="12177"
             endLine="333"
             endColumn="107"
-            endOffset="12279"/>
+            endOffset="12275"/>
     </incident>
 
     <incident

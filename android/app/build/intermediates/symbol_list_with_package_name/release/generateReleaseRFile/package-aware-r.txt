@@ -1,4 +1,4 @@
-com.officecoin.app
+com.statusorb.app
 color border_green
 color border_red
 color border_unknown
@@ -59,4 +59,4 @@ string spotify
 string spotify_missing
 string start_bridge
 string stop_bridge
-style Theme_OfficeCoin
+style Theme_StatusOrb

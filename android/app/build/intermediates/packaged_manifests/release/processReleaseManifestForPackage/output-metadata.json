@@ -4,7 +4,7 @@
     "type": "PACKAGED_MANIFESTS",
     "kind": "Directory"
   },
-  "applicationId": "com.officecoin.app",
+  "applicationId": "com.statusorb.app",
   "variantName": "release",
   "elements": [
     {

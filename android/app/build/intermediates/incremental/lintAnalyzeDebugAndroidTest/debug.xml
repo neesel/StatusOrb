@@ -1,6 +1,6 @@
 <variant
     name="debug"
-    package="com.officecoin.app"
+    package="com.statusorb.app"
     minSdkVersion="26"
     targetSdkVersion="35"
     debuggable="true"
@@ -27,11 +27,11 @@
         value="callback" />
     <placeholder
         name="redirectSchemeName"
-        value="officecoin" />
+        value="statusorb" />
   </manifestPlaceholders>
   <artifact
       type="INSTRUMENTATION_TEST"
-      applicationId="com.officecoin.app.test"
+      applicationId="com.statusorb.app.test"
       desugaredMethodsFiles="C:\Users\joach\.gradle\caches\9.4.1\transforms\9b8ab8881de04c31beab14948422d078\transformed\D8BackportedDesugaredMethods.txt">
   </artifact>
 </variant>

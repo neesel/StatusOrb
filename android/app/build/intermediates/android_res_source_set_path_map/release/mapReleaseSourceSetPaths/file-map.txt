@@ -1,8 +1,8 @@
-com.officecoin.app-pngs-0 D:\Code\skenmini\android\app\build\generated\res\pngs\release
-com.officecoin.app-updated_navigation_xml-1 D:\Code\skenmini\android\app\build\generated\updated_navigation_xml\release
-com.officecoin.app-packageReleaseResources-2 D:\Code\skenmini\android\app\build\intermediates\incremental\release\packageReleaseResources\merged.dir
-com.officecoin.app-packageReleaseResources-3 D:\Code\skenmini\android\app\build\intermediates\incremental\release\packageReleaseResources\stripped.dir
-com.officecoin.app-release-4 D:\Code\skenmini\android\app\build\intermediates\merged_res\release\mergeReleaseResources
-com.officecoin.app-main-5 D:\Code\skenmini\android\app\src\main\res
-com.officecoin.app-release-6 D:\Code\skenmini\android\app\src\release\res
+com.statusorb.app-pngs-0 D:\Code\skenmini\android\app\build\generated\res\pngs\release
+com.statusorb.app-updated_navigation_xml-1 D:\Code\skenmini\android\app\build\generated\updated_navigation_xml\release
+com.statusorb.app-packageReleaseResources-2 D:\Code\skenmini\android\app\build\intermediates\incremental\release\packageReleaseResources\merged.dir
+com.statusorb.app-packageReleaseResources-3 D:\Code\skenmini\android\app\build\intermediates\incremental\release\packageReleaseResources\stripped.dir
+com.statusorb.app-release-4 D:\Code\skenmini\android\app\build\intermediates\merged_res\release\mergeReleaseResources
+com.statusorb.app-main-5 D:\Code\skenmini\android\app\src\main\res
+com.statusorb.app-release-6 D:\Code\skenmini\android\app\src\release\res
 gradleHome-0 C:\Users\joach\.gradle

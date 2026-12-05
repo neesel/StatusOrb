@@ -1,6 +1,6 @@
 1<?xml version="1.0" encoding="utf-8"?>
 2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-3    package="com.officecoin.app"
+3    package="com.statusorb.app"
 4    android:versionCode="1"
 5    android:versionName="1.0.0" >
 6
@@ -94,12 +94,12 @@
 49
 50    <permission
 50-->[androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:22:5-24:47
-51        android:name="com.officecoin.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+51        android:name="com.statusorb.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 51-->[androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:23:9-81
 52        android:protectionLevel="signature" />
 52-->[androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:24:9-44
 53
-54    <uses-permission android:name="com.officecoin.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+54    <uses-permission android:name="com.statusorb.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
 54-->[androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:26:5-97
 54-->[androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:26:22-94
 55
@@ -117,11 +117,11 @@
 61-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:25:9-41
 62        android:supportsRtl="true"
 62-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:26:9-35
-63        android:theme="@style/Theme.OfficeCoin" >
-63-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:27:9-48
+63        android:theme="@style/Theme.StatusOrb" >
+63-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:27:9-47
 64        <activity
 64-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:29:9-37:20
-65            android:name="com.officecoin.app.MainActivity"
+65            android:name="com.statusorb.app.MainActivity"
 65-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:30:13-41
 66            android:exported="true"
 66-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:31:13-36
@@ -141,7 +141,7 @@
 74
 75        <service
 75-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:39:9-42:63
-76            android:name="com.officecoin.app.BridgeService"
+76            android:name="com.statusorb.app.BridgeService"
 76-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:40:13-42
 77            android:exported="false"
 77-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:41:13-37
@@ -175,7 +175,7 @@
 91                <data
 91-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:40:13-51
 92                    android:host="callback"
-93                    android:scheme="officecoin" />
+93                    android:scheme="statusorb" />
 94            </intent-filter>
 95        </activity>
 96
@@ -183,7 +183,7 @@
 97-->[androidx.emoji2:emoji2:1.2.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\07753595c1554510336bfdf0fd6f4296\transformed\emoji2-1.2.0\AndroidManifest.xml:24:9-32:20
 98            android:name="androidx.startup.InitializationProvider"
 98-->[androidx.emoji2:emoji2:1.2.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\07753595c1554510336bfdf0fd6f4296\transformed\emoji2-1.2.0\AndroidManifest.xml:25:13-67
-99            android:authorities="com.officecoin.app.androidx-startup"
+99            android:authorities="com.statusorb.app.androidx-startup"
 99-->[androidx.emoji2:emoji2:1.2.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\07753595c1554510336bfdf0fd6f4296\transformed\emoji2-1.2.0\AndroidManifest.xml:26:13-68
 100            android:exported="false" >
 100-->[androidx.emoji2:emoji2:1.2.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\07753595c1554510336bfdf0fd6f4296\transformed\emoji2-1.2.0\AndroidManifest.xml:27:13-37

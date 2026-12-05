@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.officecoin.app-mergeReleaseResources-33:/values-km/values-km.xml",
+            "outputFile": "com.statusorb.app-mergeReleaseResources-33:/values-km/values-km.xml",
             "map": [
                 {
                     "source": "C:\\Users\\joach\\.gradle\\caches\\9.4.1\\transforms\\b042635696c26bfbae41f4eb323f4d85\\transformed\\material-1.11.0\\res\\values-km\\values-km.xml",

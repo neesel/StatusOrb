@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.officecoin.app"
+    package="com.statusorb.app"
     android:versionCode="1"
     android:versionName="1.0.0" >
 
@@ -48,10 +48,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <permission
-        android:name="com.officecoin.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        android:name="com.statusorb.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         android:protectionLevel="signature" />
 
-    <uses-permission android:name="com.officecoin.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+    <uses-permission android:name="com.statusorb.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
 
     <application
         android:allowBackup="false"
@@ -60,9 +60,9 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.OfficeCoin" >
+        android:theme="@style/Theme.StatusOrb" >
         <activity
-            android:name="com.officecoin.app.MainActivity"
+            android:name="com.statusorb.app.MainActivity"
             android:exported="true"
             android:launchMode="singleTop" >
             <intent-filter>
@@ -73,7 +73,7 @@
         </activity>
 
         <service
-            android:name="com.officecoin.app.BridgeService"
+            android:name="com.statusorb.app.BridgeService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
@@ -90,13 +90,13 @@
 
                 <data
                     android:host="callback"
-                    android:scheme="officecoin" />
+                    android:scheme="statusorb" />
             </intent-filter>
         </activity>
 
         <provider
             android:name="androidx.startup.InitializationProvider"
-            android:authorities="com.officecoin.app.androidx-startup"
+            android:authorities="com.statusorb.app.androidx-startup"
             android:exported="false" >
             <meta-data
                 android:name="androidx.emoji2.text.EmojiCompatInitializer"

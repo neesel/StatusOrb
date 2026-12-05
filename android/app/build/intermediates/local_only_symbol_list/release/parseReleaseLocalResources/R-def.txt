@@ -60,4 +60,4 @@ string spotify
 string spotify_missing
 string start_bridge
 string stop_bridge
-style Theme.OfficeCoin
+style Theme.StatusOrb

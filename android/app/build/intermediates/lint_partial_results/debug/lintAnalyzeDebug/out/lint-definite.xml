@@ -14,10 +14,10 @@
             file="${:app*projectDir}/build.gradle.kts"
             line="28"
             column="9"
-            startOffset="924"
+            startOffset="921"
             endLine="28"
             endColumn="23"
-            endOffset="938"/>
+            endOffset="935"/>
     </incident>
 
     <incident
@@ -90,10 +90,10 @@
             file="${:app*projectDir}/build.gradle.kts"
             line="23"
             column="5"
-            startOffset="814"
+            startOffset="812"
             endLine="23"
             endColumn="20"
-            endOffset="829"/>
+            endOffset="827"/>
     </incident>
 
     <incident

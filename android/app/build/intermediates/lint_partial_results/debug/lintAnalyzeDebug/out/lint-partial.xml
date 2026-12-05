@@ -8,14 +8,14 @@
     <map id="UnsafeIntentLaunch">
             <map id="unprotected">
                 <entry
-                    name="com.officecoin.app.MainActivity"
+                    name="com.statusorb.app.MainActivity"
                     boolean="true"/>
             </map>
     </map>
     <map id="UnusedResources">
         <entry
             name="model"
-            string="attr[textAppearanceHeadlineMedium(R),textAppearanceTitleMedium(R),textAppearanceTitleLarge(R),materialButtonOutlinedStyle(R),textAppearanceTitleSmall(R),textAppearanceBodySmall(R)],color[coin_face(U),border_unknown(U),oc_bg(U),border_red(U),border_green(U),light_on(U),light_busy(U),light_off(U),oc_accent(U)],drawable[ic_coin(U),status_dot(U)],id[cover(U),track(U),border(U),pulse_switch(U),flip_switch(U),minus(U),minutes_value(U),plus(U),countdown(U),pomo_start(U),pomo_reset(U),spotify_light(U),spotify_detail(U),display_light(U),display_detail(U),authorize(U),toggle(U)],layout[activity_main(U)],mipmap[ic_launcher(U)],string[app_name(U),pulse_setting(U),flip_display(U),pomodoro(U),minutes(U),minutes_decrease(U),minus(U),minutes_increase(U),plus(U),pomo_start(U),pomo_reset(U),spotify(U),display(U),authorize(U),start_bridge(U),stop_bridge(U),border_red(U),border_green(U),border_unknown(U),border_toggle_description(U),notif_channel(U),notif_title(U),missing_client_id(U),spotify_missing(U),permissions_denied(U),minutes_value(U),countdown(U),pomo_done(U),pomo_pause(U),pomo_resume(U)],style[Theme_OfficeCoin(U),Theme_Material3_Dark_NoActionBar(R)];22^24^0^1^2^6^7^25^26^27^28^29^2a^3^2b^2c^2d^2e^2f^4^10^5^30^31^32,23^8^f,42^43^e^8;;;"/>
+            string="attr[textAppearanceHeadlineMedium(R),textAppearanceTitleMedium(R),textAppearanceTitleLarge(R),materialButtonOutlinedStyle(R),textAppearanceTitleSmall(R),textAppearanceBodySmall(R)],color[coin_face(U),border_unknown(U),oc_bg(U),border_red(U),border_green(U),light_on(U),light_busy(U),light_off(U),oc_accent(U)],drawable[ic_coin(U),status_dot(U)],id[cover(U),track(U),border(U),pulse_switch(U),flip_switch(U),minus(U),minutes_value(U),plus(U),countdown(U),pomo_start(U),pomo_reset(U),spotify_light(U),spotify_detail(U),display_light(U),display_detail(U),authorize(U),toggle(U)],layout[activity_main(U)],mipmap[ic_launcher(U)],string[app_name(U),pulse_setting(U),flip_display(U),pomodoro(U),minutes(U),minutes_decrease(U),minus(U),minutes_increase(U),plus(U),pomo_start(U),pomo_reset(U),spotify(U),display(U),authorize(U),start_bridge(U),stop_bridge(U),border_red(U),border_green(U),border_unknown(U),border_toggle_description(U),notif_channel(U),notif_title(U),missing_client_id(U),spotify_missing(U),permissions_denied(U),minutes_value(U),countdown(U),pomo_done(U),pomo_pause(U),pomo_resume(U)],style[Theme_StatusOrb(U),Theme_Material3_Dark_NoActionBar(R)];22^24^0^1^2^6^7^25^26^27^28^29^2a^3^2b^2c^2d^2e^2f^4^10^5^30^31^32,23^8^f,42^43^e^8;;;"/>
     </map>
 
 </incidents>

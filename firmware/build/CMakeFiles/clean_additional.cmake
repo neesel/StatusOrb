@@ -16,9 +16,9 @@ if("${CONFIG}" STREQUAL "" OR "${CONFIG}" STREQUAL "")
   "flasher_args.json"
   "ldgen_libraries"
   "ldgen_libraries.in"
-  "officecoin.bin"
-  "officecoin.map"
   "project_elf_src_esp32s3.c"
+  "statusorb.bin"
+  "statusorb.map"
   "x509_crt_bundle.S"
   )
 endif()
