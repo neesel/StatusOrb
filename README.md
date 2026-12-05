@@ -1,17 +1,18 @@
-# OfficeCoin
+# StatusOrb
 
 A round "now playing" puck for the office. A **Waveshare ESP32-S3-Touch-AMOLED-1.32** (466×466 round AMOLED)
 shows what Spotify is playing on your Android phone. The two talk over Bluetooth Low Energy.
 
 ```
 ┌──────────── Android phone ────────────┐          BLE          ┌──── ESP32-S3 AMOLED ────┐
-│ Spotify app ◄─ App Remote SDK ─► OfficeCoin bridge ◄──────────► OfficeCoin firmware     │
+│ Spotify app ◄─ App Remote SDK ─► StatusOrb bridge  ◄──────────► StatusOrb firmware      │
 │              (auth via installed app)  │  JSON + JPEG cover     │ LVGL 9 + NimBLE         │
 └────────────────────────────────────────┘                       └─────────────────────────┘
 ```
 
 What the display does. It has four screens; **swipe up / down** cycles through them (wrapping): colour → music → pomodoro → clock. The current screen survives reboots.
 
+- **Startup:** displays StatusOrb for two seconds before showing the saved screen; gestures are ignored during startup.
 - **Colour:** the whole screen in red or green. **Long hold** toggles pulse / static.
 - **Music (Spotify):**
   - The album cover is the background, darkened toward the bottom so the text stays readable.
@@ -81,10 +82,10 @@ your setup differs. If you change `sdkconfig.defaults`, delete `firmware\sdkconf
 ### 1. Register the app with Spotify
 
 1. Open the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and **Create app**.
-   - Redirect URI: `officecoin://callback`
+   - Redirect URI: `statusorb://callback`
    - APIs used: tick **Android**
 2. In the app settings, add the Android package:
-   - Package name: `com.officecoin.app`
+   - Package name: `com.statusorb.app`
    - SHA1 fingerprint of your signing key. For debug builds, either command works:
 
      ```powershell
@@ -102,7 +103,7 @@ Put the client ID in `android/local.properties`. This file is not committed, and
 ```properties
 spotify.clientId=your_client_id_here
 # optional, defaults shown; must match the dashboard redirect URI
-spotify.redirectScheme=officecoin
+spotify.redirectScheme=statusorb
 spotify.redirectHost=callback
 ```
 
@@ -120,11 +121,11 @@ The Spotify App Remote SDK is not on Maven. Its `.aar` lives in `android/app/lib
 ### 3. Use
 
 1. Install and log in to the Spotify app on the phone.
-2. Open OfficeCoin and tap **Authorize Spotify**. This uses the *Spotify installed on the device* flow:
+2. Open StatusOrb and tap **Authorize Spotify**. This uses the *Spotify installed on the device* flow:
    the Spotify app shows the consent screen for the `app-remote-control` scope, and no browser is involved.
 3. Tap **Start bridge** and grant the Bluetooth (and notification) permissions. A foreground service then:
    - connects to Spotify through App Remote and follows the player state;
-   - scans for the OfficeCoin service UUID, connects, and reconnects automatically;
+   - scans for the StatusOrb service UUID, connects, and reconnects automatically;
    - sends the track metadata and position, plus the cover. The cover is centre-cropped to 466×466 and sent as a baseline JPEG of about 40–70 KB.
    - executes `next` / `prev` commands coming from swipes on the display.
 
@@ -140,7 +141,7 @@ The screen shows the cover and track above a round button that mirrors and switc
 
 ## BLE protocol
 
-Service `4f430001-8d3e-4b6e-9c51-6f6666696365`. The device advertises the UUID, and its name `OfficeCoin` is in the scan response.
+Service `4f430001-8d3e-4b6e-9c51-6f6666696365`. The device advertises the UUID, and its name `StatusOrb` is in the scan response.
 
 | Characteristic | UUID | Properties | Content |
 |---|---|---|---|
@@ -204,12 +205,16 @@ How a cover is transferred:
 
 ## Browser page
 
-The self-contained browser page connects to OfficeCoin over Web Bluetooth and bridges Spotify playback, controls, covers, Pomodoro and display settings. It can also use Microsoft 365 calendar availability to control the ring. Use Chrome or Edge on a secure origin; OAuth redirects do not work from `file://`.
+The self-contained browser page connects to StatusOrb over Web Bluetooth and bridges Spotify playback, controls, covers, Pomodoro and display settings. It can also use Microsoft 365 calendar availability to control the ring. Use Chrome or Edge on a secure origin; OAuth redirects do not work from `file://`.
 
-1. In PowerShell, run `.\web\serve.ps1` from the repository root and open **http://127.0.0.1:8000/officecoin.html**. The server uses Python, or `npx` if Python is unavailable.
-2. In the Spotify developer dashboard, register **http://127.0.0.1:8000/officecoin.html** as a redirect URI and enter the client ID in the page's Settings. Spotify requires the numeric loopback address, not `localhost`. Spotify playback controls require Premium.
+1. Open **https://neesel.github.io/skenmini/index.html**, or run `.\web\serve.ps1` locally and open **http://127.0.0.1:8000/index.html**. The server uses Python, or `npx` if Python is unavailable.
+2. In the Spotify developer dashboard, register the exact page URL above as a redirect URI and enter the client ID in the page's Settings. Spotify requires the numeric loopback address, not `localhost`, for local HTTP redirects. Spotify playback controls require Premium.
 3. In Entra ID, create an app registration and under **Authentication** add a **Single-page application** platform with the same redirect URI. Add Microsoft Graph delegated permissions **User.Read**, **Calendars.ReadBasic**, and **offline_access**; enter the client ID and tenant in Settings and sign in.
 
 Calendar auto mode sets **busy = red** and **everything else = green**. A manual colour selection on the page or a double tap on the coin overrides auto mode until the next busy/not-busy change; **Resume auto** clears it sooner. The override survives page reloads. The phone and browser can both connect to the coin at the same time; the last client to send playback state receives its music commands.
 
 Web Bluetooth cannot request an MTU. If the negotiated MTU is too small even for the required JSON control messages, the page reports the problem; a different browser/Bluetooth stack may be needed. Spotify and Microsoft tokens are stored in the browser's local storage on this origin.
+
+The Android app ID is now `com.statusorb.app` and its default Spotify callback is `statusorb://callback`.
+Update the Android package and callback in your Spotify app registration, and any `spotify.redirectScheme`
+override in your local properties. Android treats this package as a new app, so it does not inherit the old app's settings.

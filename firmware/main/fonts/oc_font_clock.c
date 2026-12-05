@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 100 px
  * Bpp: 4
- * Opts: --font C:\Users\joach\AppData\Local\Temp\ocfonts\Montserrat-SemiBold.ttf -r 0x20,0x2D,0x30-0x3A --size 100 --bpp 4 --no-compress --format lvgl --lv-include lvgl.h --lv-font-name oc_font_clock -o D:\Code\OfficeCoin\firmware\main\fonts\oc_font_clock.c
+ * Opts: --font C:\Users\joach\AppData\Local\Temp\ocfonts\Montserrat-SemiBold.ttf -r 0x20,0x2D,0x30-0x3A --size 100 --bpp 4 --no-compress --format lvgl --lv-include lvgl.h --lv-font-name oc_font_clock -o D:\Code\skenmini\firmware\main\fonts\oc_font_clock.c
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE

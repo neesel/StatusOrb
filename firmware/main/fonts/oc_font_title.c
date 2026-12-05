@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 30 px
  * Bpp: 4
- * Opts: --font C:\Users\joach\AppData\Local\Temp\ocfonts\Montserrat-Bold.ttf -r 0x20-0x7E,0xA0-0x17F,0x2013-0x2014,0x2018-0x201E,0x2022,0x2026,0x20AC --size 30 --bpp 4 --no-compress --format lvgl --lv-include lvgl.h --lv-font-name oc_font_title -o D:\Code\OfficeCoin\firmware\main\fonts\oc_font_title.c
+ * Opts: --font C:\Users\joach\AppData\Local\Temp\ocfonts\Montserrat-Bold.ttf -r 0x20-0x7E,0xA0-0x17F,0x2013-0x2014,0x2018-0x201E,0x2022,0x2026,0x20AC --size 30 --bpp 4 --no-compress --format lvgl --lv-include lvgl.h --lv-font-name oc_font_title -o D:\Code\skenmini\firmware\main\fonts\oc_font_title.c
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE

@@ -160,8 +160,8 @@ MERGED from [androidx.startup:startup-runtime:1.1.1] C:\Users\joach\.gradle\cach
 	android:allowBackup
 		ADDED from D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:23:9-36
 	android:theme
-		ADDED from D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:27:9-48
-activity#com.officecoin.app.MainActivity
+		ADDED from D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:27:9-47
+activity#com.statusorb.app.MainActivity
 ADDED from D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:29:9-37:20
 	android:launchMode
 		ADDED from D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:32:13-43
@@ -179,7 +179,7 @@ category#android.intent.category.LAUNCHER
 ADDED from D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:35:17-77
 	android:name
 		ADDED from D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:35:27-74
-service#com.officecoin.app.BridgeService
+service#com.statusorb.app.BridgeService
 ADDED from D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:39:9-42:63
 	android:exported
 		ADDED from D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:41:13-37
@@ -343,7 +343,7 @@ intent-filter#action:name:android.intent.action.VIEW+category:name:android.inten
 ADDED from [com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:53:13-62:29
 	android:autoVerify
 		ADDED from [com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:53:28-53
-intent-filter#action:name:android.intent.action.VIEW+category:name:android.intent.category.BROWSABLE+category:name:android.intent.category.DEFAULT+data:host:callback+data:scheme:officecoin
+intent-filter#action:name:android.intent.action.VIEW+category:name:android.intent.category.BROWSABLE+category:name:android.intent.category.DEFAULT+data:host:callback+data:scheme:statusorb
 ADDED from [com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:53:13-62:29
 	android:autoVerify
 		ADDED from [com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:53:28-53
@@ -387,7 +387,7 @@ ADDED from [androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\trans
 		ADDED from [androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:24:9-44
 	android:name
 		ADDED from [androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:23:9-81
-permission#com.officecoin.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+permission#com.statusorb.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 ADDED from [androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:22:5-24:47
 	android:protectionLevel
 		ADDED from [androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:24:9-44
@@ -397,7 +397,7 @@ uses-permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 ADDED from [androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:26:5-97
 	android:name
 		ADDED from [androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:26:22-94
-uses-permission#com.officecoin.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission#com.statusorb.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 ADDED from [androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:26:5-97
 	android:name
 		ADDED from [androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:26:22-94

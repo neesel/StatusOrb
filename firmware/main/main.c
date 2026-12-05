@@ -17,7 +17,7 @@
 #include "protocol.h"
 #include "ui.h"
 
-static const char *TAG = "officecoin";
+static const char *TAG = "statusorb";
 
 #define TOUCH_POLL_MS 15
 
@@ -536,5 +536,5 @@ void app_main(void)
         .on_image = on_image,
     };
     ble_init(&callbacks);
-    ESP_LOGI(TAG, "OfficeCoin %s ready", OC_FW_VERSION);
+    ESP_LOGI(TAG, "StatusOrb %s ready", OC_FW_VERSION);
 }

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OfficeCoin"
+rootProject.name = "StatusOrb"
 include(":app")

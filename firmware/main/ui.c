@@ -23,6 +23,7 @@ static const char *TAG = "ui";
 #define BORDER_WIDTH 15
 #define PULSE_MS 900
 #define PULSE_MIN_OPA LV_OPA_20
+#define STARTUP_MS 2000
 
 /* Touch gesture thresholds (pixels / milliseconds). */
 #define SWIPE_MIN 70
@@ -47,6 +48,7 @@ static struct {
     lv_obj_t *music;
     lv_obj_t *pomo;
     lv_obj_t *clock;
+    lv_obj_t *startup;
 
     /* music */
     lv_obj_t *cover;
@@ -337,7 +339,7 @@ static void update_clock(bool force)
 
 static bool fill_shown(void)
 {
-    return s.screen == UI_SCREEN_COLOR || (s.screen == UI_SCREEN_MUSIC && s.idle);
+    return !s.startup && (s.screen == UI_SCREEN_COLOR || (s.screen == UI_SCREEN_MUSIC && s.idle));
 }
 
 static void ring_opa_cb(void *obj, int32_t v)
@@ -400,12 +402,13 @@ static void apply_border(void)
 /* The fill is opaque and above the screen containers, so hidden pages cost nothing to render. */
 static void apply_screen(void)
 {
+    const bool ready = s.startup == NULL;
     const bool fill = fill_shown();
     set_visible(s.fill, fill);
-    set_visible(s.ring, !fill);
-    set_visible(s.music, s.screen == UI_SCREEN_MUSIC && !s.idle);
-    set_visible(s.pomo, s.screen == UI_SCREEN_POMO);
-    set_visible(s.clock, s.screen == UI_SCREEN_CLOCK);
+    set_visible(s.ring, ready && !fill);
+    set_visible(s.music, ready && s.screen == UI_SCREEN_MUSIC && !s.idle);
+    set_visible(s.pomo, ready && s.screen == UI_SCREEN_POMO);
+    set_visible(s.clock, ready && s.screen == UI_SCREEN_CLOCK);
     update_icon();
     update_fill_pulse();
     if (s.screen == UI_SCREEN_CLOCK) {
@@ -505,6 +508,9 @@ static void long_hold(void)
 
 static void touch_event_cb(lv_event_t *e)
 {
+    if (s.startup) {
+        return;
+    }
     const lv_event_code_t code = lv_event_get_code(e);
     lv_indev_t *indev = lv_indev_active();
     if (!indev) {
@@ -596,6 +602,15 @@ static void touch_event_cb(lv_event_t *e)
 }
 
 /* ---------- construction ---------- */
+
+static void startup_timer_cb(lv_timer_t *t)
+{
+    lv_obj_delete(s.startup);
+    s.startup = NULL;
+    s.last_tap_tick = 0;
+    lv_indev_wait_release(bsp_display_get_input_dev());
+    apply_screen();
+}
 
 static void tick_timer_cb(lv_timer_t *t)
 {
@@ -782,11 +797,20 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     lv_obj_remove_flag(s.icon, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(s.icon, LV_OBJ_FLAG_HIDDEN);
 
+    s.startup = make_page(scr);
+    lv_obj_set_style_bg_color(s.startup, COLOR_BG, 0);
+    lv_obj_set_style_bg_opa(s.startup, LV_OPA_COVER, 0);
+    lv_obj_t *startup_title = make_label(s.startup, &oc_font_title, lv_color_white(), 380, 0);
+    lv_label_set_text(startup_title, OC_DEVICE_NAME);
+    set_visible(s.startup, true);
+
     apply_border();
     refresh_texts();
     pomo_show_state();
     apply_screen();
     lv_timer_create(tick_timer_cb, 250, NULL);
+    lv_timer_t *startup_timer = lv_timer_create(startup_timer_cb, STARTUP_MS, NULL);
+    lv_timer_set_repeat_count(startup_timer, 1);
 
     bsp_display_unlock();
 }

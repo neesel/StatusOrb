@@ -58,4 +58,4 @@ int string spotify 0x0
 int string spotify_missing 0x0
 int string start_bridge 0x0
 int string stop_bridge 0x0
-int style Theme_OfficeCoin 0x0
+int style Theme_StatusOrb 0x0

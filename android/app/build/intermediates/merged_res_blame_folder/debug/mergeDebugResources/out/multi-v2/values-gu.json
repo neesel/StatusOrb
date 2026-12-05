@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.officecoin.app-mergeDebugResources-33:/values-gu/values-gu.xml",
+            "outputFile": "com.statusorb.app-mergeDebugResources-33:/values-gu/values-gu.xml",
             "map": [
                 {
                     "source": "C:\\Users\\joach\\.gradle\\caches\\9.4.1\\transforms\\d36862f44e59159870817d0dd7c16106\\transformed\\core-1.13.1\\res\\values-gu\\values-gu.xml",

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OfficeCoin</string>
+    <string name="app_name">StatusOrb</string>
     <string name="authorize">Authorize Spotify</string>
     <string name="start_bridge">Start bridge</string>
     <string name="stop_bridge">Stop bridge</string>
@@ -10,8 +10,8 @@
     <string name="border_green">Green</string>
     <string name="border_unknown">—</string>
     <string name="border_toggle_description">Display border: %1$s. Tap to switch.</string>
-    <string name="notif_channel">OfficeCoin bridge</string>
-    <string name="notif_title">OfficeCoin bridge running</string>
+    <string name="notif_channel">StatusOrb bridge</string>
+    <string name="notif_title">StatusOrb bridge running</string>
     <string name="missing_client_id">Set spotify.clientId in android/local.properties and rebuild.</string>
     <string name="spotify_missing">Spotify is not installed on this device.</string>
     <string name="permissions_denied">Bluetooth permissions are required.</string>

@@ -15,15 +15,15 @@ fun prop(name: String, default: String): String =
     localProps.getProperty(name) ?: (project.findProperty(name) as String?) ?: default
 
 val spotifyClientId = prop("spotify.clientId", "")
-val redirectScheme = prop("spotify.redirectScheme", "officecoin")
+val redirectScheme = prop("spotify.redirectScheme", "statusorb")
 val redirectHost = prop("spotify.redirectHost", "callback")
 
 android {
-    namespace = "com.officecoin.app"
+    namespace = "com.statusorb.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.officecoin.app"
+        applicationId = "com.statusorb.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

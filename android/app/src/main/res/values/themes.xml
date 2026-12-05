@@ -2,7 +2,7 @@
 <resources>
     <color name="oc_bg">#FF0B0B0F</color>
     <color name="oc_accent">#FF1DB954</color>
-    <style name="Theme.OfficeCoin" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.StatusOrb" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/oc_accent</item>
         <item name="android:windowBackground">@color/oc_bg</item>
     </style>

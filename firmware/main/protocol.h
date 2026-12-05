@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * OfficeCoin BLE protocol (display = GATT server/peripheral; clients = Android app and/or browser page).
+ * StatusOrb BLE protocol (display = GATT server/peripheral; clients = Android app and/or browser page).
  * Up to OC_MAX_CLIENTS clients may be connected at the same time.
  *
  * Service 4f430001-8d3e-4b6e-9c51-6f6666696365
@@ -54,7 +54,7 @@
  */
 
 #define OC_FW_VERSION "1.1.0"
-#define OC_DEVICE_NAME "OfficeCoin"
+#define OC_DEVICE_NAME "StatusOrb"
 #define OC_MAX_CLIENTS 2
 
 /* NimBLE expects 128-bit UUIDs little-endian (byte-reversed string form). */
