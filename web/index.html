@@ -60,6 +60,11 @@ input:disabled {
   color: #16171a;
   font-weight: 700;
 }
+.primary.connected:disabled {
+  background: #1db954;
+  color: #07170d;
+  opacity: 1;
+}
 .spotify-button {
   background: #1db954;
   color: #07170d;
@@ -316,7 +321,7 @@ a {
 <section class="card" aria-labelledby="calendarHeading"><div class="card-head"><h2 id="calendarHeading">Microsoft 365 calendar</h2><span id="calendarStatus" class="muted">Not signed in</span></div><div id="calendarInfo" class="calendar-line muted calendar-info">Sign in to sync your availability.</div><label class="toggle">Calendar controls colour <input id="auto" type="checkbox" disabled></label><div id="override" hidden><div id="overrideText" class="muted"></div><button id="resumeAuto" class="small-button">Resume auto</button></div><button id="calendarAuth" class="small-button">Sign in to Microsoft 365</button></section>
 <div class="status-row"><div class="status"><div class="status-title"><i id="displayDot" class="dot"></i>Display</div><div id="displayDetail" class="status-detail">Disconnected</div></div><div class="status"><div class="status-title"><i id="spotifyDot" class="dot"></i>Spotify</div><div id="spotifyDetail" class="status-detail">Not signed in</div></div><div class="status"><div class="status-title"><i id="m365Dot" class="dot"></i>Microsoft 365</div><div id="m365Detail" class="status-detail">Not signed in</div></div></div>
 <div class="bottom"><button id="connect" class="primary">Connect Orb</button><button id="spotifyAuth" class="spotify-button">Connect Spotify</button></div>
-<details><summary>Settings</summary><label class="field">Spotify client ID<input id="spotifyId" autocomplete="off"></label><label class="field">Entra client ID<input id="entraId" autocomplete="off"></label><label class="field">Entra tenant<input id="tenant" autocomplete="off" placeholder="common"></label><p class="muted">Use common for personal and work/school accounts, organizations for work/school only, or consumers for personal only.</p><p class="muted redirect">Redirect URI: <span id="redirect"></span></p><button id="copyRedirect" class="small-button">Copy redirect URI</button><p class="muted">Register the exact URI above. Spotify requires 127.0.0.1 rather than localhost for HTTP redirects. Spotify playback controls require Premium.</p><button id="forget" class="small-button">Forget coin</button><button id="spotifySignout" class="small-button">Sign out of Spotify</button></details>
+<details><summary>Settings</summary><p class="muted redirect">Redirect URI: <span id="redirect"></span></p><button id="copyRedirect" class="small-button">Copy redirect URI</button><p class="muted">Register the exact URI above. Spotify requires 127.0.0.1 rather than localhost for HTTP redirects. Spotify playback controls require Premium.</p><button id="forget" class="small-button">Forget coin</button><button id="spotifySignout" class="small-button">Sign out of Spotify</button></details>
 <details><summary>Log</summary><div id="log" role="log"></div></details>
 </main><script>
 'use strict';
@@ -343,8 +348,6 @@ const storage = {
     localStorage.removeItem('oc.' + key);
   },
 };
-// The old saved default blocked personal Microsoft accounts.
-if (storage.get('tenant') === 'organizations') storage.del('tenant');
 const Ui = {
 
   log(message, error) {
@@ -719,7 +722,10 @@ const Coin = {
 
   render() {
     const ready = Ble.ready;
-    $('connect').disabled = ready || !navigator.bluetooth;
+    const connect = $('connect');
+    connect.disabled = ready || !navigator.bluetooth;
+    connect.textContent = ready ? 'Orb Connected' : 'Connect Orb';
+    connect.classList.toggle('connected', ready);
     const button = $('border');
     button.disabled = !ready || !this.color;
     button.className = 'coin ' + (this.color || '') + (this.pulse ? ' pulse' : '');
@@ -768,16 +774,15 @@ const OAuth = {
   config(provider) {
     if (provider === 'spotify')
       return {
-        id: storage.get('spotifyId', ''),
+        id: '01d4db8e2c554ab68eb477efc114ac01',
         authorize: 'https://accounts.spotify.com/authorize',
         token: 'https://accounts.spotify.com/api/token',
         scope: 'user-read-playback-state user-modify-playback-state user-read-currently-playing',
       };
-    const tenant = storage.get('tenant', 'common') || 'common';
     return {
-      id: storage.get('entraId', ''),
-      authorize: `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/authorize`,
-      token: `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/token`,
+      id: '94a0ede8-3f20-4233-9416-cc3d406ded88',
+      authorize: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
+      token: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
       scope: 'openid profile offline_access User.Read Calendars.Read',
     };
   },
@@ -795,10 +800,6 @@ const OAuth = {
 
   async begin(provider) {
     const c = this.config(provider);
-    if (!c.id)
-      throw new Error(
-        `Enter the ${provider === 'spotify' ? 'Spotify' : 'Entra'} client ID in Settings first`,
-      );
     if (!crypto.subtle || location.protocol === 'file:')
       throw new Error('Serve this page at a secure HTTP origin to sign in');
     const verifier = this.random(48),
@@ -1336,17 +1337,6 @@ const M365 = {
   },
 };
 $('redirect').textContent = redirect;
-$('spotifyId').value = storage.get('spotifyId', '');
-$('entraId').value = storage.get('entraId', '');
-$('tenant').value = storage.get('tenant', 'common');
-for (const [id, key] of [
-  ['spotifyId', 'spotifyId'],
-  ['entraId', 'entraId'],
-  ['tenant', 'tenant'],
-])
-  $(id).addEventListener('change', () =>
-    storage.set(key, $(id).value.trim() || (key === 'tenant' ? 'common' : '')),
-  );
 $('copyRedirect').addEventListener('click', () =>
   Ui.task(
     navigator.clipboard.writeText(redirect).then(() => Ui.log('Redirect URI copied')),
@@ -1403,6 +1393,13 @@ async function start() {
     await OAuth.callback();
   } catch (e) {
     Ui.log('Sign-in failed', e);
+  }
+  for (const provider of ['spotify', 'm365']) {
+    const token = storage.get(provider + 'Token');
+    if (token && token.clientId !== OAuth.config(provider).id) {
+      storage.del(provider + 'Token');
+      Ui.log(`${provider === 'spotify' ? 'Spotify' : 'Microsoft 365'} app changed; sign in again`);
+    }
   }
   Coin.render();
   if (storage.get('spotifyToken')) {
