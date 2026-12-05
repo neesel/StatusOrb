@@ -1,0 +1,14 @@
+{
+  "client_id": "94a0ede8-3f20-4233-9416-cc3d406ded88",
+  "redirect_uri": "msauth.com.statusorb.app://auth",
+  "broker_redirect_uri_registered": false,
+  "authorization_user_agent": "BROWSER",
+  "account_mode": "SINGLE",
+  "authorities": [
+    {
+      "type": "AAD",
+      "audience": { "type": "AzureADandPersonalMicrosoftAccount" },
+      "default": true
+    }
+  ]
+}

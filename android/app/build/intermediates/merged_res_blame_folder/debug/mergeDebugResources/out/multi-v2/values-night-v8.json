@@ -1,10 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.statusorb.app-mergeDebugResources-33:/values-night-v8/values-night-v8.xml",
+            "outputFile": "com.statusorb.app-mergeDebugResources-44:/values-night-v8/values-night-v8.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\joach\\.gradle\\caches\\9.4.1\\transforms\\ab38b9ff4d1b40b3b660859676d60dd6\\transformed\\appcompat-1.6.1\\res\\values-night-v8\\values-night-v8.xml",
+                    "source": "C:\\Users\\joach\\.gradle\\caches\\9.4.1\\transforms\\d5c5659f0dde180839d6d51c174c66e2\\transformed\\appcompat-1.6.1\\res\\values-night-v8\\values-night-v8.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9",
                         "startColumns": "4,4,4,4,4,4,4,4",
@@ -21,7 +21,7 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\joach\\.gradle\\caches\\9.4.1\\transforms\\b042635696c26bfbae41f4eb323f4d85\\transformed\\material-1.11.0\\res\\values-night-v8\\values-night-v8.xml",
+                    "source": "C:\\Users\\joach\\.gradle\\caches\\9.4.1\\transforms\\c5ee577145f8d496b4f481fbff3cba5f\\transformed\\material-1.11.0\\res\\values-night-v8\\values-night-v8.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",

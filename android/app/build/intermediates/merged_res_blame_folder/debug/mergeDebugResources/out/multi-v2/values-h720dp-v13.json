@@ -1,10 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.statusorb.app-mergeDebugResources-33:/values-h720dp-v13/values-h720dp-v13.xml",
+            "outputFile": "com.statusorb.app-mergeDebugResources-44:/values-h720dp-v13/values-h720dp-v13.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\joach\\.gradle\\caches\\9.4.1\\transforms\\ab38b9ff4d1b40b3b660859676d60dd6\\transformed\\appcompat-1.6.1\\res\\values-h720dp-v13\\values-h720dp-v13.xml",
+                    "source": "C:\\Users\\joach\\.gradle\\caches\\9.4.1\\transforms\\d5c5659f0dde180839d6d51c174c66e2\\transformed\\appcompat-1.6.1\\res\\values-h720dp-v13\\values-h720dp-v13.xml",
                     "from": {
                         "startLines": "2",
                         "startColumns": "4",

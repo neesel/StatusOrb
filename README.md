@@ -12,7 +12,7 @@ shows what Spotify is playing on your Android phone. The two talk over Bluetooth
 
 What the display does. It has four screens; **swipe up / down** cycles through them (wrapping): colour → music → pomodoro → clock. The current screen survives reboots.
 
-- **Startup:** displays StatusOrb for two seconds before showing the saved screen; gestures are ignored during startup.
+- **Startup:** displays StatusOrb and the firmware version for four seconds before showing the saved screen; gestures are ignored during startup.
 - **Colour:** the whole screen in red or green. **Long hold** toggles pulse / static.
 - **Music (Spotify):**
   - The album cover is the background, darkened toward the bottom so the text stays readable.
@@ -118,6 +118,11 @@ cd android
 The Spotify App Remote SDK is not on Maven. Its `.aar` lives in `android/app/libs/` and comes from the
 [spotify/android-sdk releases](https://github.com/spotify/android-sdk/releases).
 
+For Microsoft calendar access, in the configured Entra app registration add `msauth.com.statusorb.app://auth`
+as a **Mobile and desktop applications** custom redirect URI (keep the web SPA redirect too). The app uses
+MSAL with a system browser, the `common` tenant, and delegated `User.Read` and `Calendars.Read` permissions;
+see the browser setup below for the account types and permissions. This is a public client and uses no client secret.
+
 ### 3. Use
 
 1. Install and log in to the Spotify app on the phone.
@@ -128,6 +133,12 @@ The Spotify App Remote SDK is not on Maven. Its `.aar` lives in `android/app/lib
    - scans for the StatusOrb service UUID, connects, and reconnects automatically;
    - sends the track metadata and position, plus the cover. The cover is centre-cropped to 466×466 and sent as a baseline JPEG of about 40–70 KB.
    - executes `next` / `prev` commands coming from swipes on the display.
+4. Optionally sign in to Microsoft 365 in the calendar card and enable **Calendar controls colour**.
+   While the bridge is running it refreshes the default calendar every minute: busy and out-of-office events
+   are red, other events are green. A manual colour change on the phone or orb overrides automatic control
+   until the next availability change; **Resume auto** clears it. Stop the bridge to stop calendar syncing,
+   or use the calendar card to sign out. If the browser and Android automatic modes both run, they can
+   both send colour changes to the orb.
 
 The screen shows the cover and track above a round button that mirrors and switches the display colour. The settings card controls static/pulsing mode (for either colour) and 180° rotation. Its Pomodoro controls set a remembered 1–180 minute duration and start, pause, resume or reset the display timer; the countdown updates locally. These controls are available when the display is connected. The bridge also synchronizes the display clock on connection and every 30 minutes. At the bottom are Spotify and Display status lights and the **Authorize** / **Start bridge** buttons; lights are green when connected, amber while connecting, and grey when stopped.
 
@@ -136,6 +147,7 @@ The screen shows the cover and track above a round button that mirrors and switc
 | `MainActivity.kt` | Authorization, permissions, status screen |
 | `BridgeService.kt` | Foreground service: Spotify ↔ display relay, resend on reconnect |
 | `SpotifyController.kt` | App Remote connection (auto-retry), player state, cover loading, next/prev |
+| `CalendarController.kt` | Microsoft sign-in, calendar refresh and automatic colour/override state |
 | `BleLink.kt` | GATT client: scan/connect loop, serialized GATT operations, windowed cover upload |
 | `Protocol.kt` / `CoverEncoder.kt` | Message building (kept under 512 bytes), JPEG encoding |
 
@@ -173,7 +185,7 @@ How the display handles these:
 Display → client:
 
 ```json
-{"type":"hello","fw":"1.1.0","border":"red","pulse":true,"flip":false,"screen":"music","mtu":517}
+{"type":"hello","fw":"1.1.4","border":"red","pulse":true,"flip":false,"screen":"music","mtu":517}
 {"type":"pomo","state":"running","duration":1500,"remaining":1234}
 {"type":"cmd","cmd":"next"}
 {"type":"border","color":"green","source":"device"}
@@ -199,6 +211,7 @@ How a cover is transferred:
 
 ## Notes
 
+- The firmware version is set in `firmware/version.txt`. Update it manually for each release; the same version is embedded in the firmware image and sent to clients.
 - Swipe and tap thresholds are at the top of `firmware/main/ui.c`. Border colours and pulse speed are there too.
 - The Spotify auth library is pinned to 2.1.0, the version shipped with App Remote 0.8.0. Newer auth releases
   (3.x–5.x) change the manifest requirements; see the android-auth changelog before upgrading.

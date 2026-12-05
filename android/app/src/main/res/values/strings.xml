@@ -30,4 +30,13 @@
     <string name="pomo_pause">Pause</string>
     <string name="pomo_resume">Resume</string>
     <string name="pomo_reset">Reset</string>
+    <string name="calendar_heading">Microsoft 365 calendar</string>
+    <string name="calendar_not_signed_in">Not signed in</string>
+    <string name="calendar_available">Available · green</string>
+    <string name="calendar_busy">Busy · red</string>
+    <string name="calendar_signed_in">Signed in: %1$s</string>
+    <string name="calendar_auto">Calendar controls colour</string>
+    <string name="calendar_resume">Resume auto</string>
+    <string name="calendar_sign_in">Sign in to Microsoft 365</string>
+    <string name="calendar_sign_out">Sign out of Microsoft 365</string>
 </resources>

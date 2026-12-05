@@ -25,6 +25,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -76,6 +79,7 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
     @Volatile private var latestImageId = 0
     private var destroyed = false
     private var timeJob: Job? = null
+    private var lastCalendarAttempt = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -85,8 +89,26 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
         }
         ble = BleLink(this, lifecycleScope, this)
         spotify = SpotifyController(this, this)
+        CalendarController.initialize(this)
         _status.value = BridgeStatus(running = true)
         lifecycleScope.launch { senderLoop() }
+        lifecycleScope.launch {
+            CalendarController.status.map { it.signedIn && !it.signingIn }.distinctUntilChanged().collectLatest { active ->
+                if (active) {
+                    while (isActive) {
+                        CalendarController.refresh()
+                        delay(60_000)
+                    }
+                }
+            }
+        }
+        lifecycleScope.launch {
+            while (isActive) {
+                CalendarController.evaluate()
+                applyCalendar()
+                delay(1_000)
+            }
+        }
         ble.start()
         spotify.start()
     }
@@ -95,7 +117,10 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
         super.onStartCommand(intent, flags, startId)
         if (::ble.isInitialized && ble.isReady && intent != null) {
             when (intent.action) {
-                ACTION_SET_BORDER -> intent.getStringExtra(EXTRA_COLOR)?.let { enqueue(Protocol.border(it)) }
+                ACTION_SET_BORDER -> intent.getStringExtra(EXTRA_COLOR)?.let {
+                    CalendarController.manualOverride(it)
+                    enqueue(Protocol.border(it))
+                }
                 ACTION_SET_SETTINGS -> enqueue(Protocol.settings(
                     pulse = if (intent.hasExtra(EXTRA_PULSE)) intent.getBooleanExtra(EXTRA_PULSE, false) else null,
                     flip = if (intent.hasExtra(EXTRA_FLIP)) intent.getBooleanExtra(EXTRA_FLIP, false) else null,
@@ -117,6 +142,7 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
             ble.stop()
         }
         outbox.close()
+        CalendarController.bridgeStopped()
         _status.value = BridgeStatus()
         super.onDestroy()
     }
@@ -271,7 +297,11 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
                 "prev" -> spotify.previous()
                 "toggle" -> spotify.togglePlayPause()
             }
-            "border" -> _status.update { it.copy(border = event.optString("color")) }
+            "border" -> {
+                val color = event.optString("color")
+                if (event.optString("source") == "device") CalendarController.manualOverride(color)
+                _status.update { it.copy(border = color) }
+            }
             "hello" -> _status.update {
                 it.copy(
                     border = event.optString("border"), firmware = event.optString("fw"),
@@ -292,6 +322,18 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
     }
 
     private fun JSONObject.booleanOrNull(key: String): Boolean? = opt(key) as? Boolean
+
+    private fun applyCalendar() {
+        val calendar = CalendarController.status.value
+        val busy = calendar.busy ?: return
+        val color = if (busy) "red" else "green"
+        val current = _status.value.border ?: return
+        if (!calendar.signedIn || calendar.signingIn || !calendar.auto || calendar.override ||
+            !ble.isReady || current == color || SystemClock.elapsedRealtime() - lastCalendarAttempt < 10_000
+        ) return
+        lastCalendarAttempt = SystemClock.elapsedRealtime()
+        enqueue(Protocol.border(color))
+    }
 
     // ---------------------------------------------------------------- notification
 

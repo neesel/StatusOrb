@@ -7,6 +7,7 @@
 #include "bsp/esp32_s3_touch_amoled_1_32.h"
 #include "cJSON.h"
 #include "cover.h"
+#include "esp_app_desc.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -350,7 +351,7 @@ static void send_hello(uint16_t conn)
     snprintf(buf, sizeof(buf),
              "{\"type\":\"hello\",\"fw\":\"%s\",\"border\":\"%s\",\"pulse\":%s,\"flip\":%s,\"screen\":\"%s\","
              "\"mtu\":%u}",
-             OC_FW_VERSION, border_name(ui_get_border()), bool_str(ui_get_pulse()), bool_str(ui_get_flip()),
+             esp_app_get_description()->version, border_name(ui_get_border()), bool_str(ui_get_pulse()), bool_str(ui_get_flip()),
              screen_name(ui_get_screen()), ble_mtu(conn));
     ble_notify_conn(conn, buf);
     send_pomo(conn);
@@ -536,5 +537,5 @@ void app_main(void)
         .on_image = on_image,
     };
     ble_init(&callbacks);
-    ESP_LOGI(TAG, "StatusOrb %s ready", OC_FW_VERSION);
+    ESP_LOGI(TAG, "StatusOrb %s ready", esp_app_get_description()->version);
 }

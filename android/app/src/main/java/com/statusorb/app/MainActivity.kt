@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -114,8 +115,17 @@ class MainActivity : AppCompatActivity() {
         pomoStart = findViewById(R.id.pomo_start)
         pomoReset = findViewById(R.id.pomo_reset)
         minutes = getPreferences(MODE_PRIVATE).getInt("pomo_minutes", 25).coerceIn(1, 180)
+        CalendarController.initialize(this)
 
         findViewById<MaterialButton>(R.id.authorize).setOnClickListener { authorize() }
+        findViewById<MaterialButton>(R.id.calendar_auth).setOnClickListener {
+            if (CalendarController.status.value.signedIn) CalendarController.signOut()
+            else CalendarController.signIn(this)
+        }
+        findViewById<MaterialSwitch>(R.id.calendar_auto).setOnClickListener {
+            CalendarController.setAuto((it as MaterialSwitch).isChecked)
+        }
+        findViewById<MaterialButton>(R.id.calendar_resume).setOnClickListener { CalendarController.resume() }
         toggle.setOnClickListener {
             if (BridgeService.status.value.running) BridgeService.stop(this) else requestPermissionsAndStart()
         }
@@ -148,6 +158,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { BridgeService.status.collect { render(it) } }
+                launch { CalendarController.status.collect { renderCalendar(it) } }
                 launch {
                     while (isActive) {
                         renderCountdown(BridgeService.status.value.pomo)
@@ -156,6 +167,24 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun renderCalendar(s: CalendarStatus) {
+        val auth = findViewById<MaterialButton>(R.id.calendar_auth)
+        auth.isEnabled = s.initialized && !s.signingIn
+        auth.setText(if (s.signedIn) R.string.calendar_sign_out else R.string.calendar_sign_in)
+        findViewById<TextView>(R.id.calendar_status).text = when (s.busy) {
+            true -> getString(R.string.calendar_busy)
+            false -> getString(R.string.calendar_available)
+            null -> if (s.signedIn) getString(R.string.calendar_signed_in, s.account) else getString(R.string.calendar_not_signed_in)
+        }
+        findViewById<TextView>(R.id.calendar_info).text = s.info
+        findViewById<MaterialSwitch>(R.id.calendar_auto).apply {
+            isEnabled = s.signedIn && !s.signingIn
+            isChecked = s.auto
+        }
+        findViewById<MaterialButton>(R.id.calendar_resume).visibility =
+            if (s.override && s.auto && s.signedIn) View.VISIBLE else View.GONE
     }
 
     private fun render(s: BridgeStatus) {

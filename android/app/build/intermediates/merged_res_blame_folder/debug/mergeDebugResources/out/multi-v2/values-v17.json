@@ -1,10 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.statusorb.app-mergeDebugResources-33:/values-v17/values-v17.xml",
+            "outputFile": "com.statusorb.app-mergeDebugResources-44:/values-v17/values-v17.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\joach\\.gradle\\caches\\9.4.1\\transforms\\ab38b9ff4d1b40b3b660859676d60dd6\\transformed\\appcompat-1.6.1\\res\\values-v17\\values-v17.xml",
+                    "source": "C:\\Users\\joach\\.gradle\\caches\\9.4.1\\transforms\\d5c5659f0dde180839d6d51c174c66e2\\transformed\\appcompat-1.6.1\\res\\values-v17\\values-v17.xml",
                     "from": {
                         "startLines": "2,5,9,12,15,18,22,25,29,33,37,40,43,46,50,53,57",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",

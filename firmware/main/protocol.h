@@ -53,7 +53,6 @@
  *   swipe left/right  music: next / previous track; pomo: swipe left to start / resume / restart
  */
 
-#define OC_FW_VERSION "1.1.0"
 #define OC_DEVICE_NAME "StatusOrb"
 #define OC_MAX_CLIENTS 2
 

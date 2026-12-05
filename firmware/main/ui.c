@@ -6,6 +6,7 @@
 #include <time.h>
 
 #include "bsp/esp32_s3_touch_amoled_1_32.h"
+#include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -23,7 +24,7 @@ static const char *TAG = "ui";
 #define BORDER_WIDTH 15
 #define PULSE_MS 900
 #define PULSE_MIN_OPA LV_OPA_20
-#define STARTUP_MS 2000
+#define STARTUP_MS 4000
 
 /* Touch gesture thresholds (pixels / milliseconds). */
 #define SWIPE_MIN 70
@@ -800,8 +801,10 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     s.startup = make_page(scr);
     lv_obj_set_style_bg_color(s.startup, COLOR_BG, 0);
     lv_obj_set_style_bg_opa(s.startup, LV_OPA_COVER, 0);
-    lv_obj_t *startup_title = make_label(s.startup, &oc_font_title, lv_color_white(), 380, 0);
+    lv_obj_t *startup_title = make_label(s.startup, &oc_font_title, lv_color_white(), 380, -18);
     lv_label_set_text(startup_title, OC_DEVICE_NAME);
+    lv_obj_t *startup_version = make_label(s.startup, &oc_font_small, COLOR_DIM, 380, 23);
+    lv_label_set_text_fmt(startup_version, "v%s", esp_app_get_description()->version);
     set_visible(s.startup, true);
 
     apply_border();

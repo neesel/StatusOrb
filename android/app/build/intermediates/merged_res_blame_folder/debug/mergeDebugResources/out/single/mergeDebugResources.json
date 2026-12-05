@@ -1,18 +1,26 @@
 [
     {
-        "merged": "com.statusorb.app-debug-35:/drawable_status_dot.xml.flat",
-        "source": "com.statusorb.app-main-37:/drawable/status_dot.xml"
+        "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\drawable_ic_coin.xml.flat",
+        "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\drawable\\ic_coin.xml"
     },
     {
-        "merged": "com.statusorb.app-debug-35:/layout_activity_main.xml.flat",
-        "source": "com.statusorb.app-main-37:/layout/activity_main.xml"
+        "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\mipmap-anydpi-v26\\ic_launcher.xml"
     },
     {
-        "merged": "com.statusorb.app-debug-35:/drawable_ic_coin.xml.flat",
-        "source": "com.statusorb.app-main-37:/drawable/ic_coin.xml"
+        "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\raw_msal_config.json.flat",
+        "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\raw\\msal_config.json"
     },
     {
-        "merged": "com.statusorb.app-debug-35:/mipmap-anydpi-v26_ic_launcher.xml.flat",
-        "source": "com.statusorb.app-main-37:/mipmap-anydpi-v26/ic_launcher.xml"
+        "merged": "com.statusorb.app-debug-46:/layout_activity_main.xml.flat",
+        "source": "com.statusorb.app-main-48:/layout/activity_main.xml"
+    },
+    {
+        "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\layout_activity_main.xml.flat",
+        "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\layout\\activity_main.xml"
+    },
+    {
+        "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\drawable_status_dot.xml.flat",
+        "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\drawable\\status_dot.xml"
     }
 ]
