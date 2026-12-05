@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.officecoin.app-mergeReleaseResources-33:/values-port/values-port.xml",
+            "map": [
+                {
+                    "source": "C:\\Users\\joach\\.gradle\\caches\\9.4.1\\transforms\\ab38b9ff4d1b40b3b660859676d60dd6\\transformed\\appcompat-1.6.1\\res\\values-port\\values-port.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "55",
+                        "endOffsets": "106"
+                    }
+                }
+            ]
+        }
+    ]
+}

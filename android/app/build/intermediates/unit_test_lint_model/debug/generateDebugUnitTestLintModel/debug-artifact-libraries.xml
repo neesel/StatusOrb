@@ -1,8 +1,8 @@
 <libraries>
   <library
-      name="__local_aars__:D:\Code\OfficeCoin\android\app\libs\spotify-app-remote-release-0.8.0.aar:unspecified@jar"
+      name="__local_aars__:D:\Code\skenmini\android\app\libs\spotify-app-remote-release-0.8.0.aar:unspecified@jar"
       jars="C:\Users\joach\.gradle\caches\9.4.1\transforms\0e0cfbe37b7302200e13a951d37fd515\transformed\spotify-app-remote-release-0.8.0\jars\classes.jar"
-      resolved="__local_aars__:D:\Code\OfficeCoin\android\app\libs\spotify-app-remote-release-0.8.0.aar:unspecified"
+      resolved="__local_aars__:D:\Code\skenmini\android\app\libs\spotify-app-remote-release-0.8.0.aar:unspecified"
       folder="C:\Users\joach\.gradle\caches\9.4.1\transforms\0e0cfbe37b7302200e13a951d37fd515\transformed\spotify-app-remote-release-0.8.0"
       manifest="AndroidManifest.xml"
       resFolder="res"

@@ -1,4 +1,4 @@
-# Install script for directory: D:/Code/OfficeCoin/firmware/managed_components/espressif__cmake_utilities
+# Install script for directory: D:/Code/skenmini/firmware/managed_components/espressif__cmake_utilities
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)

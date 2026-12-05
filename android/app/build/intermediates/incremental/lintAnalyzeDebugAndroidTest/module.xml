@@ -1,9 +1,9 @@
 <lint-module
     format="1"
-    dir="D:\Code\OfficeCoin\android\app"
+    dir="D:\Code\skenmini\android\app"
     name=":app"
     type="APP"
-    maven="OfficeCoin:app:unspecified"
+    maven="StatusOrb:app:unspecified"
     agpVersion="9.2.0"
     buildFolder="build"
     bootClassPath="C:\Users\joach\AppData\Local\Android\Sdk\platforms\android-35\android.jar;C:\Users\joach\AppData\Local\Android\Sdk\build-tools\36.0.0\core-lambda-stubs.jar"

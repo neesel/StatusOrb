@@ -10,18 +10,18 @@ if(NOT EXISTS "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader/subproject"
   file(MAKE_DIRECTORY "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader/subproject")
 endif()
 file(MAKE_DIRECTORY
-  "D:/Code/OfficeCoin/firmware/build/bootloader"
-  "D:/Code/OfficeCoin/firmware/build/bootloader-prefix"
-  "D:/Code/OfficeCoin/firmware/build/bootloader-prefix/tmp"
-  "D:/Code/OfficeCoin/firmware/build/bootloader-prefix/src/bootloader-stamp"
-  "D:/Code/OfficeCoin/firmware/build/bootloader-prefix/src"
-  "D:/Code/OfficeCoin/firmware/build/bootloader-prefix/src/bootloader-stamp"
+  "D:/Code/skenmini/firmware/build/bootloader"
+  "D:/Code/skenmini/firmware/build/bootloader-prefix"
+  "D:/Code/skenmini/firmware/build/bootloader-prefix/tmp"
+  "D:/Code/skenmini/firmware/build/bootloader-prefix/src/bootloader-stamp"
+  "D:/Code/skenmini/firmware/build/bootloader-prefix/src"
+  "D:/Code/skenmini/firmware/build/bootloader-prefix/src/bootloader-stamp"
 )
 
 set(configSubDirs )
 foreach(subDir IN LISTS configSubDirs)
-    file(MAKE_DIRECTORY "D:/Code/OfficeCoin/firmware/build/bootloader-prefix/src/bootloader-stamp/${subDir}")
+    file(MAKE_DIRECTORY "D:/Code/skenmini/firmware/build/bootloader-prefix/src/bootloader-stamp/${subDir}")
 endforeach()
 if(cfgdir)
-  file(MAKE_DIRECTORY "D:/Code/OfficeCoin/firmware/build/bootloader-prefix/src/bootloader-stamp${cfgdir}") # cfgdir has leading slash
+  file(MAKE_DIRECTORY "D:/Code/skenmini/firmware/build/bootloader-prefix/src/bootloader-stamp${cfgdir}") # cfgdir has leading slash
 endif()

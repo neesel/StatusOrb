@@ -1,4 +1,4 @@
-# Install script for directory: D:/Code/OfficeCoin/firmware/managed_components/waveshare__esp32_s3_touch_amoled_1_32
+# Install script for directory: D:/Code/skenmini/firmware/managed_components/waveshare__esp32_s3_touch_amoled_1_32
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)

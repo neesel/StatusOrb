@@ -12,16 +12,16 @@ shows what Spotify is playing on your Android phone. The two talk over Bluetooth
 
 What the display does. It has four screens; **swipe up / down** cycles through them (wrapping): colour → music → pomodoro → clock. The current screen survives reboots.
 
-- **Colour:** the whole screen in red or green.
+- **Colour:** the whole screen in red or green. **Long hold** toggles pulse / static.
 - **Music (Spotify):**
   - The album cover is the background, darkened toward the bottom so the text stays readable.
   - Song title, artist and album sit below the centre; long texts scroll.
   - A progress bar shows elapsed time on the left and remaining time on the right.
   - **Swipe left / right** skips to the next / previous track.
   - **Long hold** (~0.7 s, finger still) plays or pauses.
-  - **Idle:** when nothing has played for 10 s (paused, or no track at all), the music info is replaced by the full-screen colour. It returns as soon as playback starts.
+  - **Idle:** when nothing has played for 10 s (paused, or no track at all), the music info is replaced by the full-screen colour. It returns as soon as playback starts; swiping back to Music also shows it for another 10 s.
 - **Pomodoro:** a big mm:ss countdown with a progress arc.
-  - **Long hold** starts, pauses or resumes it, and resets it once it's done.
+  - **Swipe left** starts, resumes or restarts it; **long hold** pauses it.
   - The duration (1–180 min, default 25) is set from the app or the browser. Starting it from the app or browser switches to this screen.
   - When time is up, the coin jumps to this screen and shows "Time's up".
 - **Clock:** time and date, set by the phone or browser on connect (the coin has no RTC battery).

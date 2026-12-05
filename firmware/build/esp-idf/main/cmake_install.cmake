@@ -1,4 +1,4 @@
-# Install script for directory: D:/Code/OfficeCoin/firmware/main
+# Install script for directory: D:/Code/skenmini/firmware/main
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)

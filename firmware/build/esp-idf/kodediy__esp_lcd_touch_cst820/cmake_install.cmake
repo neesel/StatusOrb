@@ -1,4 +1,4 @@
-# Install script for directory: D:/Code/OfficeCoin/firmware/managed_components/kodediy__esp_lcd_touch_cst820
+# Install script for directory: D:/Code/skenmini/firmware/managed_components/kodediy__esp_lcd_touch_cst820
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)

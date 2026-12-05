@@ -400,6 +400,10 @@ static void handle_gesture(ui_gesture_t g)
     case UI_GESTURE_POMO:
         send_pomo(BLE_CONN_NONE);
         break;
+    case UI_GESTURE_SETTINGS:
+        save_u8("pulse", (uint8_t)ui_get_pulse());
+        send_settings();
+        break;
     }
 }
 

@@ -38,7 +38,8 @@ typedef enum {
     UI_GESTURE_BORDER, /* double tap, border already toggled */
     UI_GESTURE_TOGGLE, /* long hold on the music screen: play / pause */
     UI_GESTURE_SCREEN, /* the visible screen changed (swipe or automatic) */
-    UI_GESTURE_POMO,   /* the pomodoro state changed (long hold or finished) */
+    UI_GESTURE_POMO,   /* the pomodoro state changed (swipe, long hold or finished) */
+    UI_GESTURE_SETTINGS, /* long hold on the colour screen, pulse already toggled */
 } ui_gesture_t;
 
 typedef void (*ui_gesture_cb_t)(ui_gesture_t gesture);

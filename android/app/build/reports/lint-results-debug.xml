@@ -14,8 +14,8 @@
         errorLine1="        targetSdk = 35"
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
-            file="D:\Code\OfficeCoin\android\app\build.gradle.kts"
-            line="26"
+            file="D:\Code\skenmini\android\app\build.gradle.kts"
+            line="28"
             column="9"/>
     </issue>
 
@@ -30,7 +30,7 @@
         errorLine1="distributionUrl=https\://services.gradle.org/distributions/gradle-9.4.1-bin.zip"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="D:\Code\OfficeCoin\android\gradle\wrapper\gradle-wrapper.properties"
+            file="D:\Code\skenmini\android\gradle\wrapper\gradle-wrapper.properties"
             line="3"
             column="17"/>
     </issue>
@@ -46,7 +46,7 @@
         errorLine1="agp = &quot;9.2.0&quot;"
         errorLine2="      ~~~~~~~">
         <location
-            file="D:\Code\OfficeCoin\android\gradle\libs.versions.toml"
+            file="D:\Code\skenmini\android\gradle\libs.versions.toml"
             line="2"
             column="7"/>
     </issue>
@@ -62,8 +62,8 @@
         errorLine1="    compileSdk = 35"
         errorLine2="    ~~~~~~~~~~~~~~~">
         <location
-            file="D:\Code\OfficeCoin\android\app\build.gradle.kts"
-            line="21"
+            file="D:\Code\skenmini\android\app\build.gradle.kts"
+            line="23"
             column="5"/>
     </issue>
 
@@ -78,7 +78,7 @@
         errorLine1="coreKtx = &quot;1.13.1&quot;"
         errorLine2="          ~~~~~~~~">
         <location
-            file="D:\Code\OfficeCoin\android\gradle\libs.versions.toml"
+            file="D:\Code\skenmini\android\gradle\libs.versions.toml"
             line="3"
             column="11"/>
     </issue>
@@ -94,7 +94,7 @@
         errorLine1="appcompat = &quot;1.6.1&quot;"
         errorLine2="            ~~~~~~~">
         <location
-            file="D:\Code\OfficeCoin\android\gradle\libs.versions.toml"
+            file="D:\Code\skenmini\android\gradle\libs.versions.toml"
             line="4"
             column="13"/>
     </issue>
@@ -110,7 +110,7 @@
         errorLine1="material = &quot;1.11.0&quot;"
         errorLine2="           ~~~~~~~~">
         <location
-            file="D:\Code\OfficeCoin\android\gradle\libs.versions.toml"
+            file="D:\Code\skenmini\android\gradle\libs.versions.toml"
             line="5"
             column="12"/>
     </issue>
@@ -126,7 +126,7 @@
         errorLine1="lifecycle = &quot;2.8.3&quot;"
         errorLine2="            ~~~~~~~">
         <location
-            file="D:\Code\OfficeCoin\android\gradle\libs.versions.toml"
+            file="D:\Code\skenmini\android\gradle\libs.versions.toml"
             line="6"
             column="13"/>
     </issue>
@@ -142,7 +142,7 @@
         errorLine1="lifecycle = &quot;2.8.3&quot;"
         errorLine2="            ~~~~~~~">
         <location
-            file="D:\Code\OfficeCoin\android\gradle\libs.versions.toml"
+            file="D:\Code\skenmini\android\gradle\libs.versions.toml"
             line="6"
             column="13"/>
     </issue>
@@ -158,7 +158,7 @@
         errorLine1="coroutines = &quot;1.8.1&quot;"
         errorLine2="             ~~~~~~~">
         <location
-            file="D:\Code\OfficeCoin\android\gradle\libs.versions.toml"
+            file="D:\Code\skenmini\android\gradle\libs.versions.toml"
             line="7"
             column="14"/>
     </issue>
@@ -174,7 +174,7 @@
         errorLine1="gson = &quot;2.11.0&quot;"
         errorLine2="       ~~~~~~~~">
         <location
-            file="D:\Code\OfficeCoin\android\gradle\libs.versions.toml"
+            file="D:\Code\skenmini\android\gradle\libs.versions.toml"
             line="8"
             column="8"/>
     </issue>
@@ -190,7 +190,7 @@
         errorLine1="spotifyAuth = &quot;2.1.0&quot;"
         errorLine2="              ~~~~~~~">
         <location
-            file="D:\Code\OfficeCoin\android\gradle\libs.versions.toml"
+            file="D:\Code\skenmini\android\gradle\libs.versions.toml"
             line="9"
             column="15"/>
     </issue>
@@ -208,7 +208,7 @@
         errorLine1="        android:allowBackup=&quot;false&quot;"
         errorLine2="                             ~~~~~">
         <location
-            file="D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml"
+            file="D:\Code\skenmini\android\app\src\main\AndroidManifest.xml"
             line="23"
             column="30"/>
     </issue>
@@ -222,7 +222,7 @@
         summary="Obsolete SDK_INT Version Check"
         explanation="This check flags version checks that are not necessary, because the `minSdkVersion` (or surrounding known API level) is already at least as high as the version checked for.&#xA;&#xA;Similarly, it also looks for resources in `-vNN` folders, such as `values-v14` where the version qualifier is less than or equal to the `minSdkVersion`, where the contents should be merged into the best folder.">
         <location
-            file="D:\Code\OfficeCoin\android\app\src\main\res\mipmap-anydpi-v26"/>
+            file="D:\Code\skenmini\android\app\src\main\res\mipmap-anydpi-v26"/>
     </issue>
 
 </issues>

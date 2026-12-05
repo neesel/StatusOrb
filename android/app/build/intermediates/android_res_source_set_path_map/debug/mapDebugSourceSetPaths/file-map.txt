@@ -1,8 +1,8 @@
-com.officecoin.app-pngs-0 D:\Code\OfficeCoin\android\app\build\generated\res\pngs\debug
-com.officecoin.app-updated_navigation_xml-1 D:\Code\OfficeCoin\android\app\build\generated\updated_navigation_xml\debug
-com.officecoin.app-packageDebugResources-2 D:\Code\OfficeCoin\android\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
-com.officecoin.app-packageDebugResources-3 D:\Code\OfficeCoin\android\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
-com.officecoin.app-debug-4 D:\Code\OfficeCoin\android\app\build\intermediates\merged_res\debug\mergeDebugResources
-com.officecoin.app-debug-5 D:\Code\OfficeCoin\android\app\src\debug\res
-com.officecoin.app-main-6 D:\Code\OfficeCoin\android\app\src\main\res
+com.officecoin.app-pngs-0 D:\Code\skenmini\android\app\build\generated\res\pngs\debug
+com.officecoin.app-updated_navigation_xml-1 D:\Code\skenmini\android\app\build\generated\updated_navigation_xml\debug
+com.officecoin.app-packageDebugResources-2 D:\Code\skenmini\android\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
+com.officecoin.app-packageDebugResources-3 D:\Code\skenmini\android\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
+com.officecoin.app-debug-4 D:\Code\skenmini\android\app\build\intermediates\merged_res\debug\mergeDebugResources
+com.officecoin.app-debug-5 D:\Code\skenmini\android\app\src\debug\res
+com.officecoin.app-main-6 D:\Code\skenmini\android\app\src\main\res
 gradleHome-0 C:\Users\joach\.gradle

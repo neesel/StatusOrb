@@ -7,7 +7,9 @@ plugins {
 // Spotify client ID / redirect URI: set in local.properties (preferred) or gradle.properties.
 val localProps = Properties().apply {
     val f = rootProject.file("local.properties")
+    val fSub = rootProject.file("android/local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
+    else if (fSub.exists()) fSub.inputStream().use { load(it) }
 }
 fun prop(name: String, default: String): String =
     localProps.getProperty(name) ?: (project.findProperty(name) as String?) ?: default

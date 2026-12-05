@@ -1,4 +1,4 @@
-D:\Code\OfficeCoin\android\app\build.gradle.kts:26: Warning: Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details. [OldTargetApi]
+D:\Code\skenmini\android\app\build.gradle.kts:28: Warning: Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details. [OldTargetApi]
         targetSdk = 35
         ~~~~~~~~~~~~~~
 
@@ -20,10 +20,10 @@ D:\Code\OfficeCoin\android\app\build.gradle.kts:26: Warning: Not targeting the l
 
    https://developer.android.com/distribute/best-practices/develop/target-sdk.html
 
-D:\Code\OfficeCoin\android\gradle\wrapper\gradle-wrapper.properties:3: Warning: A newer version of Gradle than 9.4.1 is available: 9.9.3 [AndroidGradlePluginVersion]
+D:\Code\skenmini\android\gradle\wrapper\gradle-wrapper.properties:3: Warning: A newer version of Gradle than 9.4.1 is available: 9.9.3 [AndroidGradlePluginVersion]
 distributionUrl=https\://services.gradle.org/distributions/gradle-9.4.1-bin.zip
                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-D:\Code\OfficeCoin\android\gradle\libs.versions.toml:2: Warning: A newer version of com.android.application than 9.2.0 is available: 9.5.3. (There is also a newer version of 9.2.𝑥 available, if upgrading to 9.5.3 is difficult: 9.2.1) [AndroidGradlePluginVersion]
+D:\Code\skenmini\android\gradle\libs.versions.toml:2: Warning: A newer version of com.android.application than 9.2.0 is available: 9.5.3. (There is also a newer version of 9.2.𝑥 available, if upgrading to 9.5.3 is difficult: 9.2.1) [AndroidGradlePluginVersion]
 agp = "9.2.0"
       ~~~~~~~
 
@@ -34,22 +34,22 @@ agp = "9.2.0"
    with an older version. However, you may simply not be aware that a more
    recent version is available, and that is what this lint check helps find.
 
-D:\Code\OfficeCoin\android\app\build.gradle.kts:21: Warning: A newer version of compileSdk than 35 is available: 37 [GradleDependency]
+D:\Code\skenmini\android\app\build.gradle.kts:23: Warning: A newer version of compileSdk than 35 is available: 37 [GradleDependency]
     compileSdk = 35
     ~~~~~~~~~~~~~~~
-D:\Code\OfficeCoin\android\gradle\libs.versions.toml:3: Warning: A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.19.1 [GradleDependency]
+D:\Code\skenmini\android\gradle\libs.versions.toml:3: Warning: A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.19.1 [GradleDependency]
 coreKtx = "1.13.1"
           ~~~~~~~~
-D:\Code\OfficeCoin\android\gradle\libs.versions.toml:4: Warning: A newer version of androidx.appcompat:appcompat than 1.6.1 is available: 1.8.0 [GradleDependency]
+D:\Code\skenmini\android\gradle\libs.versions.toml:4: Warning: A newer version of androidx.appcompat:appcompat than 1.6.1 is available: 1.8.0 [GradleDependency]
 appcompat = "1.6.1"
             ~~~~~~~
-D:\Code\OfficeCoin\android\gradle\libs.versions.toml:5: Warning: A newer version of com.google.android.material:material than 1.11.0 is available: 1.14.0 [GradleDependency]
+D:\Code\skenmini\android\gradle\libs.versions.toml:5: Warning: A newer version of com.google.android.material:material than 1.11.0 is available: 1.14.0 [GradleDependency]
 material = "1.11.0"
            ~~~~~~~~
-D:\Code\OfficeCoin\android\gradle\libs.versions.toml:6: Warning: A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.3 is available: 2.11.1 [GradleDependency]
+D:\Code\skenmini\android\gradle\libs.versions.toml:6: Warning: A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.3 is available: 2.11.1 [GradleDependency]
 lifecycle = "2.8.3"
             ~~~~~~~
-D:\Code\OfficeCoin\android\gradle\libs.versions.toml:6: Warning: A newer version of androidx.lifecycle:lifecycle-service than 2.8.3 is available: 2.11.1 [GradleDependency]
+D:\Code\skenmini\android\gradle\libs.versions.toml:6: Warning: A newer version of androidx.lifecycle:lifecycle-service than 2.8.3 is available: 2.11.1 [GradleDependency]
 lifecycle = "2.8.3"
             ~~~~~~~
 
@@ -60,13 +60,13 @@ lifecycle = "2.8.3"
    However, you may simply not be aware that a more recent version is
    available, and that is what this lint check helps find.
 
-D:\Code\OfficeCoin\android\gradle\libs.versions.toml:7: Warning: A newer version of org.jetbrains.kotlinx:kotlinx-coroutines-android than 1.8.1 is available: 1.11.0 [NewerVersionAvailable]
+D:\Code\skenmini\android\gradle\libs.versions.toml:7: Warning: A newer version of org.jetbrains.kotlinx:kotlinx-coroutines-android than 1.8.1 is available: 1.11.0 [NewerVersionAvailable]
 coroutines = "1.8.1"
              ~~~~~~~
-D:\Code\OfficeCoin\android\gradle\libs.versions.toml:8: Warning: A newer version of com.google.code.gson:gson than 2.11.0 is available: 2.15.0 [NewerVersionAvailable]
+D:\Code\skenmini\android\gradle\libs.versions.toml:8: Warning: A newer version of com.google.code.gson:gson than 2.11.0 is available: 2.15.0 [NewerVersionAvailable]
 gson = "2.11.0"
        ~~~~~~~~
-D:\Code\OfficeCoin\android\gradle\libs.versions.toml:9: Warning: A newer version of com.spotify.android:auth than 2.1.0 is available: 5.0.0 [NewerVersionAvailable]
+D:\Code\skenmini\android\gradle\libs.versions.toml:9: Warning: A newer version of com.spotify.android:auth than 2.1.0 is available: 5.0.0 [NewerVersionAvailable]
 spotifyAuth = "2.1.0"
               ~~~~~~~
 
@@ -78,7 +78,7 @@ spotifyAuth = "2.1.0"
    MavenCentral dependency, and connects to the library every time, which
    makes it more flexible but also much slower.
 
-D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:23: Warning: The attribute android:allowBackup is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures cloud backups and device transfers on Android 12 and higher. [DataExtractionRules]
+D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:23: Warning: The attribute android:allowBackup is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures cloud backups and device transfers on Android 12 and higher. [DataExtractionRules]
         android:allowBackup="false"
                              ~~~~~
 
@@ -98,7 +98,7 @@ D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:23: Warning: The att
    https://developer.android.com/about/versions/12/backup-restore#xml-changes
    https://goo.gle/DataExtractionRules
 
-D:\Code\OfficeCoin\android\app\src\main\res\mipmap-anydpi-v26: Warning: This folder configuration (v26) is unnecessary; minSdkVersion is 26. Merge all the resources in this folder into mipmap-anydpi. [ObsoleteSdkInt]
+D:\Code\skenmini\android\app\src\main\res\mipmap-anydpi-v26: Warning: This folder configuration (v26) is unnecessary; minSdkVersion is 26. Merge all the resources in this folder into mipmap-anydpi. [ObsoleteSdkInt]
 
    Explanation for issues of type "ObsoleteSdkInt":
    This check flags version checks that are not necessary, because the

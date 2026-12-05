@@ -1,4 +1,4 @@
-# Install script for directory: D:/Code/OfficeCoin/firmware/managed_components/lvgl__lvgl
+# Install script for directory: D:/Code/skenmini/firmware/managed_components/lvgl__lvgl
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)

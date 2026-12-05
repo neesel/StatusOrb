@@ -1,4 +1,4 @@
-# Install script for directory: D:/Code/OfficeCoin/firmware/managed_components/espressif__esp_jpeg
+# Install script for directory: D:/Code/skenmini/firmware/managed_components/espressif__esp_jpeg
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)

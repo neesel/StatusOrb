@@ -1,0 +1,18 @@
+[
+    {
+        "merged": "com.officecoin.app-release-35:/drawable_status_dot.xml.flat",
+        "source": "com.officecoin.app-main-36:/drawable/status_dot.xml"
+    },
+    {
+        "merged": "com.officecoin.app-release-35:/layout_activity_main.xml.flat",
+        "source": "com.officecoin.app-main-36:/layout/activity_main.xml"
+    },
+    {
+        "merged": "com.officecoin.app-release-35:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.officecoin.app-main-36:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.officecoin.app-release-35:/drawable_ic_coin.xml.flat",
+        "source": "com.officecoin.app-main-36:/drawable/ic_coin.xml"
+    }
+]

@@ -12,54 +12,54 @@
 9-->INJECTED
 10
 11    <uses-feature
-11-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:5:5-90
+11-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:5:5-90
 12        android:name="android.hardware.bluetooth_le"
-12-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:5:19-63
+12-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:5:19-63
 13        android:required="true" />
-13-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:5:64-87
+13-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:5:64-87
 14
 15    <uses-permission
-15-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:7:5-9:31
+15-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:7:5-9:31
 16        android:name="android.permission.BLUETOOTH_SCAN"
-16-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:7:22-70
+16-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:7:22-70
 17        android:usesPermissionFlags="neverForLocation" />
-17-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:8:9-55
+17-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:8:9-55
 18    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-18-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:10:5-76
-18-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:10:22-73
+18-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:10:5-76
+18-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:10:22-73
 19    <uses-permission
-19-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:11:5-95
+19-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:11:5-95
 20        android:name="android.permission.BLUETOOTH"
-20-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:11:22-65
+20-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:11:22-65
 21        android:maxSdkVersion="30" />
-21-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:11:66-92
+21-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:11:66-92
 22    <uses-permission
-22-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:12:5-101
+22-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:12:5-101
 23        android:name="android.permission.BLUETOOTH_ADMIN"
-23-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:12:22-71
+23-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:12:22-71
 24        android:maxSdkVersion="30" />
-24-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:12:72-98
+24-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:12:72-98
 25    <uses-permission
-25-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:13:5-106
+25-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:13:5-106
 26        android:name="android.permission.ACCESS_FINE_LOCATION"
-26-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:13:22-76
+26-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:13:22-76
 27        android:maxSdkVersion="30" />
-27-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:13:77-103
+27-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:13:77-103
 28    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-28-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:14:5-77
-28-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:14:22-74
+28-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:14:5-77
+28-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:14:22-74
 29    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-29-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:15:5-77
-29-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:15:22-74
+29-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:15:5-77
+29-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:15:22-74
 30    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-30-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:16:5-94
-30-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:16:22-91
+30-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:16:5-94
+30-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:16:22-91
 31
 32    <queries>
-32-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:18:5-20:15
+32-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:18:5-20:15
 33        <package android:name="com.spotify.music" />
-33-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:19:9-53
-33-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:19:18-50
+33-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:19:9-53
+33-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:19:18-50
 34        <package android:name="com.spotify.music.debug" />
 34-->[spotify-app-remote-release-0.8.0.aar] C:\Users\joach\.gradle\caches\9.4.1\transforms\0e0cfbe37b7302200e13a951d37fd515\transformed\spotify-app-remote-release-0.8.0\AndroidManifest.xml:29:9-59
 34-->[spotify-app-remote-release-0.8.0.aar] C:\Users\joach\.gradle\caches\9.4.1\transforms\0e0cfbe37b7302200e13a951d37fd515\transformed\spotify-app-remote-release-0.8.0\AndroidManifest.xml:29:18-56
@@ -104,50 +104,50 @@
 54-->[androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:26:22-94
 55
 56    <application
-56-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:22:5-43:19
+56-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:22:5-43:19
 57        android:allowBackup="false"
-57-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:23:9-36
+57-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:23:9-36
 58        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
 58-->[androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:28:18-86
 59        android:debuggable="true"
 60        android:extractNativeLibs="false"
 60-->INJECTED
 61        android:icon="@mipmap/ic_launcher"
-61-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:24:9-43
+61-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:24:9-43
 62        android:label="@string/app_name"
-62-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:25:9-41
+62-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:25:9-41
 63        android:supportsRtl="true"
-63-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:26:9-35
+63-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:26:9-35
 64        android:theme="@style/Theme.OfficeCoin" >
-64-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:27:9-48
+64-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:27:9-48
 65        <activity
-65-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:29:9-37:20
+65-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:29:9-37:20
 66            android:name="com.officecoin.app.MainActivity"
-66-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:30:13-41
+66-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:30:13-41
 67            android:exported="true"
-67-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:31:13-36
+67-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:31:13-36
 68            android:launchMode="singleTop" >
-68-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:32:13-43
+68-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:32:13-43
 69            <intent-filter>
-69-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:33:13-36:29
+69-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:33:13-36:29
 70                <action android:name="android.intent.action.MAIN" />
-70-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:34:17-69
-70-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:34:25-66
+70-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:34:17-69
+70-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:34:25-66
 71
 72                <category android:name="android.intent.category.LAUNCHER" />
-72-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:35:17-77
-72-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:35:27-74
+72-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:35:17-77
+72-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:35:27-74
 73            </intent-filter>
 74        </activity>
 75
 76        <service
-76-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:39:9-42:63
+76-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:39:9-42:63
 77            android:name="com.officecoin.app.BridgeService"
-77-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:40:13-42
+77-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:40:13-42
 78            android:exported="false"
-78-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:41:13-37
+78-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:41:13-37
 79            android:foregroundServiceType="connectedDevice" />
-79-->D:\Code\OfficeCoin\android\app\src\main\AndroidManifest.xml:42:13-60
+79-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:42:13-60
 80
 81        <activity
 81-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:48:9-63:20

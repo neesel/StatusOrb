@@ -1,8 +1,8 @@
-#Fri Dec 04 16:20:49 CET 2026
-base.0=D\:\\Code\\OfficeCoin\\android\\app\\build\\intermediates\\dex\\debug\\mergeExtDexDebug\\classes.dex
-base.1=D\:\\Code\\OfficeCoin\\android\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\0\\classes.dex
-base.2=D\:\\Code\\OfficeCoin\\android\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\5\\classes.dex
-base.3=D\:\\Code\\OfficeCoin\\android\\app\\build\\intermediates\\global_synthetics_dex\\debug\\generateDebugGlobalSynthetics\\classes.dex
+#Sat Dec 05 12:34:03 CET 2026
+base.0=D\:\\Code\\skenmini\\android\\app\\build\\intermediates\\dex\\debug\\mergeExtDexDebug\\classes.dex
+base.1=D\:\\Code\\skenmini\\android\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\0\\classes.dex
+base.2=D\:\\Code\\skenmini\\android\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\5\\classes.dex
+base.3=D\:\\Code\\skenmini\\android\\app\\build\\intermediates\\global_synthetics_dex\\debug\\generateDebugGlobalSynthetics\\classes.dex
 path.0=classes.dex
 path.1=0/classes.dex
 path.2=5/classes.dex

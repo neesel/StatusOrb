@@ -12,12 +12,12 @@
             priority="0"/>
         <location
             file="${:app*projectDir}/build.gradle.kts"
-            line="26"
+            line="28"
             column="9"
-            startOffset="800"
-            endLine="26"
+            startOffset="924"
+            endLine="28"
             endColumn="23"
-            endOffset="814"/>
+            endOffset="938"/>
     </incident>
 
     <incident
@@ -88,12 +88,12 @@
             priority="0"/>
         <location
             file="${:app*projectDir}/build.gradle.kts"
-            line="21"
+            line="23"
             column="5"
-            startOffset="690"
-            endLine="21"
+            startOffset="814"
+            endLine="23"
             endColumn="20"
-            endOffset="705"/>
+            endOffset="829"/>
     </incident>
 
     <incident

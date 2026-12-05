@@ -1,0 +1,249 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.officecoin.app"
+4    android:versionCode="1"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+7-->INJECTED
+8        android:minSdkVersion="26"
+8-->INJECTED
+9        android:targetSdkVersion="35" />
+9-->INJECTED
+10
+11    <uses-feature
+11-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:5:5-90
+12        android:name="android.hardware.bluetooth_le"
+12-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:5:19-63
+13        android:required="true" />
+13-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:5:64-87
+14
+15    <uses-permission
+15-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:7:5-9:31
+16        android:name="android.permission.BLUETOOTH_SCAN"
+16-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:7:22-70
+17        android:usesPermissionFlags="neverForLocation" />
+17-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:8:9-55
+18    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+18-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:10:5-76
+18-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:10:22-73
+19    <uses-permission
+19-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:11:5-95
+20        android:name="android.permission.BLUETOOTH"
+20-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:11:22-65
+21        android:maxSdkVersion="30" />
+21-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:11:66-92
+22    <uses-permission
+22-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:12:5-101
+23        android:name="android.permission.BLUETOOTH_ADMIN"
+23-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:12:22-71
+24        android:maxSdkVersion="30" />
+24-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:12:72-98
+25    <uses-permission
+25-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:13:5-106
+26        android:name="android.permission.ACCESS_FINE_LOCATION"
+26-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:13:22-76
+27        android:maxSdkVersion="30" />
+27-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:13:77-103
+28    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+28-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:14:5-77
+28-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:14:22-74
+29    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+29-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:15:5-77
+29-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:15:22-74
+30    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+30-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:16:5-94
+30-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:16:22-91
+31
+32    <queries>
+32-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:18:5-20:15
+33        <package android:name="com.spotify.music" />
+33-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:19:9-53
+33-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:19:18-50
+34        <package android:name="com.spotify.music.debug" />
+34-->[spotify-app-remote-release-0.8.0.aar] C:\Users\joach\.gradle\caches\9.4.1\transforms\0e0cfbe37b7302200e13a951d37fd515\transformed\spotify-app-remote-release-0.8.0\AndroidManifest.xml:29:9-59
+34-->[spotify-app-remote-release-0.8.0.aar] C:\Users\joach\.gradle\caches\9.4.1\transforms\0e0cfbe37b7302200e13a951d37fd515\transformed\spotify-app-remote-release-0.8.0\AndroidManifest.xml:29:18-56
+35        <package android:name="com.spotify.music.canary" />
+35-->[spotify-app-remote-release-0.8.0.aar] C:\Users\joach\.gradle\caches\9.4.1\transforms\0e0cfbe37b7302200e13a951d37fd515\transformed\spotify-app-remote-release-0.8.0\AndroidManifest.xml:30:9-60
+35-->[spotify-app-remote-release-0.8.0.aar] C:\Users\joach\.gradle\caches\9.4.1\transforms\0e0cfbe37b7302200e13a951d37fd515\transformed\spotify-app-remote-release-0.8.0\AndroidManifest.xml:30:18-57
+36        <package android:name="com.spotify.music.partners" />
+36-->[spotify-app-remote-release-0.8.0.aar] C:\Users\joach\.gradle\caches\9.4.1\transforms\0e0cfbe37b7302200e13a951d37fd515\transformed\spotify-app-remote-release-0.8.0\AndroidManifest.xml:31:9-62
+36-->[spotify-app-remote-release-0.8.0.aar] C:\Users\joach\.gradle\caches\9.4.1\transforms\0e0cfbe37b7302200e13a951d37fd515\transformed\spotify-app-remote-release-0.8.0\AndroidManifest.xml:31:18-59
+37
+38        <intent>
+38-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:37:9-41:18
+39            <action android:name="com.spotify.sso.action.START_AUTH_FLOW" />
+39-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:38:13-77
+39-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:38:21-74
+40
+41            <data android:mimeType="text/plain" />
+41-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:40:13-51
+41-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:40:19-48
+42        </intent>
+43        <intent>
+43-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:42:9-44:18
+44            <action android:name="android.support.customtabs.action.CustomTabsService" />
+44-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:43:13-90
+44-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:43:21-87
+45        </intent>
+46    </queries>
+47
+48    <uses-permission android:name="android.permission.INTERNET" />
+48-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:29:5-67
+48-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:29:22-64
+49
+50    <permission
+50-->[androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:22:5-24:47
+51        android:name="com.officecoin.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+51-->[androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:23:9-81
+52        android:protectionLevel="signature" />
+52-->[androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:24:9-44
+53
+54    <uses-permission android:name="com.officecoin.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+54-->[androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:26:5-97
+54-->[androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:26:22-94
+55
+56    <application
+56-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:22:5-43:19
+57        android:allowBackup="false"
+57-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:23:9-36
+58        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+58-->[androidx.core:core:1.13.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\d36862f44e59159870817d0dd7c16106\transformed\core-1.13.1\AndroidManifest.xml:28:18-86
+59        android:extractNativeLibs="false"
+59-->INJECTED
+60        android:icon="@mipmap/ic_launcher"
+60-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:24:9-43
+61        android:label="@string/app_name"
+61-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:25:9-41
+62        android:supportsRtl="true"
+62-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:26:9-35
+63        android:theme="@style/Theme.OfficeCoin" >
+63-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:27:9-48
+64        <activity
+64-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:29:9-37:20
+65            android:name="com.officecoin.app.MainActivity"
+65-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:30:13-41
+66            android:exported="true"
+66-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:31:13-36
+67            android:launchMode="singleTop" >
+67-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:32:13-43
+68            <intent-filter>
+68-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:33:13-36:29
+69                <action android:name="android.intent.action.MAIN" />
+69-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:34:17-69
+69-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:34:25-66
+70
+71                <category android:name="android.intent.category.LAUNCHER" />
+71-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:35:17-77
+71-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:35:27-74
+72            </intent-filter>
+73        </activity>
+74
+75        <service
+75-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:39:9-42:63
+76            android:name="com.officecoin.app.BridgeService"
+76-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:40:13-42
+77            android:exported="false"
+77-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:41:13-37
+78            android:foregroundServiceType="connectedDevice" />
+78-->D:\Code\skenmini\android\app\src\main\AndroidManifest.xml:42:13-60
+79
+80        <activity
+80-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:48:9-63:20
+81            android:name="com.spotify.sdk.android.auth.LoginActivity"
+81-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:49:13-70
+82            android:exported="true"
+82-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:50:13-36
+83            android:launchMode="singleTask"
+83-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:51:13-44
+84            android:theme="@android:style/Theme.Translucent.NoTitleBar" >
+84-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:52:13-72
+85            <intent-filter android:autoVerify="true" >
+85-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:53:13-62:29
+85-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:53:28-53
+86                <action android:name="android.intent.action.VIEW" />
+86-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:54:17-69
+86-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:54:25-66
+87
+88                <category android:name="android.intent.category.DEFAULT" />
+88-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:56:17-76
+88-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:56:27-73
+89                <category android:name="android.intent.category.BROWSABLE" />
+89-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:57:17-78
+89-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:57:27-75
+90
+91                <data
+91-->[com.spotify.android:auth:2.1.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\7d7a0101de30ed4a1bc17382bdc182f7\transformed\auth-2.1.0\AndroidManifest.xml:40:13-51
+92                    android:host="callback"
+93                    android:scheme="officecoin" />
+94            </intent-filter>
+95        </activity>
+96
+97        <provider
+97-->[androidx.emoji2:emoji2:1.2.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\07753595c1554510336bfdf0fd6f4296\transformed\emoji2-1.2.0\AndroidManifest.xml:24:9-32:20
+98            android:name="androidx.startup.InitializationProvider"
+98-->[androidx.emoji2:emoji2:1.2.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\07753595c1554510336bfdf0fd6f4296\transformed\emoji2-1.2.0\AndroidManifest.xml:25:13-67
+99            android:authorities="com.officecoin.app.androidx-startup"
+99-->[androidx.emoji2:emoji2:1.2.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\07753595c1554510336bfdf0fd6f4296\transformed\emoji2-1.2.0\AndroidManifest.xml:26:13-68
+100            android:exported="false" >
+100-->[androidx.emoji2:emoji2:1.2.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\07753595c1554510336bfdf0fd6f4296\transformed\emoji2-1.2.0\AndroidManifest.xml:27:13-37
+101            <meta-data
+101-->[androidx.emoji2:emoji2:1.2.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\07753595c1554510336bfdf0fd6f4296\transformed\emoji2-1.2.0\AndroidManifest.xml:29:13-31:52
+102                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+102-->[androidx.emoji2:emoji2:1.2.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\07753595c1554510336bfdf0fd6f4296\transformed\emoji2-1.2.0\AndroidManifest.xml:30:17-75
+103                android:value="androidx.startup" />
+103-->[androidx.emoji2:emoji2:1.2.0] C:\Users\joach\.gradle\caches\9.4.1\transforms\07753595c1554510336bfdf0fd6f4296\transformed\emoji2-1.2.0\AndroidManifest.xml:31:17-49
+104            <meta-data
+104-->[androidx.lifecycle:lifecycle-process:2.8.3] C:\Users\joach\.gradle\caches\9.4.1\transforms\22d4e1d33bdabc4dcf2f9d916f94f687\transformed\lifecycle-process-2.8.3\AndroidManifest.xml:29:13-31:52
+105                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+105-->[androidx.lifecycle:lifecycle-process:2.8.3] C:\Users\joach\.gradle\caches\9.4.1\transforms\22d4e1d33bdabc4dcf2f9d916f94f687\transformed\lifecycle-process-2.8.3\AndroidManifest.xml:30:17-78
+106                android:value="androidx.startup" />
+106-->[androidx.lifecycle:lifecycle-process:2.8.3] C:\Users\joach\.gradle\caches\9.4.1\transforms\22d4e1d33bdabc4dcf2f9d916f94f687\transformed\lifecycle-process-2.8.3\AndroidManifest.xml:31:17-49
+107            <meta-data
+107-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:29:13-31:52
+108                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+108-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:30:17-85
+109                android:value="androidx.startup" />
+109-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:31:17-49
+110        </provider>
+111
+112        <receiver
+112-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:34:9-52:20
+113            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+113-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:35:13-76
+114            android:directBootAware="false"
+114-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:36:13-44
+115            android:enabled="true"
+115-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:37:13-35
+116            android:exported="true"
+116-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:38:13-36
+117            android:permission="android.permission.DUMP" >
+117-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:39:13-57
+118            <intent-filter>
+118-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:40:13-42:29
+119                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+119-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:17-91
+119-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:25-88
+120            </intent-filter>
+121            <intent-filter>
+121-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:43:13-45:29
+122                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+122-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:17-85
+122-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:25-82
+123            </intent-filter>
+124            <intent-filter>
+124-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:46:13-48:29
+125                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+125-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:17-88
+125-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:25-85
+126            </intent-filter>
+127            <intent-filter>
+127-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:49:13-51:29
+128                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+128-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:17-95
+128-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\joach\.gradle\caches\9.4.1\transforms\9032511d7b8f94f3bc2d974f858d0f7e\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:25-92
+129            </intent-filter>
+130        </receiver>
+131    </application>
+132
+133</manifest>

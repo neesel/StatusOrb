@@ -234,7 +234,8 @@ static void pomo_show_time(uint32_t rem)
 static void pomo_show_state(void)
 {
     static const char *const states[] = {"Pomodoro", "Focus", "Paused", "Time's up"};
-    static const char *const hints[] = {"Hold to start", "Hold to pause", "Hold to resume", "Hold to reset"};
+    static const char *const hints[] = {"Swipe left to start", "Hold to pause", "Swipe left to resume",
+                                        "Swipe left to restart"};
     lv_label_set_text(s.pomo_state, states[s.pomodoro.state]);
     lv_label_set_text(s.pomo_hint, hints[s.pomodoro.state]);
     lv_obj_set_style_text_color(s.pomo_time, s.pomodoro.state == UI_POMO_PAUSED ? COLOR_DIM : lv_color_white(), 0);
@@ -420,6 +421,10 @@ static void set_screen(ui_screen_t screen)
     static const char *const names[] = {"color", "music", "pomo", "clock"};
     ESP_LOGI(TAG, "screen %s", names[screen]);
     s.screen = screen;
+    if (screen == UI_SCREEN_MUSIC && s.connected && !s.playing) {
+        s.idle = false;
+        s.not_playing_since_us = esp_timer_get_time();
+    }
     apply_screen();
     emit(UI_GESTURE_SCREEN);
 }
@@ -485,23 +490,16 @@ static void long_hold(void)
         ESP_LOGI(TAG, "long hold -> play/pause");
         flash_icon(s.playing ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY);
         emit(UI_GESTURE_TOGGLE);
-    } else if (s.screen == UI_SCREEN_POMO) {
-        switch (s.pomodoro.state) {
-        case UI_POMO_RUNNING:
-            pomo_do(UI_POMO_PAUSE, 0);
-            flash_icon(LV_SYMBOL_PAUSE);
-            break;
-        case UI_POMO_DONE:
-            pomo_do(UI_POMO_RESET, 0);
-            flash_icon(LV_SYMBOL_REFRESH);
-            break;
-        default:
-            pomo_do(UI_POMO_START, 0);
-            flash_icon(LV_SYMBOL_PLAY);
-            break;
-        }
+    } else if (s.screen == UI_SCREEN_POMO && s.pomodoro.state == UI_POMO_RUNNING) {
+        pomo_do(UI_POMO_PAUSE, 0);
+        flash_icon(LV_SYMBOL_PAUSE);
         ESP_LOGI(TAG, "long hold -> pomodoro state %d", s.pomodoro.state);
         emit(UI_GESTURE_POMO);
+    } else if (s.screen == UI_SCREEN_COLOR) {
+        s.pulse = !s.pulse;
+        apply_border();
+        ESP_LOGI(TAG, "long hold -> pulse %d", s.pulse);
+        emit(UI_GESTURE_SETTINGS);
     }
 }
 
@@ -555,6 +553,13 @@ static void touch_event_cb(lv_event_t *e)
 
     if (LV_ABS(dx) >= SWIPE_MIN && LV_ABS(dx) * 2 > LV_ABS(dy) * 3) {
         s.last_tap_tick = 0;
+        if (s.screen == UI_SCREEN_POMO && dx < 0 && s.pomodoro.state != UI_POMO_RUNNING) {
+            pomo_do(UI_POMO_START, 0);
+            flash_icon(LV_SYMBOL_PLAY);
+            ESP_LOGI(TAG, "swipe left -> pomodoro state %d", s.pomodoro.state);
+            emit(UI_GESTURE_POMO);
+            return;
+        }
         if (s.screen != UI_SCREEN_MUSIC) {
             return;
         }

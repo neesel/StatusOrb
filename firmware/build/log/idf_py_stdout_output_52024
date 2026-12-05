@@ -1,0 +1,162 @@
+[0/1] Re-running CMake...
+-- ccache will be used for faster recompilation
+-- Building ESP-IDF components for target esp32s3
+NOTICE: Skipping optional dependency: espressif/usb
+NOTICE: Skipping optional dependency: espressif/usb
+NOTICE: Skipping optional dependency: espressif/freetype
+NOTICE: Skipping optional dependency: espressif/libjpeg-turbo
+NOTICE: Skipping optional dependency: espressif/libpng
+NOTICE: Skipping optional dependency: espressif/lz4
+NOTICE: Skipping optional dependency: espressif/freetype
+NOTICE: Skipping optional dependency: espressif/libjpeg-turbo
+NOTICE: Skipping optional dependency: espressif/libpng
+NOTICE: Skipping optional dependency: espressif/lz4
+NOTICE: Skipping optional dependency: espressif/freetype
+NOTICE: Skipping optional dependency: espressif/libjpeg-turbo
+NOTICE: Skipping optional dependency: espressif/libpng
+NOTICE: Skipping optional dependency: espressif/lz4
+NOTICE: Skipping optional dependency: espressif/freetype
+NOTICE: Skipping optional dependency: espressif/libjpeg-turbo
+NOTICE: Skipping optional dependency: espressif/libpng
+NOTICE: Skipping optional dependency: espressif/lz4
+NOTICE: Skipping optional dependency: espressif/freetype
+NOTICE: Skipping optional dependency: espressif/libjpeg-turbo
+NOTICE: Skipping optional dependency: espressif/libpng
+NOTICE: Skipping optional dependency: espressif/lz4
+NOTICE: Skipping optional dependency: espressif/freetype
+NOTICE: Skipping optional dependency: espressif/libjpeg-turbo
+NOTICE: Skipping optional dependency: espressif/libpng
+NOTICE: Skipping optional dependency: espressif/lz4
+NOTICE: Skipping optional dependency: espressif/freetype
+NOTICE: Skipping optional dependency: espressif/libjpeg-turbo
+NOTICE: Skipping optional dependency: espressif/libpng
+NOTICE: Skipping optional dependency: espressif/lz4
+NOTICE: Skipping optional dependency: espressif/freetype
+NOTICE: Skipping optional dependency: espressif/libjpeg-turbo
+NOTICE: Skipping optional dependency: espressif/libpng
+NOTICE: Skipping optional dependency: espressif/lz4
+NOTICE: Skipping optional dependency: espressif/usb
+NOTICE: Processing 10 dependencies:
+NOTICE: [1/10] espressif/cmake_utilities (0.5.3)
+NOTICE: [2/10] espressif/esp_codec_dev (1.5.11)
+NOTICE: [3/10] espressif/esp_jpeg (1.3.2)
+NOTICE: [4/10] espressif/esp_lcd_co5300 (2.2.0)
+NOTICE: [5/10] espressif/esp_lcd_touch (1.2.1)
+NOTICE: [6/10] espressif/esp_lvgl_port (2.9.2)
+NOTICE: [7/10] kodediy/esp_lcd_touch_cst820 (1.0.1)
+NOTICE: [8/10] lvgl/lvgl (9.2.2)
+NOTICE: [9/10] waveshare/esp32_s3_touch_amoled_1_32 (2.0.0)
+NOTICE: [10/10] idf (5.4.0)
+NOTICE: Skipping optional dependency: espressif/usb
+-- Project sdkconfig file D:/Code/skenmini/firmware/sdkconfig
+Loading defaults file D:/Code/skenmini/firmware/sdkconfig.defaults...
+-- Compiler supported targets: xtensa-esp-elf
+-- App "officecoin" version: 37e85d8-dirty
+-- Adding linker script D:/Code/skenmini/firmware/build/esp-idf/esp_system/ld/memory.ld
+-- Adding linker script D:/Code/skenmini/firmware/build/esp-idf/esp_system/ld/sections.ld.in
+-- Adding linker script C:/Users/joach/esp/v5.4/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.ld
+-- Adding linker script C:/Users/joach/esp/v5.4/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.api.ld
+-- Adding linker script C:/Users/joach/esp/v5.4/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.bt_funcs.ld
+-- Adding linker script C:/Users/joach/esp/v5.4/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.libgcc.ld
+-- Adding linker script C:/Users/joach/esp/v5.4/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.wdt.ld
+-- Adding linker script C:/Users/joach/esp/v5.4/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.version.ld
+-- Adding linker script C:/Users/joach/esp/v5.4/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.newlib.ld
+-- Adding linker script C:/Users/joach/esp/v5.4/esp-idf/components/soc/esp32s3/ld/esp32s3.peripherals.ld
+-- LVGL version: 9.2.2
+-- ESP_LCD_CO5300: 2.2.0
+-- ESP_LCD_TOUCH_CST820: 1.0.1
+-- Components: app_trace app_update bootloader bootloader_support bt cmock console cxx driver efuse esp-tls esp_adc esp_app_format esp_bootloader_format esp_coex esp_common esp_driver_ana_cmpr esp_driver_cam esp_driver_dac esp_driver_gpio esp_driver_gptimer esp_driver_i2c esp_driver_i2s esp_driver_isp esp_driver_jpeg esp_driver_ledc esp_driver_mcpwm esp_driver_parlio esp_driver_pcnt esp_driver_ppa esp_driver_rmt esp_driver_sdio esp_driver_sdm esp_driver_sdmmc esp_driver_sdspi esp_driver_spi esp_driver_touch_sens esp_driver_tsens esp_driver_uart esp_driver_usb_serial_jtag esp_eth esp_event esp_gdbstub esp_hid esp_http_client esp_http_server esp_https_ota esp_https_server esp_hw_support esp_lcd esp_local_ctrl esp_mm esp_netif esp_netif_stack esp_partition esp_phy esp_pm esp_psram esp_ringbuf esp_rom esp_security esp_system esp_timer esp_vfs_console esp_wifi espcoredump espressif__cmake_utilities espressif__esp_codec_dev espressif__esp_jpeg espressif__esp_lcd_co5300 espressif__esp_lcd_touch espressif__esp_lvgl_port esptool_py fatfs freertos hal heap http_parser idf_test ieee802154 json kodediy__esp_lcd_touch_cst820 log lvgl__lvgl lwip main mbedtls mqtt newlib nvs_flash nvs_sec_provider openthread partition_table perfmon protobuf-c protocomm pthread rt sdmmc soc spi_flash spiffs tcp_transport touch_element ulp unity usb vfs waveshare__esp32_s3_touch_amoled_1_32 wear_levelling wifi_provisioning wpa_supplicant xtensa
+-- Component paths: C:/Users/joach/esp/v5.4/esp-idf/components/app_trace C:/Users/joach/esp/v5.4/esp-idf/components/app_update C:/Users/joach/esp/v5.4/esp-idf/components/bootloader C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support C:/Users/joach/esp/v5.4/esp-idf/components/bt C:/Users/joach/esp/v5.4/esp-idf/components/cmock C:/Users/joach/esp/v5.4/esp-idf/components/console C:/Users/joach/esp/v5.4/esp-idf/components/cxx C:/Users/joach/esp/v5.4/esp-idf/components/driver C:/Users/joach/esp/v5.4/esp-idf/components/efuse C:/Users/joach/esp/v5.4/esp-idf/components/esp-tls C:/Users/joach/esp/v5.4/esp-idf/components/esp_adc C:/Users/joach/esp/v5.4/esp-idf/components/esp_app_format C:/Users/joach/esp/v5.4/esp-idf/components/esp_bootloader_format C:/Users/joach/esp/v5.4/esp-idf/components/esp_coex C:/Users/joach/esp/v5.4/esp-idf/components/esp_common C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_ana_cmpr C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_cam C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_dac C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_gpio C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_gptimer C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_i2c C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_i2s C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_isp C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_jpeg C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_ledc C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_mcpwm C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_parlio C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_pcnt C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_ppa C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_rmt C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_sdio C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_sdm C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_sdmmc C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_sdspi C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_spi C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_touch_sens C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_tsens C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_uart C:/Users/joach/esp/v5.4/esp-idf/components/esp_driver_usb_serial_jtag C:/Users/joach/esp/v5.4/esp-idf/components/esp_eth C:/Users/joach/esp/v5.4/esp-idf/components/esp_event C:/Users/joach/esp/v5.4/esp-idf/components/esp_gdbstub C:/Users/joach/esp/v5.4/esp-idf/components/esp_hid C:/Users/joach/esp/v5.4/esp-idf/components/esp_http_client C:/Users/joach/esp/v5.4/esp-idf/components/esp_http_server C:/Users/joach/esp/v5.4/esp-idf/components/esp_https_ota C:/Users/joach/esp/v5.4/esp-idf/components/esp_https_server C:/Users/joach/esp/v5.4/esp-idf/components/esp_hw_support C:/Users/joach/esp/v5.4/esp-idf/components/esp_lcd C:/Users/joach/esp/v5.4/esp-idf/components/esp_local_ctrl C:/Users/joach/esp/v5.4/esp-idf/components/esp_mm C:/Users/joach/esp/v5.4/esp-idf/components/esp_netif C:/Users/joach/esp/v5.4/esp-idf/components/esp_netif_stack C:/Users/joach/esp/v5.4/esp-idf/components/esp_partition C:/Users/joach/esp/v5.4/esp-idf/components/esp_phy C:/Users/joach/esp/v5.4/esp-idf/components/esp_pm C:/Users/joach/esp/v5.4/esp-idf/components/esp_psram C:/Users/joach/esp/v5.4/esp-idf/components/esp_ringbuf C:/Users/joach/esp/v5.4/esp-idf/components/esp_rom C:/Users/joach/esp/v5.4/esp-idf/components/esp_security C:/Users/joach/esp/v5.4/esp-idf/components/esp_system C:/Users/joach/esp/v5.4/esp-idf/components/esp_timer C:/Users/joach/esp/v5.4/esp-idf/components/esp_vfs_console C:/Users/joach/esp/v5.4/esp-idf/components/esp_wifi C:/Users/joach/esp/v5.4/esp-idf/components/espcoredump D:/Code/skenmini/firmware/managed_components/espressif__cmake_utilities D:/Code/skenmini/firmware/managed_components/espressif__esp_codec_dev D:/Code/skenmini/firmware/managed_components/espressif__esp_jpeg D:/Code/skenmini/firmware/managed_components/espressif__esp_lcd_co5300 D:/Code/skenmini/firmware/managed_components/espressif__esp_lcd_touch D:/Code/skenmini/firmware/managed_components/espressif__esp_lvgl_port C:/Users/joach/esp/v5.4/esp-idf/components/esptool_py C:/Users/joach/esp/v5.4/esp-idf/components/fatfs C:/Users/joach/esp/v5.4/esp-idf/components/freertos C:/Users/joach/esp/v5.4/esp-idf/components/hal C:/Users/joach/esp/v5.4/esp-idf/components/heap C:/Users/joach/esp/v5.4/esp-idf/components/http_parser C:/Users/joach/esp/v5.4/esp-idf/components/idf_test C:/Users/joach/esp/v5.4/esp-idf/components/ieee802154 C:/Users/joach/esp/v5.4/esp-idf/components/json D:/Code/skenmini/firmware/managed_components/kodediy__esp_lcd_touch_cst820 C:/Users/joach/esp/v5.4/esp-idf/components/log D:/Code/skenmini/firmware/managed_components/lvgl__lvgl C:/Users/joach/esp/v5.4/esp-idf/components/lwip D:/Code/skenmini/firmware/main C:/Users/joach/esp/v5.4/esp-idf/components/mbedtls C:/Users/joach/esp/v5.4/esp-idf/components/mqtt C:/Users/joach/esp/v5.4/esp-idf/components/newlib C:/Users/joach/esp/v5.4/esp-idf/components/nvs_flash C:/Users/joach/esp/v5.4/esp-idf/components/nvs_sec_provider C:/Users/joach/esp/v5.4/esp-idf/components/openthread C:/Users/joach/esp/v5.4/esp-idf/components/partition_table C:/Users/joach/esp/v5.4/esp-idf/components/perfmon C:/Users/joach/esp/v5.4/esp-idf/components/protobuf-c C:/Users/joach/esp/v5.4/esp-idf/components/protocomm C:/Users/joach/esp/v5.4/esp-idf/components/pthread C:/Users/joach/esp/v5.4/esp-idf/components/rt C:/Users/joach/esp/v5.4/esp-idf/components/sdmmc C:/Users/joach/esp/v5.4/esp-idf/components/soc C:/Users/joach/esp/v5.4/esp-idf/components/spi_flash C:/Users/joach/esp/v5.4/esp-idf/components/spiffs C:/Users/joach/esp/v5.4/esp-idf/components/tcp_transport C:/Users/joach/esp/v5.4/esp-idf/components/touch_element C:/Users/joach/esp/v5.4/esp-idf/components/ulp C:/Users/joach/esp/v5.4/esp-idf/components/unity C:/Users/joach/esp/v5.4/esp-idf/components/usb C:/Users/joach/esp/v5.4/esp-idf/components/vfs D:/Code/skenmini/firmware/managed_components/waveshare__esp32_s3_touch_amoled_1_32 C:/Users/joach/esp/v5.4/esp-idf/components/wear_levelling C:/Users/joach/esp/v5.4/esp-idf/components/wifi_provisioning C:/Users/joach/esp/v5.4/esp-idf/components/wpa_supplicant C:/Users/joach/esp/v5.4/esp-idf/components/xtensa
+-- Configuring done (15.1s)
+-- Generating done (2.3s)
+-- Build files have been written to: D:/Code/skenmini/firmware/build
+[1/11] Performing build step for 'bootloader'
+[1/1] C:\WINDOWS\system32\cmd.exe /C "cd /D D:\Code\skenmini\firmware\build\bootloader\esp-idf\esptool_py && D:\NowPlaying\ESP\python_env\idf5.4_py3.11_env\Scripts\python.exe C:/Users/joach/esp/v5.4/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x0 D:/Code/skenmini/firmware/build/bootloader/bootloader.bin"
+Bootloader binary size 0x5210 bytes. 0x2df0 bytes (36%) free.
+[2/11] No install step for 'bootloader'
+[3/11] Completed 'bootloader'
+[4/11] Building C object esp-idf/esp_app_format/CMakeFiles/__idf_esp_app_format.dir/esp_app_desc.c.obj
+[5/11] Linking C static library esp-idf\esp_app_format\libesp_app_format.a
+[6/11] Generating ld/sections.ld
+[7/11] Linking CXX executable officecoin.elf
+[8/11] Generating binary image from built executable
+esptool.py v4.8.1
+Creating esp32s3 image...
+Merged 2 ELF sections
+Successfully created esp32s3 image.
+Generated D:/Code/skenmini/firmware/build/officecoin.bin
+[9/11] C:\WINDOWS\system32\cmd.exe /C "cd /D D:\Code\skenmini\firmware\build\esp-idf\esptool_py && D:\NowPlaying\ESP\python_env\idf5.4_py3.11_env\Scripts\python.exe C:/Users/joach/esp/v5.4/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 partition --type app D:/Code/skenmini/firmware/build/partition_table/partition-table.bin D:/Code/skenmini/firmware/build/officecoin.bin"
+officecoin.bin binary size 0x116210 bytes. Smallest app partition is 0x400000 bytes. 0x2e9df0 bytes (73%) free.
+[9/11] C:\WINDOWS\system32\cmd.exe /C "cd /D C:\Users\joach\esp\v5.4\esp-idf\components\esptool_py && D:\NowPlaying\ESP\tools\cmake\3.30.2\bin\cmake.exe -D IDF_PATH=C:/Users/joach/esp/v5.4/esp-idf -D SERIAL_TOOL=D:/NowPlaying/ESP/python_env/idf5.4_py3.11_env/Scripts/python.exe;;C:/Users/joach/esp/v5.4/esp-idf/components/esptool_py/esptool/esptool.py;--chip;esp32s3 -D SERIAL_TOOL_ARGS=--before=default_reset;--after=hard_reset;write_flash;@flash_args -D WORKING_DIRECTORY=D:/Code/skenmini/firmware/build -P C:/Users/joach/esp/v5.4/esp-idf/components/esptool_py/run_serial_tool.cmake"
+esptool.py --chip esp32s3 -p COM3 -b 460800 --before=default_reset --after=hard_reset write_flash --flash_mode dio --flash_freq 80m --flash_size 8MB 0x0 bootloader/bootloader.bin 0x10000 officecoin.bin 0x8000 partition_table/partition-table.bin
+esptool.py v4.8.1
+Serial port COM3
+Connecting...
+Chip is ESP32-S3-PICO-1 (LGA56) (revision v0.2)
+Features: WiFi, BLE, Embedded Flash 8MB (XMC), Embedded PSRAM 8MB (AP_3v3)
+Crystal is 40MHz
+MAC: 7c:e8:b1:e0:72:dc
+Uploading stub...
+Running stub...
+Stub running...
+Changing baud rate to 460800
+Changed.
+Configuring flash size...
+Flash will be erased from 0x00000000 to 0x00005fff...
+Flash will be erased from 0x00010000 to 0x00126fff...
+Flash will be erased from 0x00008000 to 0x00008fff...
+SHA digest in image updated
+Compressed 21008 bytes to 13372...
+Writing at 0x00000000... (100 %)
+Wrote 21008 bytes (13372 compressed) at 0x00000000 in 0.2 seconds (effective 764.4 kbit/s)...
+Hash of data verified.
+Compressed 1139216 bytes to 646995...
+Writing at 0x00010000... (2 %)
+Writing at 0x0001c4d7... (5 %)
+Writing at 0x000269d6... (7 %)
+Writing at 0x00035340... (10 %)
+Writing at 0x00042af6... (12 %)
+Writing at 0x0004deae... (15 %)
+Writing at 0x00058efc... (17 %)
+Writing at 0x0006a95c... (20 %)
+Writing at 0x00072f62... (22 %)
+Writing at 0x00078881... (25 %)
+Writing at 0x0007e181... (27 %)
+Writing at 0x0008393d... (30 %)
+Writing at 0x000892dd... (32 %)
+Writing at 0x0008edae... (35 %)
+Writing at 0x000946fc... (37 %)
+Writing at 0x0009a13a... (40 %)
+Writing at 0x0009f88e... (42 %)
+Writing at 0x000a4d2f... (45 %)
+Writing at 0x000a9e37... (47 %)
+Writing at 0x000af1c9... (50 %)
+Writing at 0x000b45a5... (52 %)
+Writing at 0x000ba599... (55 %)
+Writing at 0x000bf666... (57 %)
+Writing at 0x000c45df... (60 %)
+Writing at 0x000ca019... (62 %)
+Writing at 0x000cf95c... (65 %)
+Writing at 0x000d4e9e... (67 %)
+Writing at 0x000daad1... (70 %)
+Writing at 0x000e0145... (72 %)
+Writing at 0x000e5912... (75 %)
+Writing at 0x000eaf64... (77 %)
+Writing at 0x000f0a05... (80 %)
+Writing at 0x000f5dc4... (82 %)
+Writing at 0x000fb5c7... (85 %)
+Writing at 0x0010669b... (87 %)
+Writing at 0x0010c1b9... (90 %)
+Writing at 0x0011212e... (92 %)
+Writing at 0x00117468... (95 %)
+Writing at 0x0011d077... (97 %)
+Writing at 0x00123251... (100 %)
+Wrote 1139216 bytes (646995 compressed) at 0x00010000 in 6.1 seconds (effective 1489.4 kbit/s)...
+Hash of data verified.
+Compressed 3072 bytes to 105...
+Writing at 0x00008000... (100 %)
+Wrote 3072 bytes (105 compressed) at 0x00008000 in 0.0 seconds (effective 1551.1 kbit/s)...
+Hash of data verified.
+
+Leaving...
+Hard resetting via RTS pin...

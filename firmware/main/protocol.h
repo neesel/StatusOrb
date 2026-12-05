@@ -39,6 +39,7 @@
  *   {"type":"border","color":"red|green","source":"device|remote"}
  *       device = double tap on the display (a manual choice), remote = after a client's "border" command
  *   {"type":"settings","pulse":b,"flip":b}
+ *       after a settings command or a long hold on the colour screen
  *   {"type":"pomo","state":"idle|running|paused|done","duration":s,"remaining":s}
  *       on every state change (not every second); clients count down locally while "running"
  *   {"type":"screen","screen":"color|music|pomo|clock"}  after a vertical swipe or an automatic switch
@@ -48,8 +49,8 @@
  * Gestures on the display:
  *   swipe up / down   next / previous screen: color -> music -> pomo -> clock -> color
  *   double tap        toggle red / green (any screen)
- *   long hold         music: play/pause; pomo: start / pause / (when done) reset
- *   swipe left/right  music: next / previous track
+ *   long hold         color: toggle pulse/static; music: play/pause; pomo: pause
+ *   swipe left/right  music: next / previous track; pomo: swipe left to start / resume / restart
  */
 
 #define OC_FW_VERSION "1.1.0"
