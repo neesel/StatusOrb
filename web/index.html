@@ -778,7 +778,7 @@ const OAuth = {
       id: storage.get('entraId', ''),
       authorize: `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/authorize`,
       token: `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/token`,
-      scope: 'openid profile offline_access User.Read Calendars.ReadBasic',
+      scope: 'openid profile offline_access User.Read Calendars.Read',
     };
   },
 
@@ -1220,7 +1220,21 @@ const M365 = {
         const r = await OAuth.fetch('m365', url, {
           headers: { Prefer: 'outlook.timezone="UTC"' },
         });
-        if (!r.ok) throw new Error(`Calendar HTTP ${r.status}`);
+        if (!r.ok) {
+          let details = '';
+          if ((r.headers.get('content-type') || '').includes('application/json')) {
+            try {
+              const error = (await r.json()).error;
+              if (error) details = [error.code, error.message].filter(x => typeof x === 'string').join(': ');
+            } catch (e) {
+              if (!(e instanceof SyntaxError)) throw e;
+            }
+          }
+          const requestId = r.headers.get('request-id');
+          throw new Error(
+            `Calendar HTTP ${r.status}${details ? `: ${details}` : ''}${requestId ? ` (request ID: ${requestId})` : ''}`,
+          );
+        }
         const result = await r.json();
         if (session !== this.session) return;
         events.push(...(result.value || []));
