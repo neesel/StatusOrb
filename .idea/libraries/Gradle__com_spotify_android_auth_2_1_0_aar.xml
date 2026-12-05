@@ -1,0 +1,11 @@
+<component name="libraryTable">
+  <library name="Gradle: com.spotify.android:auth:2.1.0@aar" external-system-id="GRADLE">
+    <CLASSES>
+      <root url="jar://$USER_HOME$/.gradle/caches/9.4.1/transforms/7d7a0101de30ed4a1bc17382bdc182f7/transformed/auth-2.1.0/jars/classes.jar!/" />
+      <root url="file://$USER_HOME$/.gradle/caches/9.4.1/transforms/7d7a0101de30ed4a1bc17382bdc182f7/transformed/auth-2.1.0/res" />
+      <root url="file://$USER_HOME$/.gradle/caches/9.4.1/transforms/7d7a0101de30ed4a1bc17382bdc182f7/transformed/auth-2.1.0/AndroidManifest.xml" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>
