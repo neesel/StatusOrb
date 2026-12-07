@@ -1142,7 +1142,7 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     s.info_devices = make_label(s.info, &oc_font_body, lv_color_white(), 340, 0);
     lv_obj_set_style_text_align(s.info_devices, LV_TEXT_ALIGN_LEFT, 0);
     lv_label_set_long_mode(s.info_devices, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(s.info_devices, "None");
+    lv_label_set_text(s.info_devices, "PAIRED DEVICES\nNone");
     lv_obj_t *info_version = make_label(s.info, &oc_font_body, COLOR_DIM, 300, 140);
     lv_label_set_long_mode(info_version, LV_LABEL_LONG_CLIP);
     lv_label_set_text_fmt(info_version, "v%s", esp_app_get_description()->version);
@@ -1219,7 +1219,7 @@ void ui_set_connected(bool connected)
 void ui_set_devices(const char *devices)
 {
     bsp_display_lock(0);
-    lv_label_set_text(s.info_devices, devices[0] ? devices : "None");
+    lv_label_set_text_fmt(s.info_devices, "PAIRED DEVICES\n%s", devices[0] ? devices : "None");
     bsp_display_unlock();
 }
 

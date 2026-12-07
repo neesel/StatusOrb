@@ -201,7 +201,8 @@ holding for three seconds during startup clears pairings, not the name or other 
 the screen keeps the title visible while the reset is in progress.
 
 After startup, hold a still finger within the top 25 pixels for three seconds to show firmware
-version and the currently connected devices in the same font as the clock date. It is also
+version and the currently connected devices under “PAIRED DEVICES” in the same font as the clock
+date. It is also
 available while waiting for a connection. Tap to close or wait 15 seconds; pairing prompts take
 priority. The timer continues in the background.
 After startup, when no authenticated Bluetooth clients are connected, the same five-second
