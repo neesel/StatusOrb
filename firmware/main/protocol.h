@@ -14,6 +14,7 @@
  *   {"type":"sync"}                          request hello and pomodoro state after subscribing
  *   {"type":"client","name":s}               connection label, up to 32 UTF-8 bytes
  *   {"type":"forget_others","id":n}          forget all bonds except the authenticated sender
+ *   {"type":"forget_device","id":n,"key":s} forget one saved bond; the sender's bond is protected
  *   {"type":"track","title":s,"artist":s,"album":s,"duration":ms,"position":ms,"playing":b}
  *   {"type":"state","position":ms,"playing":b}
  *   {"type":"image","id":n,"size":bytes}     followed by `size` bytes on IMAGE (same connection)
@@ -34,6 +35,11 @@
  *       an optional "minutes" sets the duration first when idle/done
  *   {"type":"pomo","cmd":"pause"}
  *   {"type":"pomo","cmd":"reset"}            back to idle with the full duration
+ *   {"type":"pomo","cmd":"configure","focus":n,"short_break":n,"long_break":n}
+ *       durations are 1-180 minutes, persisted. An active/paused phase keeps its current duration.
+ *       Four focus blocks alternate with three short breaks, then one long break. Completion
+ *       advances to the next phase in "done" state with its full duration, awaiting start.
+ *       Reset returns to focus block 1. Legacy set/start minutes configure the current phase.
  *       Every pomo command is answered with a "pomo" event.
  *   {"type":"booking","title":s,"remaining":seconds}
  *       Temporary active booking; remaining=0 clears it. Refresh at least every 30 seconds.
@@ -53,7 +59,8 @@
  *       device = double tap on the display (a manual choice), remote = after a client's "border" command
  *   {"type":"settings","pulse":b,"flip":b,"pomo_enabled":b}
  *       after a settings command or a long hold on the colour screen
- *   {"type":"pomo","state":"idle|running|paused|done","duration":s,"remaining":s}
+ *   {"type":"pomo","state":"idle|running|paused|done","duration":s,"remaining":s,
+ *    "phase":"focus|short_break|long_break","round":1-4,"focus":n,"short_break":n,"long_break":n}
  *       on every state change (not every second); clients count down locally while "running"
  *   {"type":"screen","screen":"color|music|pomo|clock"}  after a vertical swipe or an automatic switch
  *   {"type":"ack","id":n,"received":bytes}        image flow control (to the sender)
@@ -61,12 +68,18 @@
  *   {"type":"booking","ok":b}                    booking accepted or rejected (to the sender)
  *   {"type":"clients","devices":[{"name":s,"self":b},...]}  authenticated connected clients
  *   {"type":"forget_others","id":n,"ok":b}       result, to the sender
+ *   {"type":"pairing","index":n,"total":n,"key":s,"name":s,"connected":b,"self":b}
+ *       saved bonds sent in order from index 0; a complete sequence replaces the client's list.
+ *       Labels persist by bonded identity. Unlabelled older bonds use a device ID suffix.
+ *   {"type":"forget_device","id":n,"ok":b}       result, to the sender
  *
  * Gestures on the display:
  *   swipe up / down   next / previous screen: color -> music -> pomo -> clock -> color
  *   double tap        toggle red / green (any screen)
  *   long hold         color: toggle pulse/static; music: play/pause; pomo: pause
  *   swipe left/right  music: next / previous track; pomo: swipe left to start / resume / restart
+ *   hold top 25 px for 3 seconds: firmware / connected-device info (after startup).
+ *       Tap to close; automatically closes after 15 seconds. Pairing prompts take priority.
  */
 
 #define OC_DEVICE_NAME "StatusOrb"

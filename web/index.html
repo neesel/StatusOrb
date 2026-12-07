@@ -756,7 +756,10 @@ const Coin = {
         duration: e.duration,
         remaining: e.remaining,
         at: performance.now(),
+        phase: e.phase,
+        round: e.round,
       };
+      if (e.phase) this.minutes = Math.max(1, Math.min(180, Math.round(e.duration / 60)));
     }
     this.render();
     if (e.type === 'hello' || e.type === 'border') M365.evaluate();
@@ -800,6 +803,7 @@ const Coin = {
     $('timer').textContent =
       `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
     $('pomoStatus').textContent = !this.pomoEnabled ? 'Disabled on orb' :
+      p?.phase ? `${p.state === 'done' ? 'Next: ' : ''}${({ focus: 'Focus', short_break: 'Short break', long_break: 'Long break' })[p.phase]} ${p.round}/4` :
       p ? p.state[0].toUpperCase() + p.state.slice(1) : 'Idle';
     $('pomoAction').textContent =
       p?.state === 'running' ? 'Pause' : p?.state === 'paused' ? 'Resume' : 'Start';

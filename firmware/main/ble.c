@@ -16,6 +16,7 @@
 #include "host/util/util.h"
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
+#include "nvs.h"
 #include "protocol.h"
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
@@ -377,8 +378,94 @@ static void set_client(int i, uint16_t conn, bool subscribed, bool authorized)
     taskEXIT_CRITICAL(&s_lock);
 }
 
+static void peer_key(const ble_addr_t *peer, char key[15])
+{
+    snprintf(key, 15, "%02x%02x%02x%02x%02x%02x%02x", peer->type, peer->val[0], peer->val[1],
+             peer->val[2], peer->val[3], peer->val[4], peer->val[5]);
+}
+
+static void peer_label(const ble_addr_t *peer, char name[OC_CLIENT_NAME_MAX_BYTES + 1])
+{
+    char key[15];
+    peer_key(peer, key);
+    snprintf(name, OC_CLIENT_NAME_MAX_BYTES + 1, "Device %s", key + 8);
+    nvs_handle_t h;
+    esp_err_t err = nvs_open("peers", NVS_READONLY, &h);
+    if (err == ESP_ERR_NVS_NOT_FOUND) return;
+    if (err == ESP_OK) {
+        size_t size = OC_CLIENT_NAME_MAX_BYTES + 1;
+        err = nvs_get_str(h, key, name, &size);
+        nvs_close(h);
+    }
+    if (err != ESP_OK && err != ESP_ERR_NVS_NOT_FOUND) ESP_LOGE(TAG, "could not load device label: %s", esp_err_to_name(err));
+}
+
+static bool save_peer_label(const ble_addr_t *peer, const char *name)
+{
+    char key[15];
+    peer_key(peer, key);
+    nvs_handle_t h;
+    esp_err_t err = nvs_open("peers", NVS_READWRITE, &h);
+    if (err == ESP_OK) {
+        if (name) err = nvs_set_str(h, key, name);
+        else {
+            err = nvs_erase_key(h, key);
+            if (err == ESP_ERR_NVS_NOT_FOUND) err = ESP_OK;
+        }
+        if (err == ESP_OK) err = nvs_commit(h);
+        nvs_close(h);
+    }
+    if (err != ESP_OK) ESP_LOGE(TAG, "could not save device label: %s", esp_err_to_name(err));
+    return err == ESP_OK;
+}
+
+static void send_pairings(uint16_t conn)
+{
+    ble_addr_t peers[CONFIG_BT_NIMBLE_MAX_BONDS];
+    struct ble_gap_conn_desc self;
+    int count = 0;
+    if (ble_gap_conn_find(conn, &self) != 0 ||
+        ble_store_util_bonded_peers(peers, &count, CONFIG_BT_NIMBLE_MAX_BONDS) != 0) {
+        ESP_LOGE(TAG, "could not list paired devices");
+        ble_notify_conn(conn, "{\"type\":\"pairing\"}");
+        return;
+    }
+    for (int i = 0; i < count; i++) {
+        char key[15], name[OC_CLIENT_NAME_MAX_BYTES + 1];
+        peer_key(&peers[i], key);
+        peer_label(&peers[i], name);
+        bool connected = false;
+        for (int j = 0; j < OC_MAX_CLIENTS; j++) {
+            struct ble_gap_conn_desc desc;
+            if (s_clients[j].authorized && ble_gap_conn_find(s_clients[j].conn, &desc) == 0 &&
+                ble_addr_cmp(&peers[i], &desc.peer_id_addr) == 0) connected = true;
+        }
+        cJSON *root = cJSON_CreateObject();
+        bool ok = root && cJSON_AddStringToObject(root, "type", "pairing") &&
+            cJSON_AddNumberToObject(root, "index", i) && cJSON_AddNumberToObject(root, "total", count) &&
+            cJSON_AddStringToObject(root, "key", key) && cJSON_AddStringToObject(root, "name", name) &&
+            cJSON_AddBoolToObject(root, "connected", connected) &&
+            cJSON_AddBoolToObject(root, "self", ble_addr_cmp(&peers[i], &self.peer_id_addr) == 0);
+        char *json = ok ? cJSON_PrintUnformatted(root) : NULL;
+        if (json && strlen(json) <= ble_mtu(conn) - 3) ble_notify_conn(conn, json);
+        else {
+            ESP_LOGE(TAG, "could not send paired devices");
+            ble_notify_conn(conn, "{\"type\":\"pairing\"}");
+        }
+        free(json);
+        cJSON_Delete(root);
+    }
+}
+
 static void send_clients(void)
 {
+    char connected[2 * (OC_CLIENT_NAME_MAX_BYTES + 2) + 1] = "";
+    for (int i = 0; i < OC_MAX_CLIENTS; i++) {
+        if (!s_clients[i].authorized) continue;
+        if (connected[0]) strcat(connected, "\n\n");
+        strcat(connected, s_clients[i].name[0] ? s_clients[i].name : "Unknown device");
+    }
+    ui_set_devices(connected);
     for (int target = 0; target < OC_MAX_CLIENTS; target++) {
         if (!s_clients[target].authorized || !s_clients[target].subscribed) continue;
         cJSON *root = cJSON_CreateObject();
@@ -404,6 +491,7 @@ static void send_clients(void)
         }
         free(json);
         cJSON_Delete(root);
+        send_pairings(s_clients[target].conn);
     }
 }
 
@@ -422,10 +510,16 @@ void ble_set_client_label(uint16_t conn, const char *name)
         }
     }
     memcpy(s_clients[i].name, name, len + 1);
+    struct ble_gap_conn_desc desc;
+    if (ble_gap_conn_find(conn, &desc) == 0) {
+        char saved[OC_CLIENT_NAME_MAX_BYTES + 1];
+        peer_label(&desc.peer_id_addr, saved);
+        if (strcmp(saved, name) != 0) save_peer_label(&desc.peer_id_addr, name);
+    } else ESP_LOGE(TAG, "could not identify device for label");
     send_clients();
 }
 
-void ble_forget_other_pairings(uint16_t conn, uint32_t id)
+static void forget_pairings(uint16_t conn, uint32_t id, const char *selected)
 {
     struct ble_gap_conn_desc desc;
     ble_addr_t peers[CONFIG_BT_NIMBLE_MAX_BONDS];
@@ -454,8 +548,23 @@ void ble_forget_other_pairings(uint16_t conn, uint32_t id)
         ESP_LOGE(TAG, "requester's Bluetooth bond was not found");
         ok = false;
     }
+    bool selected_found = selected == NULL;
+    for (int i = 0; ok && i < count; i++) {
+        char key[15];
+        peer_key(&peers[i], key);
+        if (selected && strcmp(selected, key) == 0 && ble_addr_cmp(&peers[i], &desc.peer_id_addr) != 0) {
+            selected_found = true;
+        }
+    }
+    if (ok && !selected_found) {
+        ESP_LOGW(TAG, "pairing not found or requester attempted to forget itself");
+        ok = false;
+    }
     for (int i = 0; ok && i < count; i++) {
         if (ble_addr_cmp(&peers[i], &desc.peer_id_addr) == 0) continue;
+        char peer_id[15];
+        peer_key(&peers[i], peer_id);
+        if (selected && strcmp(selected, peer_id) != 0) continue;
         for (int j = 0; ok && j < OC_MAX_CLIENTS; j++) {
             if (j == requester || s_clients[j].conn == BLE_CONN_NONE) continue;
             struct ble_gap_conn_desc other;
@@ -486,11 +595,23 @@ void ble_forget_other_pairings(uint16_t conn, uint32_t id)
             ESP_LOGE(TAG, "could not forget Bluetooth bond: %d", rc);
             ok = false;
         }
+        if (ok && !save_peer_label(&peers[i], NULL)) ok = false;
     }
-    char result[80];
-    snprintf(result, sizeof(result), "{\"type\":\"forget_others\",\"id\":%lu,\"ok\":%s}",
-             (unsigned long)id, ok ? "true" : "false");
+    char result[96];
+    snprintf(result, sizeof(result), "{\"type\":\"%s\",\"id\":%lu,\"ok\":%s}",
+             selected ? "forget_device" : "forget_others", (unsigned long)id, ok ? "true" : "false");
     ble_notify_conn(conn, result);
+    send_clients();
+}
+
+void ble_forget_other_pairings(uint16_t conn, uint32_t id)
+{
+    forget_pairings(conn, id, NULL);
+}
+
+void ble_forget_pairing(uint16_t conn, uint32_t id, const char *key)
+{
+    forget_pairings(conn, id, key);
 }
 
 static void auth_timer_cb(struct ble_npl_event *event)
@@ -521,6 +642,14 @@ static void finish_recovery(void)
     }
     s_recovering = false;
     ESP_LOGI(TAG, "Bluetooth bonds cleared");
+    nvs_handle_t h;
+    esp_err_t err = nvs_open("peers", NVS_READWRITE, &h);
+    if (err == ESP_OK) {
+        err = nvs_erase_all(h);
+        if (err == ESP_OK) err = nvs_commit(h);
+        nvs_close(h);
+    }
+    if (err != ESP_OK) ESP_LOGE(TAG, "could not clear device labels: %s", esp_err_to_name(err));
     ui_pairing_reset_result(true);
     advertise();
 }
@@ -714,6 +843,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         }
         const bool first = !s_clients[i].authorized;
         set_client(i, conn, s_clients[i].subscribed, true);
+        peer_label(&desc.peer_id_addr, s_clients[i].name);
         if (first && s_cb.on_connection) s_cb.on_connection(conn, true, authorized_count());
         if (first && s_clients[i].subscribed && s_cb.on_subscribed) s_cb.on_subscribed(conn);
         if (first) send_clients();

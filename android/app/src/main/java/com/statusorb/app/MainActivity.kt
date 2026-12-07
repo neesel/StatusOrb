@@ -19,6 +19,8 @@ import android.widget.ImageView
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.LinearLayout
+import android.widget.NumberPicker
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -44,10 +46,6 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var cover: ImageView
     private lateinit var track: TextView
-    private lateinit var spotifyLight: TextView
-    private lateinit var spotifyDetail: TextView
-    private lateinit var displayLight: TextView
-    private lateinit var displayDetail: TextView
     private lateinit var border: MaterialButton
     private lateinit var toggle: MaterialButton
     private lateinit var pulseSwitch: MaterialSwitch
@@ -65,6 +63,8 @@ class MainActivity : AppCompatActivity() {
     private var setupStep = 0
     private var minutes = 25
     private var ringColor = R.color.border_unknown
+    private var renderedPairings: List<PairedDevice>? = null
+    private var renderedPairingsBusy = false
 
     /** Mirrors the display ring pulse (900 ms each way, down to ~20% opacity). */
     private val pulse = ValueAnimator.ofInt(255, 51).apply {
@@ -119,10 +119,6 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         cover = findViewById(R.id.cover)
         track = findViewById(R.id.track)
-        spotifyLight = findViewById(R.id.spotify_light)
-        spotifyDetail = findViewById(R.id.spotify_detail)
-        displayLight = findViewById(R.id.display_light)
-        displayDetail = findViewById(R.id.display_detail)
         border = findViewById(R.id.border)
         toggle = findViewById(R.id.toggle)
         pulseSwitch = findViewById(R.id.pulse_switch)
@@ -252,11 +248,15 @@ class MainActivity : AppCompatActivity() {
         }
         minus.setOnClickListener { changeMinutes(-1) }
         plus.setOnClickListener { changeMinutes(1) }
+        listOf(R.id.focus_duration, R.id.short_duration, R.id.long_duration).forEachIndexed { index, id ->
+            findViewById<MaterialButton>(id).setOnClickListener { editDuration(index) }
+        }
         pomoStart.setOnClickListener {
             when (BridgeService.status.value.pomo?.state) {
                 "running" -> BridgeService.pomo(this, "pause")
                 "paused" -> BridgeService.pomo(this, "start")
-                "idle", "done" -> BridgeService.pomo(this, "start", minutes)
+                "idle", "done" -> BridgeService.pomo(this, "start",
+                    if (BridgeService.status.value.pomo?.phase == null) minutes else null)
             }
         }
         pomoReset.setOnClickListener { BridgeService.pomo(this, "reset") }
@@ -320,12 +320,13 @@ class MainActivity : AppCompatActivity() {
         orbName.isEnabled = s.displayConnected && s.nameStatus != "Saving…"
         findViewById<MaterialButton>(R.id.save_orb_name).isEnabled = orbName.isEnabled
         findViewById<TextView>(R.id.orb_name_status).text = s.nameStatus
-        findViewById<TextView>(R.id.connected_devices).text = s.devices?.joinToString("\n") {
+        findViewById<TextView>(R.id.connected_devices).text = if (s.pairings != null) "" else s.devices?.joinToString("\n") {
             if (it.self) getString(R.string.connected_device_self, it.name) else it.name
         } ?: getString(R.string.connected_devices_unavailable)
         findViewById<MaterialButton>(R.id.forget_other_pairings).isEnabled =
             s.displayConnected && s.devices != null && !s.forgettingOthers
         findViewById<TextView>(R.id.pairing_status).text = s.pairingStatus
+        renderPairings(s)
         if (!orbName.hasFocus() && s.orbName != null && orbName.text.toString() != s.orbName) {
             orbName.setText(s.orbName)
         }
@@ -333,19 +334,28 @@ class MainActivity : AppCompatActivity() {
         track.text = s.track.ifEmpty { "—" }
         if (s.cover != null) cover.setImageBitmap(s.cover) else cover.setImageDrawable(null)
 
-        setLight(spotifyLight, s.running, s.spotifyConnected)
-        spotifyDetail.text = s.spotify
-        setLight(displayLight, s.running, s.displayConnected)
-        displayDetail.text = buildString {
-            append(s.display)
-            s.firmware?.takeIf { it.isNotEmpty() }?.let { append(" · fw ").append(it) }
-        }
         renderBorder(s.border?.takeIf { s.displayConnected }, s.pulse == true)
         pulseSwitch.isEnabled = s.displayConnected && s.pulse != null
         pulseSwitch.isChecked = s.pulse == true
         flipSwitch.isEnabled = s.displayConnected && s.flip != null
         flipSwitch.isChecked = s.flip == true
         val pomo = s.pomo?.takeIf { s.displayConnected }
+        findViewById<View>(R.id.legacy_minutes).visibility = if (pomo?.phase == null) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.pomo_durations).visibility = if (pomo?.phase != null) View.VISIBLE else View.GONE
+        if (pomo?.phase != null) {
+            val label = getString(when (pomo.phase) {
+                "short_break" -> R.string.short_break
+                "long_break" -> R.string.long_break
+                else -> R.string.focus_block
+            })
+            findViewById<TextView>(R.id.pomo_phase).text = getString(
+                if (pomo.state == "done") R.string.pomo_next_phase else R.string.pomo_current_phase, label, pomo.round)
+            listOf(R.id.focus_duration, R.id.short_duration, R.id.long_duration).forEachIndexed { index, id ->
+                findViewById<MaterialButton>(id).text = getString(
+                    listOf(R.string.focus_minutes, R.string.short_minutes, R.string.long_minutes)[index],
+                    listOf(pomo.focus, pomo.shortBreak, pomo.longBreak)[index])
+            }
+        }
         minus.isEnabled = pomo != null && minutes > 1
         plus.isEnabled = pomo != null && minutes < 180
         minutesValue.text = getString(R.string.minutes_value, minutes)
@@ -414,16 +424,6 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
     }
 
-    /** Green when connected, amber while the bridge is still trying, grey when stopped. */
-    private fun setLight(view: TextView, running: Boolean, connected: Boolean) {
-        val color = when {
-            connected -> R.color.light_on
-            running -> R.color.light_busy
-            else -> R.color.light_off
-        }
-        TextViewCompat.setCompoundDrawableTintList(view, ContextCompat.getColorStateList(this, color))
-    }
-
     private fun renderBorder(color: String?, pulsing: Boolean) {
         val (ring, label) = when (color) {
             "red" -> R.color.border_red to R.string.border_red
@@ -449,6 +449,62 @@ class MainActivity : AppCompatActivity() {
         render(BridgeService.status.value)
     }
 
+    private fun editDuration(index: Int) {
+        val pomo = BridgeService.status.value.pomo ?: return
+        val values = listOf(pomo.focus, pomo.shortBreak, pomo.longBreak)
+        val picker = NumberPicker(this).apply {
+            minValue = 1
+            maxValue = 180
+            value = values[index].coerceIn(1, 180)
+            wrapSelectorWheel = false
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(listOf(R.string.focus_block, R.string.short_break, R.string.long_break)[index])
+            .setView(picker)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                picker.clearFocus()
+                val latest = BridgeService.status.value.pomo ?: return@setPositiveButton
+                val updated = mutableListOf(latest.focus, latest.shortBreak, latest.longBreak)
+                updated[index] = picker.value
+                BridgeService.configurePomo(this, updated[0], updated[1], updated[2])
+            }.show()
+    }
+
+    private fun renderPairings(status: BridgeStatus) {
+        if (renderedPairings == status.pairings && renderedPairingsBusy == status.forgettingOthers) return
+        renderedPairings = status.pairings
+        renderedPairingsBusy = status.forgettingOthers
+        val container = findViewById<LinearLayout>(R.id.paired_devices)
+        container.removeAllViews()
+        status.pairings?.forEach { device ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+            }
+            row.addView(TextView(this).apply {
+                text = getString(if (device.connected) R.string.paired_device_connected else R.string.paired_device_saved,
+                    if (device.self) getString(R.string.connected_device_self, device.name) else device.name)
+                textSize = 16f
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            if (!device.self) row.addView(MaterialButton(this).apply {
+                setText(R.string.forget)
+                contentDescription = getString(R.string.forget_device, device.name)
+                minHeight = (48 * resources.displayMetrics.density).toInt()
+                isEnabled = !status.forgettingOthers
+                setOnClickListener {
+                    MaterialAlertDialogBuilder(this@MainActivity)
+                        .setTitle(getString(R.string.forget_device, device.name))
+                        .setMessage(R.string.forget_device_confirm)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.forget) { _, _ -> BridgeService.forgetDevice(this@MainActivity, device.key) }
+                        .show()
+                }
+            })
+            container.addView(row)
+        }
+    }
+
     private fun renderCountdown(pomo: PomoStatus?) {
         if (pomo == null) {
             countdown.setText(R.string.border_unknown)
@@ -459,7 +515,7 @@ class MainActivity : AppCompatActivity() {
         val seconds = (if (pomo.state == "idle") pomo.durationSec.toLong() else pomo.remainingSec - elapsed)
             .coerceAtLeast(0)
         val time = getString(R.string.countdown, seconds / 60, seconds % 60)
-        countdown.text = if (pomo.state == "done") getString(R.string.pomo_done, time) else time
+        countdown.text = if (pomo.state == "done" && pomo.phase == null) getString(R.string.pomo_done, time) else time
         if (pomo.state == "done") countdown.setTextColor(ContextCompat.getColor(this, R.color.light_on))
         else countdown.setTextColor(countdownColor)
     }

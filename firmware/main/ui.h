@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "protocol.h"
+#include "pomodoro.h"
 
 typedef enum {
     UI_BORDER_RED = 0,
@@ -54,6 +55,8 @@ typedef struct {
     bool pomo_enabled;
     ui_screen_t screen;
     uint16_t pomo_minutes;
+    uint16_t short_break_minutes;
+    uint16_t long_break_minutes;
     char name[OC_NAME_MAX_BYTES + 1];
 } ui_config_t;
 
@@ -71,6 +74,7 @@ void ui_pairing_reset_result(bool success);
 
 /* All functions below take the LVGL lock themselves; call them from any task except LVGL callbacks. */
 void ui_set_connected(bool connected);
+void ui_set_devices(const char *devices);
 void ui_set_track(const char *title, const char *artist, const char *album, uint32_t duration_ms);
 void ui_set_position(uint32_t position_ms, bool playing);
 void ui_clear_track(void);
@@ -96,4 +100,5 @@ void ui_set_time_offset(int32_t offset_min);
 
 /* `minutes` (0 = keep) is used by SET and by START from idle/done. Starting switches to the pomodoro screen. */
 void ui_pomo_command(ui_pomo_cmd_t cmd, uint16_t minutes);
-void ui_pomo_get(ui_pomo_state_t *state, uint32_t *duration_s, uint32_t *remaining_s);
+void ui_pomo_get(ui_pomo_state_t *state, uint32_t *duration_s, uint32_t *remaining_s, pomo_cycle_t *cycle);
+void ui_pomo_configure(uint16_t focus, uint16_t short_break, uint16_t long_break);

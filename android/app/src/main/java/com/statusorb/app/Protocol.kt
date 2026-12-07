@@ -74,6 +74,11 @@ object Protocol {
 
     fun forgetOthers(id: Long): ByteArray =
         JSONObject().put("type", "forget_others").put("id", id).toString().toByteArray()
+    fun forgetDevice(id: Long, key: String): ByteArray =
+        JSONObject().put("type", "forget_device").put("id", id).put("key", key).toString().toByteArray()
+    fun pomoConfigure(focus: Int, shortBreak: Int, longBreak: Int): ByteArray =
+        JSONObject().put("type", "pomo").put("cmd", "configure").put("focus", focus)
+            .put("short_break", shortBreak).put("long_break", longBreak).toString().toByteArray()
 
     fun booking(title: String?, remaining: Int): ByteArray {
         var text = title.orEmpty().replace(Regex("[\\r\\n\\t]+"), " ").trim()

@@ -90,18 +90,26 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:padding="16dp">
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/pulse_switch"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:text="@string/pulse_setting" />
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/flip_switch"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:text="@string/flip_display" />
+                        android:orientation="horizontal">
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/pulse_switch"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:text="@string/pulse_setting" />
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/flip_switch"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="8dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:text="@string/flip_display" />
+                    </LinearLayout>
                     <LinearLayout
                         android:id="@+id/pomo_controls"
                         android:layout_width="match_parent"
@@ -114,6 +122,7 @@
                             android:text="@string/pomodoro"
                             android:textAppearance="?attr/textAppearanceTitleMedium" />
                         <LinearLayout
+                            android:id="@+id/legacy_minutes"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
@@ -152,6 +161,37 @@
                                 android:padding="0dp"
                                 android:text="@string/plus" />
                         </LinearLayout>
+                        <LinearLayout
+                            android:id="@+id/pomo_durations"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+                            <TextView
+                                android:id="@+id/pomo_phase"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="?attr/textAppearanceTitleMedium"
+                                android:accessibilityLiveRegion="polite" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/focus_duration"
+                                style="?attr/materialButtonOutlinedStyle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="48dp" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/short_duration"
+                                style="?attr/materialButtonOutlinedStyle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="48dp" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/long_duration"
+                                style="?attr/materialButtonOutlinedStyle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="48dp" />
+                        </LinearLayout>
                         <TextView
                             android:id="@+id/countdown"
                             android:layout_width="match_parent"
@@ -179,30 +219,6 @@
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-            <TextView
-                android:id="@+id/spotify_light"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:drawablePadding="8dp"
-                android:text="@string/spotify"
-                app:drawableStartCompat="@drawable/status_dot" />
-            <TextView
-                android:id="@+id/spotify_detail"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-            <TextView
-                android:id="@+id/display_light"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:drawablePadding="8dp"
-                android:text="@string/display"
-                app:drawableStartCompat="@drawable/status_dot" />
-            <TextView
-                android:id="@+id/display_detail"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
@@ -264,6 +280,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:accessibilityLiveRegion="polite" />
+            <LinearLayout
+                android:id="@+id/paired_devices"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/forget_other_pairings"
                 style="?attr/materialButtonOutlinedStyle"

@@ -21,7 +21,7 @@ What the display does. It has four screens; **swipe up / down** cycles through t
   - **Swipe left / right** skips to the next / previous track.
   - **Long hold** (~0.7 s, finger still) plays or pauses.
   - **Idle:** when nothing has played for 10 s (paused, or no track at all), the music info is replaced by the full-screen colour. It returns as soon as playback starts; swiping back to Music also shows it for another 10 s.
-- **Pomodoro:** a big mm:ss countdown with a progress arc.
+- **Pomodoro:** a big mm:ss countdown with a progress arc and focus/break phases.
   - **Swipe left** starts, resumes or restarts it; **long hold** pauses it.
   - The duration (1–180 min, default 25) is set from the app or the browser. Starting it from the app or browser switches to this screen.
   - When time is up, the coin jumps to this screen and shows "Time's up".
@@ -146,17 +146,20 @@ see the browser setup below for the account types and permissions. This is a pub
    both send colour changes to the orb.
 
 The main screen shows the cover and track above a round button that mirrors and switches the display
-colour, static/pulse and rotation controls, and the enabled Pomodoro timer. The dot beside the
+colour, static/pulse and rotation controls side by side, and the enabled Pomodoro timer. The dot beside the
 StatusOrb heading is green when the orb is connected and red otherwise; its accessible label also
 reports the connection state. Settings contains the orb name, Bluetooth settings shortcut,
-connected Bluetooth devices, **Forget other paired devices**, bridge connection, Microsoft sign-in/out,
+paired Bluetooth devices with individual removal, **Forget other paired devices**, bridge connection, Microsoft sign-in/out,
 Spotify connect/disconnect and Pomodoro enable switch,
 with app and connected firmware versions at the bottom. Disconnecting Spotify stops this app's
 App Remote connection, not playback or the Spotify account itself.
 
-The connected-device list requires updated firmware. Android sends its Bluetooth name (or model
-name); the web client identifies itself as Browser. Older clients appear as Unknown device. Labels
-are supplied by clients and are not verified identities. **Forget other paired devices** keeps the
+The paired-device list requires updated firmware and includes saved devices that are not currently
+connected. Each other device has a **Forget** button; this phone cannot forget itself. Android sends
+its Bluetooth name (or model name); the web client identifies itself as Browser. Labels are saved
+on the orb so they remain available after disconnection and reboot. Older unlabelled bonds use a
+device ID suffix. Labels are supplied by clients and are not verified identities.
+**Forget other paired devices** keeps the
 phone issuing the request paired, and disconnects and removes every other saved bond. Confirm the
 action in the app, then forget the orb in those devices' Bluetooth settings before pairing again.
 If another device is currently pairing, wait until it finishes and try again. All bonded clients
@@ -178,8 +181,13 @@ If two enabled clients send details, the latest sender controls the displayed bo
 Browser booking selection, refresh/clear behavior and UTF-8 message sizing can be tested with
 `node --test web\booking.test.cjs` from the repository root.
 
-Pomodoro controls set a remembered 1–180 minute duration and start, pause, resume or reset the timer;
-the countdown updates locally. Disabling Pomodoro persists on the orb, hides the app controls,
+Pomodoro runs four focus blocks, with a short break after each of the first three and one long
+break after the fourth. Defaults are 25 / 5 / 15 minutes. Tap the duration buttons in the app to
+configure each (1–180 minutes); these durations are saved on the orb. Finishing a phase shows the
+next phase and waits for Start or a left swipe on the orb. Reset returns to focus block 1; after
+the long break a new cycle begins, again waiting for Start. Editing durations does not alter a
+running or paused countdown. The browser's duration control edits the current phase.
+The countdown updates locally. Disabling Pomodoro persists on the orb, hides the app controls,
 skips the orb screen and pauses a running timer. Re-enabling permits resuming it. The browser also
 disables timer controls when the orb reports this setting. The bridge synchronizes the orb clock
 on connection and every 30 minutes.
@@ -188,9 +196,14 @@ At startup, STATUSORB glows red, transitions through green to white, then fades 
 last second of a five-second startup. The glow mask is rendered and blurred once, not per frame.
 The optional custom name stays stationary (displayed in uppercase without changing its
 stored/discovery spelling).
-“Hold to reset device” appears above the firmware version at the bottom; holding for three seconds
-on this information screen clears pairings, not the name or other settings. Holding the screen
-keeps the title visible while the reset is in progress.
+“Hold to reset device” appears above the firmware version at the bottom of the startup screen;
+holding for three seconds during startup clears pairings, not the name or other settings. Holding
+the screen keeps the title visible while the reset is in progress.
+
+After startup, hold a still finger within the top 25 pixels for three seconds to show firmware
+version and the currently connected devices in a small monospaced technical font. It is also
+available while waiting for a connection. Tap to close or wait 15 seconds; pairing prompts take
+priority. The timer continues in the background.
 After startup, when no authenticated Bluetooth clients are connected, the same five-second
 STATUSORB glow loops in the middle of the screen instead of the normal pages. It stops when
 a client connects and resumes when the last client disconnects, preserving the selected screen

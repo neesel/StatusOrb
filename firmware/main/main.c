@@ -34,6 +34,7 @@ typedef enum {
     MSG_SETTINGS,
     MSG_TIME,
     MSG_POMO,
+    MSG_POMO_CONFIG,
     MSG_NAME,
     MSG_BOOKING,
 } msg_kind_t;
@@ -78,6 +79,7 @@ typedef struct {
             ui_pomo_cmd_t cmd;
             uint16_t minutes;
         } pomo;
+        uint16_t pomo_config[3];
         char name[OC_NAME_MAX_BYTES + 1];
         struct {
             char *title;
@@ -90,7 +92,7 @@ static QueueHandle_t s_queue;
 /* The client that last sent track/state/clear; it receives the cmd events. */
 static uint16_t s_music_conn = BLE_CONN_NONE;
 static uint16_t s_booking_conn = BLE_CONN_NONE;
-static uint16_t s_saved_pomo_minutes;
+static uint16_t s_saved_pomo_minutes[3];
 static char s_name[OC_NAME_MAX_BYTES + 1];
 
 static bool valid_name(const char *name)
@@ -138,6 +140,22 @@ static uint8_t load_u8(nvs_handle_t h, const char *key, uint8_t def)
     return v;
 }
 
+static uint16_t load_pomo_minutes(nvs_handle_t h, const char *key, uint16_t fallback)
+{
+    uint16_t minutes = fallback;
+    const esp_err_t err = nvs_get_u16(h, key, &minutes);
+    if (err == ESP_ERR_NVS_NOT_FOUND) return fallback;
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "could not load %s: %s", key, esp_err_to_name(err));
+        return fallback;
+    }
+    if (!pomo_minutes_valid(minutes)) {
+        ESP_LOGE(TAG, "invalid stored Pomodoro duration: %s", key);
+        return fallback;
+    }
+    return minutes;
+}
+
 static ui_config_t load_config(void)
 {
     ui_config_t c = {
@@ -147,6 +165,8 @@ static ui_config_t load_config(void)
         .pomo_enabled = true,
         .screen = UI_SCREEN_MUSIC,
         .pomo_minutes = UI_POMO_DEFAULT_MINUTES,
+        .short_break_minutes = 5,
+        .long_break_minutes = 15,
     };
     nvs_handle_t h;
     if (nvs_open("oc", NVS_READONLY, &h) == ESP_OK) {
@@ -158,7 +178,9 @@ static ui_config_t load_config(void)
         if (c.screen >= UI_SCREEN_COUNT) {
             c.screen = UI_SCREEN_MUSIC;
         }
-        nvs_get_u16(h, "pomo_min", &c.pomo_minutes);
+        c.pomo_minutes = load_pomo_minutes(h, "pomo_min", c.pomo_minutes);
+        c.short_break_minutes = load_pomo_minutes(h, "pomo_short", c.short_break_minutes);
+        c.long_break_minutes = load_pomo_minutes(h, "pomo_long", c.long_break_minutes);
         size_t name_size = sizeof(c.name);
         const esp_err_t name_err = nvs_get_str(h, "name", c.name, &name_size);
         if (name_err != ESP_OK && name_err != ESP_ERR_NVS_NOT_FOUND) {
@@ -170,7 +192,9 @@ static ui_config_t load_config(void)
         }
         nvs_close(h);
     }
-    s_saved_pomo_minutes = c.pomo_minutes;
+    s_saved_pomo_minutes[0] = c.pomo_minutes;
+    s_saved_pomo_minutes[1] = c.short_break_minutes;
+    s_saved_pomo_minutes[2] = c.long_break_minutes;
     return c;
 }
 
@@ -187,18 +211,22 @@ static bool save_u8(const char *key, uint8_t v)
     return err == ESP_OK;
 }
 
-static void save_pomo_minutes(uint16_t minutes)
+static void save_pomo_minutes(const uint16_t minutes[3])
 {
-    if (minutes == s_saved_pomo_minutes) {
+    if (memcmp(minutes, s_saved_pomo_minutes, sizeof(s_saved_pomo_minutes)) == 0) {
         return;
     }
     nvs_handle_t h;
-    if (nvs_open("oc", NVS_READWRITE, &h) == ESP_OK) {
-        nvs_set_u16(h, "pomo_min", minutes);
-        nvs_commit(h);
+    esp_err_t err = nvs_open("oc", NVS_READWRITE, &h);
+    if (err == ESP_OK) {
+        err = nvs_set_u16(h, "pomo_min", minutes[0]);
+        if (err == ESP_OK) err = nvs_set_u16(h, "pomo_short", minutes[1]);
+        if (err == ESP_OK) err = nvs_set_u16(h, "pomo_long", minutes[2]);
+        if (err == ESP_OK) err = nvs_commit(h);
         nvs_close(h);
-        s_saved_pomo_minutes = minutes;
     }
+    if (err == ESP_OK) memcpy(s_saved_pomo_minutes, minutes, sizeof(s_saved_pomo_minutes));
+    else ESP_LOGE(TAG, "could not save Pomodoro durations: %s", esp_err_to_name(err));
 }
 
 static const char *border_name(ui_border_t b)
@@ -285,11 +313,15 @@ static void on_ctrl(uint16_t conn, const char *json, size_t len)
         } else {
             ESP_LOGW(TAG, "invalid client label");
         }
-    } else if (strcmp(t, "forget_others") == 0) {
+    } else if (strcmp(t, "forget_others") == 0 || strcmp(t, "forget_device") == 0) {
         const cJSON *id = cJSON_GetObjectItemCaseSensitive(root, "id");
         if (cJSON_IsNumber(id) && id->valuedouble >= 0 && id->valuedouble <= UINT32_MAX &&
             id->valuedouble == (uint32_t)id->valuedouble) {
-            ble_forget_other_pairings(conn, (uint32_t)id->valuedouble);
+            const cJSON *key = cJSON_GetObjectItemCaseSensitive(root, "key");
+            if (strcmp(t, "forget_others") == 0) ble_forget_other_pairings(conn, (uint32_t)id->valuedouble);
+            else if (cJSON_IsString(key) && key->valuestring) {
+                ble_forget_pairing(conn, (uint32_t)id->valuedouble, key->valuestring);
+            } else ESP_LOGW(TAG, "invalid pairing key");
         } else {
             ESP_LOGW(TAG, "invalid forget pairings request");
         }
@@ -361,7 +393,25 @@ static void on_ctrl(uint16_t conn, const char *json, size_t len)
         }
     } else if (strcmp(t, "pomo") == 0) {
         m.kind = MSG_POMO;
-        if (str_is(root, "cmd", "set")) {
+        if (str_is(root, "cmd", "configure")) {
+            static const char *const keys[] = {"focus", "short_break", "long_break"};
+            bool valid = true;
+            for (int i = 0; i < 3; i++) {
+                const cJSON *v = cJSON_GetObjectItemCaseSensitive(root, keys[i]);
+                if (!cJSON_IsNumber(v) || v->valuedouble < 1 || v->valuedouble > 180 ||
+                    v->valuedouble != (uint16_t)v->valuedouble) valid = false;
+                else m.pomo_config[i] = (uint16_t)v->valuedouble;
+            }
+            if (valid) {
+                m.kind = MSG_POMO_CONFIG;
+                post(&m);
+            } else {
+                ESP_LOGW(TAG, "invalid Pomodoro durations");
+                ble_notify_conn(conn, "{\"type\":\"pomo_config\",\"ok\":false}");
+            }
+            cJSON_Delete(root);
+            return;
+        } else if (str_is(root, "cmd", "set")) {
             m.pomo.cmd = UI_POMO_SET;
         } else if (str_is(root, "cmd", "start")) {
             m.pomo.cmd = UI_POMO_START;
@@ -424,11 +474,14 @@ static void send_pomo(uint16_t conn)
     static const char *const states[] = {"idle", "running", "paused", "done"};
     ui_pomo_state_t state;
     uint32_t duration, remaining;
-    ui_pomo_get(&state, &duration, &remaining);
-    save_pomo_minutes((uint16_t)(duration / 60));
-    char buf[96];
-    snprintf(buf, sizeof(buf), "{\"type\":\"pomo\",\"state\":\"%s\",\"duration\":%lu,\"remaining\":%lu}",
-             states[state], (unsigned long)duration, (unsigned long)remaining);
+    pomo_cycle_t cycle;
+    ui_pomo_get(&state, &duration, &remaining, &cycle);
+    save_pomo_minutes(cycle.minutes);
+    char buf[256];
+    snprintf(buf, sizeof(buf), "{\"type\":\"pomo\",\"state\":\"%s\",\"duration\":%lu,\"remaining\":%lu,"
+             "\"phase\":\"%s\",\"round\":%u,\"focus\":%u,\"short_break\":%u,\"long_break\":%u}",
+             states[state], (unsigned long)duration, (unsigned long)remaining,
+             pomo_phase_name(cycle.phase), cycle.round, cycle.minutes[0], cycle.minutes[1], cycle.minutes[2]);
     send_to(conn, buf);
 }
 
@@ -611,6 +664,10 @@ static void handle(msg_t *m)
     }
     case MSG_POMO:
         ui_pomo_command(m->pomo.cmd, m->pomo.minutes);
+        send_pomo(BLE_CONN_NONE);
+        break;
+    case MSG_POMO_CONFIG:
+        ui_pomo_configure(m->pomo_config[0], m->pomo_config[1], m->pomo_config[2]);
         send_pomo(BLE_CONN_NONE);
         break;
     case MSG_BOOKING:

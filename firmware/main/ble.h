@@ -25,6 +25,7 @@ void ble_reset_pairing(void);
 /* These functions are called from the NimBLE host task by on_ctrl. */
 void ble_set_client_label(uint16_t conn, const char *name);
 void ble_forget_other_pairings(uint16_t conn, uint32_t id);
+void ble_forget_pairing(uint16_t conn, uint32_t id, const char *key);
 
 /* Prepare to receive `size` bytes from `conn` on the IMAGE characteristic. Drops any transfer in progress. */
 bool ble_image_expect(uint16_t conn, uint32_t id, size_t size);

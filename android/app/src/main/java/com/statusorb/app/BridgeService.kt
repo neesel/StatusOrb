@@ -42,9 +42,15 @@ data class PomoStatus(
     val durationSec: Int,
     val remainingSec: Int,
     val receivedAt: Long,
+    val phase: String? = null,
+    val round: Int = 1,
+    val focus: Int = 25,
+    val shortBreak: Int = 5,
+    val longBreak: Int = 15,
 )
 
 data class ConnectedDevice(val name: String, val self: Boolean)
+data class PairedDevice(val key: String, val name: String, val connected: Boolean, val self: Boolean)
 
 data class BridgeStatus(
     val running: Boolean = false,
@@ -57,6 +63,7 @@ data class BridgeStatus(
     val orbName: String? = null,
     val nameStatus: String = "",
     val devices: List<ConnectedDevice>? = null,
+    val pairings: List<PairedDevice>? = null,
     val forgettingOthers: Boolean = false,
     val pairingStatus: String = "",
     val pulse: Boolean? = null,
@@ -74,7 +81,7 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
     private sealed interface Out {
         class Ctrl(val bytes: ByteArray) : Out
         class Image(val id: Int, val jpeg: ByteArray, val key: String) : Out
-        class ForgetOthers(val request: Long) : Out
+        class ForgetOthers(val request: Long, val key: String?) : Out
     }
 
     private lateinit var ble: BleLink
@@ -100,6 +107,8 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
     private var nameJob: Job? = null
     private var forgetJob: Job? = null
     private var forgetRequest = 0L
+    private val pendingPairings = mutableListOf<PairedDevice>()
+    private var pairingTotal = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -169,6 +178,10 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
                     val minutes = if (intent.hasExtra(EXTRA_MINUTES)) intent.getIntExtra(EXTRA_MINUTES, 25) else null
                     enqueue(Protocol.pomo(cmd, minutes))
                 }
+                ACTION_POMO_CONFIG -> enqueue(Protocol.pomoConfigure(
+                    intent.getIntExtra("focus", 25), intent.getIntExtra("short_break", 5),
+                    intent.getIntExtra("long_break", 15),
+                ))
                 ACTION_SET_NAME -> intent.getStringExtra(EXTRA_NAME)?.let { name ->
                     pendingName = name
                     _status.update { it.copy(nameStatus = "Saving…") }
@@ -181,10 +194,16 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
                     }
                 }
                 ACTION_FORGET_OTHERS -> if (!_status.value.forgettingOthers && _status.value.devices != null) {
+                    val key = intent.getStringExtra("key")
+                    if (key != null && _status.value.pairings?.any { it.key == key && !it.self } != true) {
+                        Log.w(TAG, "pairing is no longer available for removal")
+                        _status.update { it.copy(pairingStatus = "That pairing is no longer available.") }
+                        return START_STICKY
+                    }
                     forgetRequest = (forgetRequest + 1) % 0x100000000L
                     val request = forgetRequest
                     _status.update { it.copy(forgettingOthers = true, pairingStatus = "Removing pairings…") }
-                    outbox.trySend(Out.ForgetOthers(request))
+                    outbox.trySend(Out.ForgetOthers(request, key))
                     forgetJob?.cancel()
                     forgetJob = lifecycleScope.launch {
                         delay(10_000)
@@ -295,7 +314,10 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
             try {
                 when (m) {
                     is Out.Ctrl -> ble.sendCtrl(m.bytes)
-                    is Out.ForgetOthers -> if (m.request == forgetRequest) ble.sendCtrl(Protocol.forgetOthers(m.request))
+                    is Out.ForgetOthers -> if (m.request == forgetRequest) {
+                        ble.sendCtrl(if (m.key == null) Protocol.forgetOthers(m.request)
+                            else Protocol.forgetDevice(m.request, m.key))
+                    }
                     is Out.Image -> if (m.id == latestImageId) {
                         val t0 = SystemClock.elapsedRealtime()
                         if (ble.sendImage(m.id, m.jpeg) { m.id != latestImageId }) {
@@ -331,11 +353,13 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
                 display = text, displayConnected = false, border = null, firmware = null,
                 pulse = null, flip = null, pomoEnabled = null, bookingSupported = false,
                 pomo = null, orbName = null, nameStatus = "",
-                devices = null, forgettingOthers = false,
+                devices = null, pairings = null, forgettingOthers = false,
                 pairingStatus = if (it.forgettingOthers) "Disconnected; the action may have completed." else "",
             )
         }
         if (state != BleLink.State.READY) {
+            pendingPairings.clear()
+            pairingTotal = 0
             bookingSent = false
             pendingName = null
             nameJob?.cancel()
@@ -442,17 +466,42 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
                     _status.update { it.copy(devices = null) }
                 }
             }
-            "forget_others" -> if (_status.value.forgettingOthers && event.optLong("id", -1) == forgetRequest) {
+            "pairing" -> {
+                val index = event.optInt("index", -1)
+                val total = event.optInt("total", -1)
+                if (index == 0) {
+                    pendingPairings.clear()
+                    pairingTotal = total
+                    _status.update { it.copy(pairings = null) }
+                }
+                val key = event.optString("key")
+                val name = event.optString("name")
+                if (total in 1..8 && total == pairingTotal && index == pendingPairings.size &&
+                    key.matches(Regex("[0-9a-f]{14}")) && name.isNotBlank() &&
+                    event.opt("self") is Boolean && event.opt("connected") is Boolean) {
+                    pendingPairings.add(PairedDevice(key, name, event.optBoolean("connected"), event.optBoolean("self")))
+                    if (pendingPairings.size == total) _status.update { it.copy(pairings = pendingPairings.toList()) }
+                } else {
+                    pendingPairings.clear()
+                    pairingTotal = 0
+                    Log.w(TAG, "incomplete paired-device list")
+                    _status.update { it.copy(pairings = null) }
+                }
+            }
+            "forget_others", "forget_device" -> if (_status.value.forgettingOthers && event.optLong("id", -1) == forgetRequest) {
                 forgetJob?.cancel()
                 forgetRequest++
                 _status.update { it.copy(forgettingOthers = false, pairingStatus =
-                    if (event.optBoolean("ok")) "Other pairings removed. Forget the orb in those devices’ Bluetooth settings."
+                    if (event.optBoolean("ok")) "Pairing(s) removed. Forget the orb in the removed devices’ Bluetooth settings."
                     else "Could not remove all pairings. If another device is pairing, wait and try again.") }
             }
             "pomo" -> _status.update {
                 it.copy(pomo = PomoStatus(
                     event.optString("state"), event.optInt("duration"), event.optInt("remaining"),
                     SystemClock.elapsedRealtime(),
+                    phase = event.optString("phase").takeIf { phase -> phase in listOf("focus", "short_break", "long_break") },
+                    round = event.optInt("round", 1), focus = event.optInt("focus", 25),
+                    shortBreak = event.optInt("short_break", 5), longBreak = event.optInt("long_break", 15),
                 ))
             }
             "booking" -> if (!event.optBoolean("ok")) {
@@ -544,6 +593,7 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
         private const val EXTRA_COLOR = "color"
         private const val ACTION_SET_SETTINGS = "com.statusorb.app.SET_SETTINGS"
         private const val ACTION_POMO = "com.statusorb.app.POMO"
+        private const val ACTION_POMO_CONFIG = "com.statusorb.app.POMO_CONFIG"
         private const val ACTION_SET_NAME = "com.statusorb.app.SET_NAME"
         private const val ACTION_FORGET_OTHERS = "com.statusorb.app.FORGET_OTHERS"
         private const val ACTION_SWITCH_ORB = "com.statusorb.app.SWITCH_ORB"
@@ -584,6 +634,16 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
             context.startService(Intent(context, BridgeService::class.java).setAction(ACTION_FORGET_OTHERS))
         }
 
+        fun forgetDevice(context: Context, key: String) {
+            if (!_status.value.displayConnected || _status.value.forgettingOthers) return
+            context.startService(Intent(context, BridgeService::class.java).setAction(ACTION_FORGET_OTHERS).putExtra("key", key))
+        }
+
+        fun configurePomo(context: Context, focus: Int, shortBreak: Int, longBreak: Int) {
+            if (!_status.value.displayConnected || listOf(focus, shortBreak, longBreak).any { it !in 1..180 }) return
+            context.startService(Intent(context, BridgeService::class.java).setAction(ACTION_POMO_CONFIG)
+                .putExtra("focus", focus).putExtra("short_break", shortBreak).putExtra("long_break", longBreak))
+        }
         /** Asks the display to switch its border; [status] updates once the display confirms. */
         fun setBorder(context: Context, color: String) {
             if (!_status.value.displayConnected) return

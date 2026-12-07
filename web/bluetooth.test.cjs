@@ -6,6 +6,50 @@ const { test } = require('node:test');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const source = html.slice(html.indexOf('const Ble = {'), html.indexOf('const Coin = {'));
+const coinSource = html.slice(html.indexOf('const Coin = {'), html.indexOf('const OAuth = {'));
+
+function pomoHarness() {
+  const messages = [];
+  const nodes = new Map();
+  const context = vm.createContext({
+    storage: { get: (_key, fallback) => fallback, set() {} },
+    performance: { now: () => 0 },
+    navigator: { bluetooth: {} },
+    $: key => {
+      if (!nodes.has(key)) nodes.set(key, { classList: { toggle() {} } });
+      return nodes.get(key);
+    },
+    Ble: { ready: true, async send(message) { messages.push(JSON.parse(JSON.stringify(message))); } },
+    M365: { evaluate() {} },
+  });
+  vm.runInContext(`${coinSource}; globalThis.Coin = Coin;`, context);
+  return { coin: context.Coin, nodes, messages };
+}
+
+test('browser starts the next short and long breaks without replacing them with focus minutes', async () => {
+  const { coin, nodes, messages } = pomoHarness();
+  for (const [phase, duration, round, label] of [
+    ['short_break', 300, 1, 'Short break'],
+    ['long_break', 900, 4, 'Long break'],
+    ['focus', 1500, 1, 'Focus'],
+  ]) {
+    coin.event({ type: 'pomo', state: 'done', duration, remaining: duration, phase, round });
+    assert.equal(nodes.get('pomoStatus').textContent, `Next: ${label} ${round}/4`);
+    await coin.pomoCommand();
+    assert.deepEqual(messages.at(-1), { type: 'pomo', cmd: 'start', minutes: duration / 60 });
+  }
+});
+
+test('browser duration edits and older firmware retain their existing start behavior', async () => {
+  const { coin, messages } = pomoHarness();
+  coin.event({ type: 'pomo', state: 'idle', duration: 1500, remaining: 1500 });
+  coin.setMinutes(40);
+  await coin.pomoCommand();
+  assert.equal(messages.at(-1).minutes, 40);
+  coin.event({ type: 'pomo', state: 'paused', duration: 2400, remaining: 1200, phase: 'focus', round: 2 });
+  await coin.pomoCommand();
+  assert.deepEqual(messages.at(-1), { type: 'pomo', cmd: 'start' });
+});
 
 function harness(mtu, reportedMtu = mtu, subscriptionMtu = null) {
   const messages = [];

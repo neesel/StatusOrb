@@ -61,6 +61,11 @@ static struct {
     lv_obj_t *startup_hint;
     lv_obj_t *pairing;
     lv_obj_t *pairing_code;
+    lv_obj_t *info;
+    lv_obj_t *info_devices;
+    bool info_visible;
+    uint32_t info_tick;
+    bool info_hold;
     bool pairing_visible;
     bool startup_pressed;
     bool startup_reset_sent;
@@ -125,6 +130,7 @@ static struct {
         int64_t end_at_us;    /* while running */
         uint32_t shown_s;
     } pomodoro;
+    pomo_cycle_t cycle;
 
     bool time_synced;
     int32_t offset_min;
@@ -258,10 +264,11 @@ static void pomo_show_time(uint32_t rem)
 
 static void pomo_show_state(void)
 {
-    static const char *const states[] = {"Pomodoro", "Focus", "Paused", "Time's up"};
+    static const char *const phases[] = {"Focus", "Short break", "Long break"};
     static const char *const hints[] = {"Swipe left to start", "Hold to pause", "Swipe left to resume",
-                                        "Swipe left to restart"};
-    lv_label_set_text(s.pomo_state, states[s.pomodoro.state]);
+                                        "Swipe left for next"};
+    lv_label_set_text_fmt(s.pomo_state, "%s%s %u/4", s.pomodoro.state == UI_POMO_DONE ? "Next: " : "",
+                         phases[s.cycle.phase], s.cycle.round);
     lv_label_set_text(s.pomo_hint, hints[s.pomodoro.state]);
     lv_obj_set_style_text_color(s.pomo_time, s.pomodoro.state == UI_POMO_PAUSED ? COLOR_DIM : lv_color_white(), 0);
     pomo_show_time(pomo_remaining());
@@ -276,7 +283,9 @@ static void update_pomo(void)
     if (s.pomodoro.state == UI_POMO_RUNNING && rem == 0) {
         ESP_LOGI(TAG, "pomodoro done");
         s.pomodoro.state = UI_POMO_DONE;
-        s.pomodoro.remaining_s = 0;
+        pomo_cycle_advance(&s.cycle);
+        s.pomodoro.duration_s = s.cycle.minutes[s.cycle.phase] * 60u;
+        s.pomodoro.remaining_s = s.pomodoro.duration_s;
         pomo_show_state();
         set_screen(UI_SCREEN_POMO);
         emit(UI_GESTURE_POMO);
@@ -296,6 +305,7 @@ static void pomo_do(ui_pomo_cmd_t cmd, uint16_t minutes)
     switch (cmd) {
     case UI_POMO_SET:
         if (minutes) {
+            s.cycle.minutes[s.cycle.phase] = minutes;
             s.pomodoro.duration_s = minutes * 60u;
         }
         s.pomodoro.state = UI_POMO_IDLE;
@@ -307,6 +317,7 @@ static void pomo_do(ui_pomo_cmd_t cmd, uint16_t minutes)
         }
         if (s.pomodoro.state != UI_POMO_PAUSED) {
             if (minutes) {
+                s.cycle.minutes[s.cycle.phase] = minutes;
                 s.pomodoro.duration_s = minutes * 60u;
             }
             s.pomodoro.remaining_s = s.pomodoro.duration_s;
@@ -321,6 +332,9 @@ static void pomo_do(ui_pomo_cmd_t cmd, uint16_t minutes)
         }
         break;
     case UI_POMO_RESET:
+        s.cycle.phase = POMO_FOCUS;
+        s.cycle.round = 1;
+        s.pomodoro.duration_s = s.cycle.minutes[POMO_FOCUS] * 60u;
         s.pomodoro.state = UI_POMO_IDLE;
         s.pomodoro.remaining_s = s.pomodoro.duration_s;
         break;
@@ -362,7 +376,7 @@ static void update_clock(bool force)
 
 static bool fill_shown(void)
 {
-    return s.connected && !s.startup && !s.pairing_visible &&
+    return s.connected && !s.startup && !s.pairing_visible && !s.info_visible &&
            (s.screen == UI_SCREEN_COLOR || (s.screen == UI_SCREEN_MUSIC && s.idle));
 }
 
@@ -486,7 +500,7 @@ static void start_logo_anim(lv_obj_t *page, bool repeat)
 
 static void update_waiting(void)
 {
-    const bool waiting = !s.startup && !s.connected && !s.pairing_visible;
+    const bool waiting = !s.startup && !s.connected && !s.pairing_visible && !s.info_visible;
     if (waiting == !lv_obj_has_flag(s.waiting, LV_OBJ_FLAG_HIDDEN)) return;
     set_visible(s.waiting, waiting);
     lv_anim_delete(s.waiting, logo_anim_cb);
@@ -497,7 +511,7 @@ static void update_waiting(void)
 /* The fill is opaque and above the screen containers, so hidden pages cost nothing to render. */
 static void apply_screen(void)
 {
-    const bool ready = !s.startup && s.connected && !s.pairing_visible;
+    const bool ready = !s.startup && s.connected && !s.pairing_visible && !s.info_visible;
     const bool fill = fill_shown();
     update_waiting();
     set_visible(s.fill, fill);
@@ -621,7 +635,7 @@ static void touch_event_cb(lv_event_t *e)
         }
         return;
     }
-    if (s.pairing_visible || !s.connected) {
+    if (s.pairing_visible) {
         return;
     }
     lv_indev_t *indev = lv_indev_active();
@@ -631,12 +645,38 @@ static void touch_event_cb(lv_event_t *e)
     lv_point_t p;
     lv_indev_get_point(indev, &p);
 
+    if (s.info_visible) {
+        if (code == LV_EVENT_RELEASED && !s.long_pressed) {
+            s.info_visible = false;
+            set_visible(s.info, false);
+            s.last_tap_tick = 0;
+            apply_screen();
+        }
+        if (code == LV_EVENT_RELEASED) s.long_pressed = false;
+        return;
+    }
     if (code == LV_EVENT_PRESSED) {
         s.press_point = p;
         s.press_tick = lv_tick_get();
         s.long_pressed = false;
+        s.info_hold = p.y < 25;
         return;
     }
+    if (s.info_hold) {
+        if (!s.long_pressed && code == LV_EVENT_PRESSING && p.y < 25 &&
+            LV_ABS(p.x - s.press_point.x) <= TAP_MAX_MOVE && lv_tick_elaps(s.press_tick) >= 3000) {
+            s.info_visible = true;
+            s.info_tick = lv_tick_get();
+            s.long_pressed = true;
+            s.last_tap_tick = 0;
+            set_visible(s.info, true);
+            apply_screen();
+            return;
+        }
+        if (p.y >= 25 || LV_ABS(p.x - s.press_point.x) > TAP_MAX_MOVE) s.info_hold = false;
+    }
+    if (code == LV_EVENT_LONG_PRESSED && s.press_point.y < 25) return;
+    if (!s.connected) return;
     if (code == LV_EVENT_LONG_PRESSED) {
         /* The screen isn't scrollable, so LVGL fires this even while dragging; only accept a still finger. */
         if (LV_ABS(p.x - s.press_point.x) > TAP_MAX_MOVE || LV_ABS(p.y - s.press_point.y) > TAP_MAX_MOVE) {
@@ -742,6 +782,12 @@ static void startup_timer_cb(lv_timer_t *t)
 
 static void tick_timer_cb(lv_timer_t *t)
 {
+    if (s.info_visible && lv_tick_elaps(s.info_tick) >= 15000) {
+        s.info_visible = false;
+        set_visible(s.info, false);
+        s.last_tap_tick = 0;
+        apply_screen();
+    }
     update_time(false);
     update_idle();
     update_pomo();
@@ -1005,6 +1051,7 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     s.screen = config->screen < UI_SCREEN_COUNT && (s.pomo_enabled || config->screen != UI_SCREEN_POMO)
         ? config->screen : UI_SCREEN_MUSIC;
     s.pomodoro.duration_s = LV_CLAMP(UI_POMO_MIN_MINUTES, config->pomo_minutes, UI_POMO_MAX_MINUTES) * 60u;
+    pomo_cycle_init(&s.cycle, config->pomo_minutes, config->short_break_minutes, config->long_break_minutes);
     s.pomodoro.remaining_s = s.pomodoro.duration_s;
     s.gesture_cb = cb;
 
@@ -1087,6 +1134,20 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     lv_label_set_text(s.startup_hint, "Hold to reset device");
     set_visible(s.startup, true);
 
+    s.info = make_page(scr);
+    lv_obj_set_style_bg_color(s.info, COLOR_BG, 0);
+    lv_obj_set_style_bg_opa(s.info, LV_OPA_COVER, 0);
+    static lv_font_t info_font;
+    info_font = lv_font_unscii_8;
+    info_font.fallback = &oc_font_small;
+    lv_obj_t *info_title = make_label(s.info, &info_font, COLOR_DIM, 300, -110);
+    lv_label_set_text_fmt(info_title, "STATUSORB / FW %s\nCONNECTED DEVICES", esp_app_get_description()->version);
+    s.info_devices = make_label(s.info, &info_font, lv_color_white(), 300, -10);
+    lv_label_set_long_mode(s.info_devices, LV_LABEL_LONG_WRAP);
+    lv_label_set_text(s.info_devices, "None");
+    lv_obj_t *info_hint = make_label(s.info, &info_font, COLOR_DIM, 300, 100);
+    lv_label_set_text(info_hint, "TAP TO CLOSE / 15s");
+
     s.pairing = make_page(scr);
     lv_obj_set_style_bg_color(s.pairing, COLOR_BG, 0);
     lv_obj_set_style_bg_opa(s.pairing, LV_OPA_COVER, 0);
@@ -1114,6 +1175,8 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
 void ui_show_pairing(uint32_t passkey)
 {
     bsp_display_lock(0);
+    s.info_visible = false;
+    set_visible(s.info, false);
     lv_label_set_text_fmt(s.pairing_code, "%06lu", (unsigned long)passkey);
     s.pairing_visible = true;
     set_visible(s.pairing, true);
@@ -1151,6 +1214,27 @@ void ui_set_connected(bool connected)
     refresh_texts();
     update_idle();
     apply_screen();
+    bsp_display_unlock();
+}
+
+void ui_set_devices(const char *devices)
+{
+    bsp_display_lock(0);
+    lv_label_set_text(s.info_devices, devices[0] ? devices : "None");
+    bsp_display_unlock();
+}
+
+void ui_pomo_configure(uint16_t focus, uint16_t short_break, uint16_t long_break)
+{
+    bsp_display_lock(0);
+    s.cycle.minutes[0] = focus;
+    s.cycle.minutes[1] = short_break;
+    s.cycle.minutes[2] = long_break;
+    if (s.pomodoro.state == UI_POMO_IDLE || s.pomodoro.state == UI_POMO_DONE) {
+        s.pomodoro.duration_s = s.cycle.minutes[s.cycle.phase] * 60u;
+        s.pomodoro.remaining_s = s.pomodoro.duration_s;
+        pomo_show_state();
+    }
     bsp_display_unlock();
 }
 
@@ -1313,11 +1397,12 @@ void ui_pomo_command(ui_pomo_cmd_t cmd, uint16_t minutes)
     bsp_display_unlock();
 }
 
-void ui_pomo_get(ui_pomo_state_t *state, uint32_t *duration_s, uint32_t *remaining_s)
+void ui_pomo_get(ui_pomo_state_t *state, uint32_t *duration_s, uint32_t *remaining_s, pomo_cycle_t *cycle)
 {
     bsp_display_lock(0);
     *state = s.pomodoro.state;
     *duration_s = s.pomodoro.duration_s;
     *remaining_s = pomo_remaining();
+    *cycle = s.cycle;
     bsp_display_unlock();
 }
