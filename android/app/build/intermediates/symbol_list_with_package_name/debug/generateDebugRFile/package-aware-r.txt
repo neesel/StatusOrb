@@ -99,6 +99,7 @@ string focus_minutes
 string forget
 string forget_device
 string forget_device_confirm
+string forget_icon
 string forget_other_pairings
 string forget_other_pairings_confirm
 string long_break

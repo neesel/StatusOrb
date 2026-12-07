@@ -869,7 +869,7 @@
     "LV_FONT_SIMSUN_14_CJK": false,
     "LV_FONT_SIMSUN_16_CJK": false,
     "LV_FONT_UNSCII_16": false,
-    "LV_FONT_UNSCII_8": true,
+    "LV_FONT_UNSCII_8": false,
     "LV_FS_DEFAULT_DRIVE_LETTER": 0,
     "LV_GRADIENT_MAX_STOPS": 2,
     "LV_IMAGE_HEADER_CACHE_DEF_CNT": 0,

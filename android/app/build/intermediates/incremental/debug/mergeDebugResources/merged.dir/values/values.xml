@@ -2019,6 +2019,7 @@
     <string name="forget">Forget</string>
     <string name="forget_device">Forget %1$s</string>
     <string name="forget_device_confirm">Remove this pairing from the orb? If connected, the device will be disconnected. Forget the orb in that device’s Bluetooth settings before pairing again. This phone stays paired.</string>
+    <string name="forget_icon" translatable="false">×</string>
     <string name="forget_other_pairings">Forget other paired devices</string>
     <string name="forget_other_pairings_confirm">Remove every other pairing from the orb? Connected devices will be disconnected. This phone stays paired. You must also forget the orb in each removed device’s Bluetooth settings before pairing it again.</string>
     <string name="hide_bottom_view_on_scroll_behavior" translatable="false">com.google.android.material.behavior.HideBottomViewOnScrollBehavior</string>

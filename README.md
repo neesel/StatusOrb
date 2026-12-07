@@ -155,7 +155,7 @@ with app and connected firmware versions at the bottom. Disconnecting Spotify st
 App Remote connection, not playback or the Spotify account itself.
 
 The paired-device list requires updated firmware and includes saved devices that are not currently
-connected. Each other device has a **Forget** button; this phone cannot forget itself. Android sends
+connected. Each other device has an **×** button to forget it; this phone cannot forget itself. Android sends
 its Bluetooth name (or model name); the web client identifies itself as Browser. Labels are saved
 on the orb so they remain available after disconnection and reboot. Older unlabelled bonds use a
 device ID suffix. Labels are supplied by clients and are not verified identities.
@@ -201,7 +201,7 @@ holding for three seconds during startup clears pairings, not the name or other 
 the screen keeps the title visible while the reset is in progress.
 
 After startup, hold a still finger within the top 25 pixels for three seconds to show firmware
-version and the currently connected devices in a small monospaced technical font. It is also
+version and the currently connected devices in the same font as the clock date. It is also
 available while waiting for a connection. Tap to close or wait 15 seconds; pairing prompts take
 priority. The timer continues in the background.
 After startup, when no authenticated Bluetooth clients are connected, the same five-second

@@ -488,9 +488,14 @@ class MainActivity : AppCompatActivity() {
                 textSize = 16f
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             if (!device.self) row.addView(MaterialButton(this).apply {
-                setText(R.string.forget)
+                setText(R.string.forget_icon)
                 contentDescription = getString(R.string.forget_device, device.name)
+                textSize = 22f
+                minWidth = 0
                 minHeight = (48 * resources.displayMetrics.density).toInt()
+                insetTop = 0
+                insetBottom = 0
+                setPadding(0, 0, 0, 0)
                 isEnabled = !status.forgettingOthers
                 setOnClickListener {
                     MaterialAlertDialogBuilder(this@MainActivity)
@@ -500,7 +505,10 @@ class MainActivity : AppCompatActivity() {
                         .setPositiveButton(R.string.forget) { _, _ -> BridgeService.forgetDevice(this@MainActivity, device.key) }
                         .show()
                 }
-            })
+            }, LinearLayout.LayoutParams(
+                (48 * resources.displayMetrics.density).toInt(),
+                (48 * resources.displayMetrics.density).toInt(),
+            ).apply { marginStart = (8 * resources.displayMetrics.density).toInt() })
             container.addView(row)
         }
     }

@@ -462,7 +462,7 @@ static void send_clients(void)
     char connected[2 * (OC_CLIENT_NAME_MAX_BYTES + 2) + 1] = "";
     for (int i = 0; i < OC_MAX_CLIENTS; i++) {
         if (!s_clients[i].authorized) continue;
-        if (connected[0]) strcat(connected, "\n\n");
+        if (connected[0]) strcat(connected, "\n");
         strcat(connected, s_clients[i].name[0] ? s_clients[i].name : "Unknown device");
     }
     ui_set_devices(connected);

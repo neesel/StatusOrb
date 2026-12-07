@@ -98,6 +98,7 @@ int string focus_minutes 0x0
 int string forget 0x0
 int string forget_device 0x0
 int string forget_device_confirm 0x0
+int string forget_icon 0x0
 int string forget_other_pairings 0x0
 int string forget_other_pairings_confirm 0x0
 int string long_break 0x0

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.statusorb.app.CalendarAvailabilityTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-07T18:33:37.891Z" hostname="DT2021" time="0.161">
+<testsuite name="com.statusorb.app.CalendarAvailabilityTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-07T20:00:20.788Z" hostname="DT2021" time="0.032">
   <properties/>
-  <testcase name="bookingUsesOnlyActiveBusyEventsAndChoosesEarliestEnd" classname="com.statusorb.app.CalendarAvailabilityTest" time="0.06"/>
-  <testcase name="freeEventsDoNotChangeColourButCanBeShown" classname="com.statusorb.app.CalendarAvailabilityTest" time="0.001"/>
+  <testcase name="bookingUsesOnlyActiveBusyEventsAndChoosesEarliestEnd" classname="com.statusorb.app.CalendarAvailabilityTest" time="0.025"/>
+  <testcase name="freeEventsDoNotChangeColourButCanBeShown" classname="com.statusorb.app.CalendarAvailabilityTest" time="0.0"/>
   <testcase name="overlappingAndAdjacentBusyEventsHaveOneContinuousPeriod" classname="com.statusorb.app.CalendarAvailabilityTest" time="0.0"/>
-  <testcase name="adjacentBookingsSwitchAtExactEndAndIgnoreFreeEvents" classname="com.statusorb.app.CalendarAvailabilityTest" time="0.092"/>
+  <testcase name="adjacentBookingsSwitchAtExactEndAndIgnoreFreeEvents" classname="com.statusorb.app.CalendarAvailabilityTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

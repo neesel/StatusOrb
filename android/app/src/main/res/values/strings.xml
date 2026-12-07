@@ -53,6 +53,7 @@
     <string name="paired_device_connected">%1$s\nConnected</string>
     <string name="paired_device_saved">%1$s\nNot connected</string>
     <string name="forget_device">Forget %1$s</string>
+    <string name="forget_icon" translatable="false">×</string>
     <string name="forget_device_confirm">Remove this pairing from the orb? If connected, the device will be disconnected. Forget the orb in that device’s Bluetooth settings before pairing again. This phone stays paired.</string>
     <string name="focus_block">Focus block</string>
     <string name="short_break">Short break</string>

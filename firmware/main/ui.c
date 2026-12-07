@@ -1137,16 +1137,15 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     s.info = make_page(scr);
     lv_obj_set_style_bg_color(s.info, COLOR_BG, 0);
     lv_obj_set_style_bg_opa(s.info, LV_OPA_COVER, 0);
-    static lv_font_t info_font;
-    info_font = lv_font_unscii_8;
-    info_font.fallback = &oc_font_small;
-    lv_obj_t *info_title = make_label(s.info, &info_font, COLOR_DIM, 300, -110);
-    lv_label_set_text_fmt(info_title, "STATUSORB / FW %s\nCONNECTED DEVICES", esp_app_get_description()->version);
-    s.info_devices = make_label(s.info, &info_font, lv_color_white(), 300, -10);
+    lv_obj_t *info_title = make_label(s.info, &oc_font_body, COLOR_DIM, 300, -130);
+    lv_label_set_text(info_title, "STATUSORB");
+    s.info_devices = make_label(s.info, &oc_font_body, lv_color_white(), 340, 0);
+    lv_obj_set_style_text_align(s.info_devices, LV_TEXT_ALIGN_LEFT, 0);
     lv_label_set_long_mode(s.info_devices, LV_LABEL_LONG_WRAP);
     lv_label_set_text(s.info_devices, "None");
-    lv_obj_t *info_hint = make_label(s.info, &info_font, COLOR_DIM, 300, 100);
-    lv_label_set_text(info_hint, "TAP TO CLOSE / 15s");
+    lv_obj_t *info_version = make_label(s.info, &oc_font_body, COLOR_DIM, 300, 140);
+    lv_label_set_long_mode(info_version, LV_LABEL_LONG_CLIP);
+    lv_label_set_text_fmt(info_version, "v%s", esp_app_get_description()->version);
 
     s.pairing = make_page(scr);
     lv_obj_set_style_bg_color(s.pairing, COLOR_BG, 0);
