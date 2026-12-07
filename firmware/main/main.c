@@ -34,6 +34,8 @@ typedef enum {
     MSG_SETTINGS,
     MSG_TIME,
     MSG_POMO,
+    MSG_NAME,
+    MSG_BOOKING,
 } msg_kind_t;
 
 typedef struct {
@@ -66,6 +68,7 @@ typedef struct {
         struct {
             int8_t pulse; /* -1 = unchanged */
             int8_t flip;
+            int8_t pomo_enabled;
         } settings;
         struct {
             int64_t epoch;
@@ -75,13 +78,39 @@ typedef struct {
             ui_pomo_cmd_t cmd;
             uint16_t minutes;
         } pomo;
+        char name[OC_NAME_MAX_BYTES + 1];
+        struct {
+            char *title;
+            uint32_t remaining;
+        } booking;
     };
 } msg_t;
 
 static QueueHandle_t s_queue;
 /* The client that last sent track/state/clear; it receives the cmd events. */
 static uint16_t s_music_conn = BLE_CONN_NONE;
+static uint16_t s_booking_conn = BLE_CONN_NONE;
 static uint16_t s_saved_pomo_minutes;
+static char s_name[OC_NAME_MAX_BYTES + 1];
+
+static bool valid_name(const char *name)
+{
+    const unsigned char *p = (const unsigned char *)name;
+    if (strlen(name) > OC_NAME_MAX_BYTES) return false;
+    while (*p) {
+        unsigned code;
+        if (*p >= 32 && *p <= 126) {
+            code = *p++;
+        } else if (*p >= 0xc2 && *p <= 0xc5 && p[1] >= 0x80 && p[1] <= 0xbf) {
+            code = ((unsigned)(p[0] & 0x1f) << 6) | (p[1] & 0x3f);
+            p += 2;
+        } else {
+            return false;
+        }
+        if (code > 126 && (code < 160 || code == 173 || code > 383)) return false;
+    }
+    return true;
+}
 
 static void post(const msg_t *m)
 {
@@ -93,6 +122,9 @@ static void post(const msg_t *m)
             free(m->track.album);
         } else if (m->kind == MSG_IMAGE) {
             free(m->image.jpeg);
+        } else if (m->kind == MSG_BOOKING) {
+            free(m->booking.title);
+            ble_notify_conn(m->conn, "{\"type\":\"booking\",\"ok\":false}");
         }
     }
 }
@@ -112,6 +144,7 @@ static ui_config_t load_config(void)
         .border = UI_BORDER_RED,
         .pulse = true,
         .flip = false,
+        .pomo_enabled = true,
         .screen = UI_SCREEN_MUSIC,
         .pomo_minutes = UI_POMO_DEFAULT_MINUTES,
     };
@@ -120,25 +153,38 @@ static ui_config_t load_config(void)
         c.border = load_u8(h, "border", UI_BORDER_RED) == UI_BORDER_GREEN ? UI_BORDER_GREEN : UI_BORDER_RED;
         c.pulse = load_u8(h, "pulse", 1) != 0;
         c.flip = load_u8(h, "flip", 0) != 0;
+        c.pomo_enabled = load_u8(h, "pomo_enabled", 1) != 0;
         c.screen = (ui_screen_t)load_u8(h, "screen", UI_SCREEN_MUSIC);
         if (c.screen >= UI_SCREEN_COUNT) {
             c.screen = UI_SCREEN_MUSIC;
         }
         nvs_get_u16(h, "pomo_min", &c.pomo_minutes);
+        size_t name_size = sizeof(c.name);
+        const esp_err_t name_err = nvs_get_str(h, "name", c.name, &name_size);
+        if (name_err != ESP_OK && name_err != ESP_ERR_NVS_NOT_FOUND) {
+            ESP_LOGE(TAG, "could not load orb name: %s", esp_err_to_name(name_err));
+            c.name[0] = '\0';
+        } else if (!valid_name(c.name)) {
+            ESP_LOGE(TAG, "stored orb name is invalid");
+            c.name[0] = '\0';
+        }
         nvs_close(h);
     }
     s_saved_pomo_minutes = c.pomo_minutes;
     return c;
 }
 
-static void save_u8(const char *key, uint8_t v)
+static bool save_u8(const char *key, uint8_t v)
 {
     nvs_handle_t h;
-    if (nvs_open("oc", NVS_READWRITE, &h) == ESP_OK) {
-        nvs_set_u8(h, key, v);
-        nvs_commit(h);
+    esp_err_t err = nvs_open("oc", NVS_READWRITE, &h);
+    if (err == ESP_OK) {
+        err = nvs_set_u8(h, key, v);
+        if (err == ESP_OK) err = nvs_commit(h);
         nvs_close(h);
     }
+    if (err != ESP_OK) ESP_LOGE(TAG, "could not save %s: %s", key, esp_err_to_name(err));
+    return err == ESP_OK;
 }
 
 static void save_pomo_minutes(uint16_t minutes)
@@ -229,7 +275,25 @@ static void on_ctrl(uint16_t conn, const char *json, size_t len)
     const char *t = cJSON_IsString(type) && type->valuestring ? type->valuestring : "";
     msg_t m = {.conn = conn};
 
-    if (strcmp(t, "track") == 0) {
+    if (strcmp(t, "sync") == 0) {
+        m.kind = MSG_SUBSCRIBED;
+        post(&m);
+    } else if (strcmp(t, "client") == 0) {
+        const cJSON *name = cJSON_GetObjectItemCaseSensitive(root, "name");
+        if (cJSON_IsString(name) && name->valuestring) {
+            ble_set_client_label(conn, name->valuestring);
+        } else {
+            ESP_LOGW(TAG, "invalid client label");
+        }
+    } else if (strcmp(t, "forget_others") == 0) {
+        const cJSON *id = cJSON_GetObjectItemCaseSensitive(root, "id");
+        if (cJSON_IsNumber(id) && id->valuedouble >= 0 && id->valuedouble <= UINT32_MAX &&
+            id->valuedouble == (uint32_t)id->valuedouble) {
+            ble_forget_other_pairings(conn, (uint32_t)id->valuedouble);
+        } else {
+            ESP_LOGW(TAG, "invalid forget pairings request");
+        }
+    } else if (strcmp(t, "track") == 0) {
         m.kind = MSG_TRACK;
         m.track.title = dup_str(root, "title");
         m.track.artist = dup_str(root, "artist");
@@ -254,7 +318,38 @@ static void on_ctrl(uint16_t conn, const char *json, size_t len)
         m.kind = MSG_SETTINGS;
         m.settings.pulse = get_opt_bool(root, "pulse");
         m.settings.flip = get_opt_bool(root, "flip");
+        m.settings.pomo_enabled = get_opt_bool(root, "pomo_enabled");
         post(&m);
+    } else if (strcmp(t, "booking") == 0) {
+        const cJSON *remaining = cJSON_GetObjectItemCaseSensitive(root, "remaining");
+        const cJSON *title = cJSON_GetObjectItemCaseSensitive(root, "title");
+        if (!cJSON_IsNumber(remaining) || remaining->valuedouble < 0 ||
+            remaining->valuedouble > UINT32_MAX ||
+            remaining->valuedouble != (uint32_t)remaining->valuedouble ||
+            (remaining->valuedouble > 0 && (!cJSON_IsString(title) || !title->valuestring || !title->valuestring[0]))) {
+            ESP_LOGW(TAG, "invalid booking message");
+            ble_notify_conn(conn, "{\"type\":\"booking\",\"ok\":false}");
+        } else {
+            m.kind = MSG_BOOKING;
+            m.booking.remaining = (uint32_t)remaining->valuedouble;
+            m.booking.title = dup_str(root, "title");
+            if (!m.booking.title) {
+                ESP_LOGE(TAG, "could not allocate booking title");
+                ble_notify_conn(conn, "{\"type\":\"booking\",\"ok\":false}");
+            } else {
+                post(&m);
+            }
+        }
+    } else if (strcmp(t, "name") == 0) {
+        const cJSON *name = cJSON_GetObjectItemCaseSensitive(root, "name");
+        if (!cJSON_IsString(name) || !name->valuestring || !valid_name(name->valuestring)) {
+            ble_notify_conn(conn, "{\"type\":\"name\",\"ok\":false}");
+            ESP_LOGW(TAG, "invalid orb name");
+        } else {
+            m.kind = MSG_NAME;
+            strcpy(m.name, name->valuestring);
+            post(&m);
+        }
     } else if (strcmp(t, "time") == 0) {
         const cJSON *epoch = cJSON_GetObjectItemCaseSensitive(root, "epoch");
         const cJSON *offset = cJSON_GetObjectItemCaseSensitive(root, "offset");
@@ -339,21 +434,37 @@ static void send_pomo(uint16_t conn)
 
 static void send_settings(void)
 {
-    char buf[64];
-    snprintf(buf, sizeof(buf), "{\"type\":\"settings\",\"pulse\":%s,\"flip\":%s}", bool_str(ui_get_pulse()),
-             bool_str(ui_get_flip()));
+    char buf[96];
+    snprintf(buf, sizeof(buf), "{\"type\":\"settings\",\"pulse\":%s,\"flip\":%s,\"pomo_enabled\":%s}",
+             bool_str(ui_get_pulse()), bool_str(ui_get_flip()), bool_str(ui_get_pomo_enabled()));
     ble_notify(buf);
 }
 
 static void send_hello(uint16_t conn)
 {
-    char buf[160];
-    snprintf(buf, sizeof(buf),
-             "{\"type\":\"hello\",\"fw\":\"%s\",\"border\":\"%s\",\"pulse\":%s,\"flip\":%s,\"screen\":\"%s\","
-             "\"mtu\":%u}",
-             esp_app_get_description()->version, border_name(ui_get_border()), bool_str(ui_get_pulse()), bool_str(ui_get_flip()),
-             screen_name(ui_get_screen()), ble_mtu(conn));
-    ble_notify_conn(conn, buf);
+    cJSON *hello = cJSON_CreateObject();
+    if (!hello) {
+        ESP_LOGE(TAG, "could not allocate hello message");
+        return;
+    }
+    cJSON_AddStringToObject(hello, "type", "hello");
+    cJSON_AddStringToObject(hello, "fw", esp_app_get_description()->version);
+    cJSON_AddStringToObject(hello, "name", s_name);
+    cJSON_AddStringToObject(hello, "border", border_name(ui_get_border()));
+    cJSON_AddBoolToObject(hello, "pulse", ui_get_pulse());
+    cJSON_AddBoolToObject(hello, "flip", ui_get_flip());
+    cJSON_AddBoolToObject(hello, "pomo_enabled", ui_get_pomo_enabled());
+    cJSON_AddBoolToObject(hello, "booking_supported", true);
+    cJSON_AddStringToObject(hello, "screen", screen_name(ui_get_screen()));
+    cJSON_AddNumberToObject(hello, "mtu", ble_mtu(conn));
+    char *json = cJSON_PrintUnformatted(hello);
+    cJSON_Delete(hello);
+    if (!json) {
+        ESP_LOGE(TAG, "could not serialize hello message");
+        return;
+    }
+    ble_notify_conn(conn, json);
+    free(json);
     send_pomo(conn);
 }
 
@@ -405,6 +516,9 @@ static void handle_gesture(ui_gesture_t g)
         save_u8("pulse", (uint8_t)ui_get_pulse());
         send_settings();
         break;
+    case UI_GESTURE_RESET_PAIRING:
+        ble_reset_pairing();
+        break;
     }
 }
 
@@ -418,6 +532,10 @@ static void handle(msg_t *m)
         if (!m->connection.connected && m->conn == s_music_conn) {
             s_music_conn = BLE_CONN_NONE;
             ui_clear_track();
+        }
+        if (!m->connection.connected && m->conn == s_booking_conn) {
+            s_booking_conn = BLE_CONN_NONE;
+            ui_set_booking(NULL, 0);
         }
         ui_set_connected(m->connection.clients > 0);
         break;
@@ -475,6 +593,11 @@ static void handle(msg_t *m)
             ui_set_flip(m->settings.flip);
             save_u8("flip", (uint8_t)m->settings.flip);
         }
+        if (m->settings.pomo_enabled >= 0) {
+            if (save_u8("pomo_enabled", (uint8_t)m->settings.pomo_enabled)) {
+                ui_set_pomo_enabled(m->settings.pomo_enabled);
+            }
+        }
         ESP_LOGI(TAG, "settings: pulse %d, flip %d", ui_get_pulse(), ui_get_flip());
         send_settings();
         break;
@@ -490,6 +613,32 @@ static void handle(msg_t *m)
         ui_pomo_command(m->pomo.cmd, m->pomo.minutes);
         send_pomo(BLE_CONN_NONE);
         break;
+    case MSG_BOOKING:
+        if (m->booking.remaining > 0 || s_booking_conn == m->conn || s_booking_conn == BLE_CONN_NONE) {
+            s_booking_conn = m->booking.remaining > 0 ? m->conn : BLE_CONN_NONE;
+            ui_set_booking(m->booking.title, m->booking.remaining);
+        }
+        free(m->booking.title);
+        ble_notify_conn(m->conn, "{\"type\":\"booking\",\"ok\":true}");
+        break;
+    case MSG_NAME: {
+        nvs_handle_t h;
+        esp_err_t err = nvs_open("oc", NVS_READWRITE, &h);
+        if (err == ESP_OK) {
+            err = nvs_set_str(h, "name", m->name);
+            if (err == ESP_OK) err = nvs_commit(h);
+            nvs_close(h);
+        }
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "could not save orb name: %s", esp_err_to_name(err));
+            ble_notify_conn(m->conn, "{\"type\":\"name\",\"ok\":false}");
+        } else {
+            strcpy(s_name, m->name);
+            ble_set_name(m->name);
+            ble_notify_conn(m->conn, "{\"type\":\"name\",\"ok\":true}");
+        }
+        break;
+    }
     }
 }
 
@@ -505,12 +654,7 @@ static void app_task(void *arg)
 
 void app_main(void)
 {
-    esp_err_t err = nvs_flash_init();
-    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        ESP_ERROR_CHECK(nvs_flash_erase());
-        err = nvs_flash_init();
-    }
-    ESP_ERROR_CHECK(err);
+    ESP_ERROR_CHECK(nvs_flash_init());
 
     s_queue = xQueueCreate(16, sizeof(msg_t));
     assert(s_queue);
@@ -525,6 +669,7 @@ void app_main(void)
     bsp_display_unlock();
     bsp_display_brightness_set(UI_BRIGHTNESS_PCT);
     const ui_config_t config = load_config();
+    strcpy(s_name, config.name);
     ui_init(&config, on_gesture);
 
     /* JPEG decoding needs a few KB of stack. */
@@ -536,6 +681,6 @@ void app_main(void)
         .on_ctrl = on_ctrl,
         .on_image = on_image,
     };
-    ble_init(&callbacks);
+    ble_init(&callbacks, config.name);
     ESP_LOGI(TAG, "StatusOrb %s ready", esp_app_get_description()->version);
 }

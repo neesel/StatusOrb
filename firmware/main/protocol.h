@@ -2,7 +2,7 @@
 
 /*
  * StatusOrb BLE protocol (display = GATT server/peripheral; clients = Android app and/or browser page).
- * Up to OC_MAX_CLIENTS clients may be connected at the same time.
+ * Up to OC_MAX_CLIENTS authenticated bonded clients may be connected at the same time.
  *
  * Service 4f430001-8d3e-4b6e-9c51-6f6666696365
  *   CTRL  4f430002-...  write            UTF-8 JSON message from a client (max 512 bytes)
@@ -10,6 +10,9 @@
  *   EVENT 4f430004-...  notify, read     UTF-8 JSON message from the display
  *
  * Client -> display (CTRL):
+ *   {"type":"sync"}                          request hello and pomodoro state after subscribing
+ *   {"type":"client","name":s}               connection label, up to 32 UTF-8 bytes
+ *   {"type":"forget_others","id":n}          forget all bonds except the authenticated sender
  *   {"type":"track","title":s,"artist":s,"album":s,"duration":ms,"position":ms,"playing":b}
  *   {"type":"state","position":ms,"playing":b}
  *   {"type":"image","id":n,"size":bytes}     followed by `size` bytes on IMAGE (same connection)
@@ -17,9 +20,12 @@
  *       The client that last sent track/state is the "music source" and receives the "cmd" events;
  *       "clear" from another client is ignored while a music source is connected.
  *   {"type":"border","color":"red|green"}     set the colour; answered with a "border" event (source "remote")
- *   {"type":"settings","pulse":b,"flip":b}    either field may be omitted; answered with a "settings" event
+ *   {"type":"settings","pulse":b,"flip":b,"pomo_enabled":b} fields may be omitted
  *       pulse: the current colour pulses (ring opacity / full-screen brightness) instead of being static
  *       flip:  rotate the UI 180 degrees from the default orientation
+ *       pomo_enabled: show the Pomodoro screen; disabling pauses an active timer
+ *   {"type":"name","name":s}                 optional name, up to 17 UTF-8 bytes of supported Latin
+ *       characters; empty removes the name. Answered with {"type":"name","ok":b}.
  *   {"type":"time","epoch":s,"offset":min}    UTC seconds and the local UTC offset in minutes (e.g. 60 for CET);
  *       send on connect and at least hourly (the display has no RTC battery and follows DST only through this)
  *   {"type":"pomo","cmd":"set","minutes":n}  set the duration (1-180) and reset
@@ -28,9 +34,14 @@
  *   {"type":"pomo","cmd":"pause"}
  *   {"type":"pomo","cmd":"reset"}            back to idle with the full duration
  *       Every pomo command is answered with a "pomo" event.
+ *   {"type":"booking","title":s,"remaining":seconds}
+ *       Temporary active booking; remaining=0 clears it. Refresh at least every 30 seconds.
+ *       Shown only over the red full-screen colour (including idle music). Removed at its end,
+ *       after 90 seconds without refresh or when its sender disconnects. Never persisted.
+ *       A clear from another client does not remove the current sender's booking.
  *
  * Display -> clients (EVENT, broadcast to all subscribed clients unless noted):
- *   {"type":"hello","fw":s,"border":"red|green","pulse":b,"flip":b,"screen":s,"mtu":n}
+ *   {"type":"hello","fw":s,"name":s,"border":"red|green","pulse":b,"flip":b,"pomo_enabled":b,"booking_supported":true,"screen":s,"mtu":n}
  *       to a client when it subscribes, followed by a "pomo" event. Clients should keep their writes
  *       (CTRL and IMAGE chunks) within mtu-3 bytes when they cannot negotiate the MTU themselves.
  *   {"type":"mtu","mtu":n}                        to one client when its ATT MTU changes
@@ -38,13 +49,16 @@
  *                                                 to the music source only (all clients if there is none)
  *   {"type":"border","color":"red|green","source":"device|remote"}
  *       device = double tap on the display (a manual choice), remote = after a client's "border" command
- *   {"type":"settings","pulse":b,"flip":b}
+ *   {"type":"settings","pulse":b,"flip":b,"pomo_enabled":b}
  *       after a settings command or a long hold on the colour screen
  *   {"type":"pomo","state":"idle|running|paused|done","duration":s,"remaining":s}
  *       on every state change (not every second); clients count down locally while "running"
  *   {"type":"screen","screen":"color|music|pomo|clock"}  after a vertical swipe or an automatic switch
  *   {"type":"ack","id":n,"received":bytes}        image flow control (to the sender)
  *   {"type":"image","id":n,"ok":b}                cover decoded or failed (to the sender)
+ *   {"type":"booking","ok":b}                    booking accepted or rejected (to the sender)
+ *   {"type":"clients","devices":[{"name":s,"self":b},...]}  authenticated connected clients
+ *   {"type":"forget_others","id":n,"ok":b}       result, to the sender
  *
  * Gestures on the display:
  *   swipe up / down   next / previous screen: color -> music -> pomo -> clock -> color
@@ -54,7 +68,12 @@
  */
 
 #define OC_DEVICE_NAME "StatusOrb"
+#define OC_NAME_MAX_BYTES 17
+#define OC_DEVICE_NAME_MAX_BYTES (sizeof(OC_DEVICE_NAME " - ") - 1 + OC_NAME_MAX_BYTES)
 #define OC_MAX_CLIENTS 2
+/* Keep the underlying eight-slot store to preserve bonds from older firmware. */
+#define OC_MAX_BONDS 4
+#define OC_CLIENT_NAME_MAX_BYTES 32
 
 /* NimBLE expects 128-bit UUIDs little-endian (byte-reversed string form). */
 #define OC_UUID128(b0)                                                                             \

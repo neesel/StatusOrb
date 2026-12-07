@@ -20,6 +20,7 @@ import android.util.Log
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -81,6 +82,14 @@ class BleLink(
         job = null
         closeGatt()
         setState(State.IDLE)
+    }
+
+    suspend fun restart() {
+        job?.cancelAndJoin()
+        job = null
+        closeGatt()
+        setState(State.IDLE)
+        start()
     }
 
     val isReady get() = state == State.READY
@@ -145,6 +154,8 @@ class BleLink(
 
     private suspend fun scan(): BluetoothDevice {
         setState(State.SCANNING)
+        val address = context.getSharedPreferences("orb", Context.MODE_PRIVATE).getString("address", null)
+            ?: throw IOException("Choose a StatusOrb in the app first")
         val scanner = adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner
             ?: throw IOException("Bluetooth is off")
         return suspendCancellableCoroutine { cont ->
@@ -158,7 +169,7 @@ class BleLink(
                     if (cont.isActive) cont.resumeWithException(IOException("scan failed: $errorCode"))
                 }
             }
-            val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(Protocol.SERVICE)).build()
+            val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(Protocol.SERVICE)).setDeviceAddress(address).build()
             val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
             scanner.startScan(listOf(filter), settings, callback)
             cont.invokeOnCancellation { runCatching { scanner.stopScan(callback) } }
@@ -190,6 +201,8 @@ class BleLink(
         ctrlChar = ctrl
         imageChar = image
 
+        if (op(PAIRING_TIMEOUT_MS) { g.readCharacteristic(event) } != BluetoothGatt.GATT_SUCCESS)
+            throw IOException("Bluetooth pairing failed")
         g.setCharacteristicNotification(event, true)
         val cccd = event.getDescriptor(Protocol.CCCD) ?: throw IOException("CCCD missing")
         val status = op { writeDescriptor(g, cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) }
@@ -222,12 +235,12 @@ class BleLink(
 
     // ---------------------------------------------------------------- GATT plumbing
 
-    private suspend fun op(start: suspend () -> Boolean): Int = opMutex.withLock {
+    private suspend fun op(timeout: Long = OP_TIMEOUT_MS, start: suspend () -> Boolean): Int = opMutex.withLock {
         val d = CompletableDeferred<Int>()
         pendingOp = d
         try {
             if (!start()) throw IOException("GATT operation rejected")
-            withTimeoutOrNull(OP_TIMEOUT_MS) { d.await() } ?: throw IOException("GATT operation timed out")
+            withTimeoutOrNull(timeout) { d.await() } ?: throw IOException("GATT operation timed out")
         } finally {
             pendingOp = null
         }
@@ -303,6 +316,15 @@ class BleLink(
             pendingOp?.complete(status)
         }
 
+        override fun onCharacteristicRead(gatt: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray, status: Int) {
+            pendingOp?.complete(status)
+        }
+
+        @Deprecated("Used below Android 13")
+        override fun onCharacteristicRead(gatt: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) pendingOp?.complete(status)
+        }
+
         override fun onCharacteristicChanged(gatt: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) {
             onNotification(value)
         }
@@ -321,6 +343,7 @@ class BleLink(
         private const val SCAN_TIMEOUT_MS = 30_000L
         private const val CONNECT_TIMEOUT_MS = 15_000L
         private const val OP_TIMEOUT_MS = 5_000L
+        private const val PAIRING_TIMEOUT_MS = 90_000L
         private const val ACK_TIMEOUT_MS = 5_000L
         private const val RETRY_DELAY_MS = 3_000L
         private const val BUSY_RETRIES = 50

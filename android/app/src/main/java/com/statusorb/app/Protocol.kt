@@ -51,15 +51,59 @@ object Protocol {
         JSONObject().put("type", "image").put("id", id).put("size", size).toString().toByteArray()
 
     fun clear(): ByteArray = JSONObject().put("type", "clear").toString().toByteArray()
+    fun sync(): ByteArray = JSONObject().put("type", "sync").toString().toByteArray()
+    fun client(name: String): ByteArray =
+        JSONObject().put("type", "client").put("name", clientLabel(name)).toString().toByteArray(Charsets.UTF_8)
+
+    fun clientLabel(name: String): String {
+        val clean = name.trim().filterNot { it.isISOControl() }
+        val result = StringBuilder()
+        var bytes = 0
+        var i = 0
+        while (i < clean.length) {
+            val cp = clean.codePointAt(i)
+            val part = String(Character.toChars(cp))
+            val size = part.toByteArray(Charsets.UTF_8).size
+            if (bytes + size > 32) break
+            result.append(part)
+            bytes += size
+            i += Character.charCount(cp)
+        }
+        return result.toString().ifBlank { "Android" }
+    }
+
+    fun forgetOthers(id: Long): ByteArray =
+        JSONObject().put("type", "forget_others").put("id", id).toString().toByteArray()
+
+    fun booking(title: String?, remaining: Int): ByteArray {
+        var text = title.orEmpty().replace(Regex("[\\r\\n\\t]+"), " ").trim()
+        if (title != null && text.isBlank()) text = "Calendar event"
+        val seconds = if (title == null) 0 else remaining.coerceAtLeast(0)
+        while (true) {
+            val message = JSONObject().put("type", "booking")
+                .put("title", text).put("remaining", seconds).toString().toByteArray(Charsets.UTF_8)
+            if (message.size <= CTRL_MAX_LEN) return message
+            text = text.substring(0, text.offsetByCodePoints(text.length, -1))
+        }
+    }
+
+    fun name(name: String): ByteArray =
+        JSONObject().put("type", "name").put("name", name).toString().toByteArray()
+
+    fun validName(name: String): Boolean =
+        name.toByteArray(Charsets.UTF_8).size <= 17 && name.all {
+            it in '\u0020'..'\u007e' || it in '\u00a0'..'\u00ac' || it in '\u00ae'..'\u017f'
+        }
 
     /** [color] is "red" or "green". */
     fun border(color: String): ByteArray =
         JSONObject().put("type", "border").put("color", color).toString().toByteArray()
 
-    fun settings(pulse: Boolean? = null, flip: Boolean? = null): ByteArray =
+    fun settings(pulse: Boolean? = null, flip: Boolean? = null, pomoEnabled: Boolean? = null): ByteArray =
         JSONObject().put("type", "settings").apply {
             if (pulse != null) put("pulse", pulse)
             if (flip != null) put("flip", flip)
+            if (pomoEnabled != null) put("pomo_enabled", pomoEnabled)
         }.toString().toByteArray()
 
     fun time(epoch: Long, offset: Int): ByteArray =

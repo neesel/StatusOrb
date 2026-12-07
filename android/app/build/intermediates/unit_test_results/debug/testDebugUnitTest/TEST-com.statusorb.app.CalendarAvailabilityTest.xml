@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.statusorb.app.CalendarAvailabilityTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-05T14:08:51.239Z" hostname="DT2021" time="0.029">
+<testsuite name="com.statusorb.app.CalendarAvailabilityTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-07T17:58:37.446Z" hostname="DT2021" time="0.035">
   <properties/>
-  <testcase name="freeEventsDoNotChangeColourButCanBeShown" classname="com.statusorb.app.CalendarAvailabilityTest" time="0.021"/>
+  <testcase name="bookingUsesOnlyActiveBusyEventsAndChoosesEarliestEnd" classname="com.statusorb.app.CalendarAvailabilityTest" time="0.028"/>
+  <testcase name="freeEventsDoNotChangeColourButCanBeShown" classname="com.statusorb.app.CalendarAvailabilityTest" time="0.0"/>
   <testcase name="overlappingAndAdjacentBusyEventsHaveOneContinuousPeriod" classname="com.statusorb.app.CalendarAvailabilityTest" time="0.001"/>
+  <testcase name="adjacentBookingsSwitchAtExactEndAndIgnoreFreeEvents" classname="com.statusorb.app.CalendarAvailabilityTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

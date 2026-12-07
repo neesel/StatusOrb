@@ -3,6 +3,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "protocol.h"
+
 typedef enum {
     UI_BORDER_RED = 0,
     UI_BORDER_GREEN = 1,
@@ -40,6 +42,7 @@ typedef enum {
     UI_GESTURE_SCREEN, /* the visible screen changed (swipe or automatic) */
     UI_GESTURE_POMO,   /* the pomodoro state changed (swipe, long hold or finished) */
     UI_GESTURE_SETTINGS, /* long hold on the colour screen, pulse already toggled */
+    UI_GESTURE_RESET_PAIRING,
 } ui_gesture_t;
 
 typedef void (*ui_gesture_cb_t)(ui_gesture_t gesture);
@@ -48,8 +51,10 @@ typedef struct {
     ui_border_t border;
     bool pulse;
     bool flip;
+    bool pomo_enabled;
     ui_screen_t screen;
     uint16_t pomo_minutes;
+    char name[OC_NAME_MAX_BYTES + 1];
 } ui_config_t;
 
 /* Normal panel brightness; the UI dims below this only for the full-screen pulse. */
@@ -60,12 +65,16 @@ typedef struct {
 
 /* Builds the screens and applies the rotation. Must be called once after bsp_display_start(). */
 void ui_init(const ui_config_t *config, ui_gesture_cb_t cb);
+void ui_show_pairing(uint32_t passkey);
+void ui_hide_pairing(void);
+void ui_pairing_reset_result(bool success);
 
 /* All functions below take the LVGL lock themselves; call them from any task except LVGL callbacks. */
 void ui_set_connected(bool connected);
 void ui_set_track(const char *title, const char *artist, const char *album, uint32_t duration_ms);
 void ui_set_position(uint32_t position_ms, bool playing);
 void ui_clear_track(void);
+void ui_set_booking(const char *title, uint32_t remaining_s);
 
 /* Returns a free RGB565 buffer (OC_SCREEN_SIZE^2) to decode the next cover into. */
 uint16_t *ui_cover_back_buffer(void);
@@ -78,6 +87,8 @@ bool ui_get_pulse(void);
 void ui_set_pulse(bool pulse);
 bool ui_get_flip(void);
 void ui_set_flip(bool flip);
+bool ui_get_pomo_enabled(void);
+void ui_set_pomo_enabled(bool enabled);
 ui_screen_t ui_get_screen(void);
 
 /* The system clock must already be set (settimeofday); `offset_min` is the local offset from UTC. */

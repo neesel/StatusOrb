@@ -4,6 +4,8 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -42,6 +44,8 @@ data class PomoStatus(
     val receivedAt: Long,
 )
 
+data class ConnectedDevice(val name: String, val self: Boolean)
+
 data class BridgeStatus(
     val running: Boolean = false,
     val spotify: String = "Stopped",
@@ -50,8 +54,15 @@ data class BridgeStatus(
     val displayConnected: Boolean = false,
     val border: String? = null,
     val firmware: String? = null,
+    val orbName: String? = null,
+    val nameStatus: String = "",
+    val devices: List<ConnectedDevice>? = null,
+    val forgettingOthers: Boolean = false,
+    val pairingStatus: String = "",
     val pulse: Boolean? = null,
     val flip: Boolean? = null,
+    val pomoEnabled: Boolean? = null,
+    val bookingSupported: Boolean = false,
     val pomo: PomoStatus? = null,
     val track: String = "",
     val cover: Bitmap? = null,
@@ -63,6 +74,7 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
     private sealed interface Out {
         class Ctrl(val bytes: ByteArray) : Out
         class Image(val id: Int, val jpeg: ByteArray, val key: String) : Out
+        class ForgetOthers(val request: Long) : Out
     }
 
     private lateinit var ble: BleLink
@@ -80,6 +92,14 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
     private var destroyed = false
     private var timeJob: Job? = null
     private var lastCalendarAttempt = 0L
+    private var bookingSent = false
+    private var lastBookingTitle: String? = null
+    private var lastBookingEnd: Long? = null
+    private var lastBookingAttempt = 0L
+    private var pendingName: String? = null
+    private var nameJob: Job? = null
+    private var forgetJob: Job? = null
+    private var forgetRequest = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -106,15 +126,34 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
             while (isActive) {
                 CalendarController.evaluate()
                 applyCalendar()
+                applyBooking()
                 delay(1_000)
             }
         }
         ble.start()
-        spotify.start()
+        if (spotifyEnabled(this)) spotify.start()
+        else _status.update { it.copy(spotify = "Spotify disconnected") }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
+        if (::ble.isInitialized && intent?.action == ACTION_SWITCH_ORB) {
+            lifecycleScope.launch { ble.restart() }
+            return START_STICKY
+        }
+        if (::spotify.isInitialized && intent?.action == ACTION_SPOTIFY) {
+            if (spotifyEnabled(this)) spotify.start() else {
+                spotify.stop()
+                lastState = null
+                currentTrackUri = null
+                coverKey = null
+                coverJpeg = null
+                latestImageId++
+                enqueue(Protocol.clear())
+                _status.update { it.copy(spotify = "Spotify disconnected", spotifyConnected = false, track = "", cover = null) }
+            }
+            return START_STICKY
+        }
         if (::ble.isInitialized && ble.isReady && intent != null) {
             when (intent.action) {
                 ACTION_SET_BORDER -> intent.getStringExtra(EXTRA_COLOR)?.let {
@@ -124,10 +163,37 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
                 ACTION_SET_SETTINGS -> enqueue(Protocol.settings(
                     pulse = if (intent.hasExtra(EXTRA_PULSE)) intent.getBooleanExtra(EXTRA_PULSE, false) else null,
                     flip = if (intent.hasExtra(EXTRA_FLIP)) intent.getBooleanExtra(EXTRA_FLIP, false) else null,
+                    pomoEnabled = if (intent.hasExtra(EXTRA_POMO_ENABLED)) intent.getBooleanExtra(EXTRA_POMO_ENABLED, false) else null,
                 ))
                 ACTION_POMO -> intent.getStringExtra(EXTRA_CMD)?.let { cmd ->
                     val minutes = if (intent.hasExtra(EXTRA_MINUTES)) intent.getIntExtra(EXTRA_MINUTES, 25) else null
                     enqueue(Protocol.pomo(cmd, minutes))
+                }
+                ACTION_SET_NAME -> intent.getStringExtra(EXTRA_NAME)?.let { name ->
+                    pendingName = name
+                    _status.update { it.copy(nameStatus = "Saving…") }
+                    enqueue(Protocol.name(name))
+                    nameJob?.cancel()
+                    nameJob = lifecycleScope.launch {
+                        delay(10_000)
+                        pendingName = null
+                        _status.update { it.copy(nameStatus = "No confirmation from the orb. Try again.") }
+                    }
+                }
+                ACTION_FORGET_OTHERS -> if (!_status.value.forgettingOthers && _status.value.devices != null) {
+                    forgetRequest = (forgetRequest + 1) % 0x100000000L
+                    val request = forgetRequest
+                    _status.update { it.copy(forgettingOthers = true, pairingStatus = "Removing pairings…") }
+                    outbox.trySend(Out.ForgetOthers(request))
+                    forgetJob?.cancel()
+                    forgetJob = lifecycleScope.launch {
+                        delay(10_000)
+                        if (request == forgetRequest) {
+                            forgetRequest++
+                            _status.update { it.copy(forgettingOthers = false,
+                                pairingStatus = "No confirmation from the orb. The action may have completed.") }
+                        }
+                    }
                 }
             }
         }
@@ -137,6 +203,8 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
     override fun onDestroy() {
         destroyed = true
         timeJob?.cancel()
+        nameJob?.cancel()
+        forgetJob?.cancel()
         if (::ble.isInitialized) {
             spotify.stop()
             ble.stop()
@@ -227,6 +295,7 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
             try {
                 when (m) {
                     is Out.Ctrl -> ble.sendCtrl(m.bytes)
+                    is Out.ForgetOthers -> if (m.request == forgetRequest) ble.sendCtrl(Protocol.forgetOthers(m.request))
                     is Out.Image -> if (m.id == latestImageId) {
                         val t0 = SystemClock.elapsedRealtime()
                         if (ble.sendImage(m.id, m.jpeg) { m.id != latestImageId }) {
@@ -237,6 +306,12 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
                 }
             } catch (e: IOException) {
                 Log.w(TAG, "send failed: ${e.message}")
+                bookingSent = false
+                if (m is Out.ForgetOthers && m.request == forgetRequest) {
+                    forgetRequest++
+                    forgetJob?.cancel()
+                    _status.update { it.copy(forgettingOthers = false, pairingStatus = "Could not send request to the orb.") }
+                }
             }
         }
     }
@@ -254,10 +329,18 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
             if (state == BleLink.State.READY) it.copy(display = text, displayConnected = true)
             else it.copy(
                 display = text, displayConnected = false, border = null, firmware = null,
-                pulse = null, flip = null, pomo = null,
+                pulse = null, flip = null, pomoEnabled = null, bookingSupported = false,
+                pomo = null, orbName = null, nameStatus = "",
+                devices = null, forgettingOthers = false,
+                pairingStatus = if (it.forgettingOthers) "Disconnected; the action may have completed." else "",
             )
         }
         if (state != BleLink.State.READY) {
+            bookingSent = false
+            pendingName = null
+            nameJob?.cancel()
+            forgetRequest++
+            forgetJob?.cancel()
             timeJob?.cancel()
             timeJob = null
         }
@@ -267,6 +350,8 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
     override fun onReady() {
         sentCoverKey = null
         timeJob?.cancel()
+        enqueue(Protocol.sync())
+        enqueue(Protocol.client(localBluetoothName()))
         sendTime()
         timeJob = lifecycleScope.launch {
             while (isActive) {
@@ -290,6 +375,16 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
         enqueue(Protocol.time(now / 1000, TimeZone.getDefault().getOffset(now) / 60_000))
     }
 
+    @SuppressLint("MissingPermission")
+    private fun localBluetoothName(): String {
+        return try {
+            getSystemService(BluetoothManager::class.java)?.adapter?.name?.takeIf { it.isNotBlank() } ?: Build.MODEL
+        } catch (e: SecurityException) {
+            Log.w(TAG, "could not read local Bluetooth name", e)
+            Build.MODEL
+        }
+    }
+
     override fun onDeviceEvent(event: JSONObject) {
         when (event.optString("type")) {
             "cmd" -> when (event.optString("cmd")) {
@@ -305,17 +400,64 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
             "hello" -> _status.update {
                 it.copy(
                     border = event.optString("border"), firmware = event.optString("fw"),
+                    orbName = if (event.has("name")) event.optString("name") else null,
                     pulse = event.booleanOrNull("pulse"), flip = event.booleanOrNull("flip"),
+                    pomoEnabled = event.booleanOrNull("pomo_enabled"),
+                    bookingSupported = event.optBoolean("booking_supported"),
                 )
             }
             "settings" -> _status.update {
-                it.copy(pulse = event.booleanOrNull("pulse"), flip = event.booleanOrNull("flip"))
+                it.copy(pulse = event.booleanOrNull("pulse"), flip = event.booleanOrNull("flip"),
+                    pomoEnabled = event.booleanOrNull("pomo_enabled"))
+            }
+            "name" -> {
+                val name = pendingName
+                if (name != null) {
+                    nameJob?.cancel()
+                    pendingName = null
+                    val ok = event.optBoolean("ok")
+                    _status.update { it.copy(
+                        orbName = if (ok) name else it.orbName,
+                        nameStatus = if (ok) "Name saved. It will appear on startup." else "The orb rejected the name.",
+                    ) }
+                }
+            }
+            "clients" -> {
+                val devices = event.optJSONArray("devices")
+                if (devices != null) {
+                    val parsed = (0 until devices.length()).mapNotNull { i ->
+                        devices.optJSONObject(i)?.let { device ->
+                            val name = device.optString("name")
+                            if (name.isBlank() || !device.has("self")) null
+                            else ConnectedDevice(name, device.optBoolean("self"))
+                        }
+                    }
+                    if (parsed.size == devices.length()) _status.update { it.copy(devices = parsed) }
+                    else {
+                        Log.w(TAG, "invalid connected-device list")
+                        _status.update { it.copy(devices = null) }
+                    }
+                } else {
+                    Log.w(TAG, "connected-device list unavailable")
+                    _status.update { it.copy(devices = null) }
+                }
+            }
+            "forget_others" -> if (_status.value.forgettingOthers && event.optLong("id", -1) == forgetRequest) {
+                forgetJob?.cancel()
+                forgetRequest++
+                _status.update { it.copy(forgettingOthers = false, pairingStatus =
+                    if (event.optBoolean("ok")) "Other pairings removed. Forget the orb in those devices’ Bluetooth settings."
+                    else "Could not remove all pairings. If another device is pairing, wait and try again.") }
             }
             "pomo" -> _status.update {
                 it.copy(pomo = PomoStatus(
                     event.optString("state"), event.optInt("duration"), event.optInt("remaining"),
                     SystemClock.elapsedRealtime(),
                 ))
+            }
+            "booking" -> if (!event.optBoolean("ok")) {
+                bookingSent = false
+                Log.w(TAG, "display rejected booking details")
             }
             "image" -> if (!event.optBoolean("ok")) Log.w(TAG, "display rejected image ${event.optInt("id")}")
         }
@@ -333,6 +475,25 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
         ) return
         lastCalendarAttempt = SystemClock.elapsedRealtime()
         enqueue(Protocol.border(color))
+    }
+
+    private fun applyBooking() {
+        val bridge = _status.value
+        if (!ble.isReady || !bridge.bookingSupported) return
+        val calendar = CalendarController.status.value
+        val enabled = calendar.showBooking && calendar.signedIn && !calendar.signingIn &&
+            calendar.busy == true && bridge.border == "red"
+        val title = calendar.bookingTitle.takeIf { enabled }
+        val end = calendar.bookingEnd.takeIf { title != null }
+        val now = SystemClock.elapsedRealtime()
+        if (bookingSent && title == lastBookingTitle && end == lastBookingEnd &&
+            (title == null || now - lastBookingAttempt < 30_000)) return
+        val remaining = end?.let { ((it - System.currentTimeMillis() + 999) / 1000).coerceAtLeast(0).toInt() } ?: 0
+        enqueue(Protocol.booking(title, remaining))
+        bookingSent = true
+        lastBookingTitle = title
+        lastBookingEnd = end
+        lastBookingAttempt = now
     }
 
     // ---------------------------------------------------------------- notification
@@ -383,10 +544,16 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
         private const val EXTRA_COLOR = "color"
         private const val ACTION_SET_SETTINGS = "com.statusorb.app.SET_SETTINGS"
         private const val ACTION_POMO = "com.statusorb.app.POMO"
+        private const val ACTION_SET_NAME = "com.statusorb.app.SET_NAME"
+        private const val ACTION_FORGET_OTHERS = "com.statusorb.app.FORGET_OTHERS"
+        private const val ACTION_SWITCH_ORB = "com.statusorb.app.SWITCH_ORB"
+        private const val ACTION_SPOTIFY = "com.statusorb.app.SPOTIFY"
         private const val EXTRA_PULSE = "pulse"
         private const val EXTRA_FLIP = "flip"
+        private const val EXTRA_POMO_ENABLED = "pomo_enabled"
         private const val EXTRA_CMD = "cmd"
         private const val EXTRA_MINUTES = "minutes"
+        private const val EXTRA_NAME = "name"
 
         private val _status = MutableStateFlow(BridgeStatus())
         val status: StateFlow<BridgeStatus> = _status
@@ -397,6 +564,24 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
 
         fun stop(context: Context) {
             context.stopService(Intent(context, BridgeService::class.java))
+        }
+
+        fun switchOrb(context: Context) {
+            if (_status.value.running) {
+                context.startService(Intent(context, BridgeService::class.java).setAction(ACTION_SWITCH_ORB))
+            } else {
+                start(context)
+            }
+        }
+
+        fun setName(context: Context, name: String) {
+            if (!_status.value.displayConnected) return
+            context.startService(Intent(context, BridgeService::class.java).setAction(ACTION_SET_NAME).putExtra(EXTRA_NAME, name))
+        }
+
+        fun forgetOthers(context: Context) {
+            if (!_status.value.displayConnected || _status.value.devices == null || _status.value.forgettingOthers) return
+            context.startService(Intent(context, BridgeService::class.java).setAction(ACTION_FORGET_OTHERS))
         }
 
         /** Asks the display to switch its border; [status] updates once the display confirms. */
@@ -410,6 +595,21 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
         fun setPulse(context: Context, enabled: Boolean) = setSetting(context, EXTRA_PULSE, enabled)
 
         fun setFlip(context: Context, enabled: Boolean) = setSetting(context, EXTRA_FLIP, enabled)
+
+        fun setPomoEnabled(context: Context, enabled: Boolean) = setSetting(context, EXTRA_POMO_ENABLED, enabled)
+
+        fun spotifyEnabled(context: Context): Boolean =
+            context.getSharedPreferences("orb", Context.MODE_PRIVATE).getBoolean(
+                "spotify_enabled",
+                context.getSharedPreferences("orb", Context.MODE_PRIVATE).contains("address"),
+            )
+
+        fun setSpotifyEnabled(context: Context, enabled: Boolean) {
+            context.getSharedPreferences("orb", Context.MODE_PRIVATE).edit().putBoolean("spotify_enabled", enabled).apply()
+            if (_status.value.running) {
+                context.startService(Intent(context, BridgeService::class.java).setAction(ACTION_SPOTIFY))
+            }
+        }
 
         private fun setSetting(context: Context, key: String, enabled: Boolean) {
             if (!_status.value.displayConnected) return

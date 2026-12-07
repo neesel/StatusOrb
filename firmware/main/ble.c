@@ -4,20 +4,29 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "cJSON.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_random.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "host/ble_hs.h"
+#include "host/ble_sm.h"
+#include "host/ble_store.h"
 #include "host/util/util.h"
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
 #include "protocol.h"
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
+#include "ui.h"
+
+void ble_store_config_init(void);
 
 static const char *TAG = "ble";
 
 _Static_assert(OC_MAX_CLIENTS <= CONFIG_BT_NIMBLE_MAX_CONNECTIONS, "raise CONFIG_BT_NIMBLE_MAX_CONNECTIONS");
+_Static_assert(OC_MAX_BONDS <= CONFIG_BT_NIMBLE_MAX_BONDS, "raise CONFIG_BT_NIMBLE_MAX_BONDS");
 
 static const ble_uuid128_t s_svc_uuid = OC_SVC_UUID;
 static const ble_uuid128_t s_ctrl_uuid = OC_CTRL_UUID;
@@ -27,13 +36,38 @@ static const ble_uuid128_t s_event_uuid = OC_EVENT_UUID;
 static ble_callbacks_t s_cb;
 static uint8_t s_own_addr_type;
 static uint16_t s_event_handle;
+static uint16_t s_pairing_conn = BLE_CONN_NONE;
+static bool s_bond_write_failed;
+static bool s_bond_delete_failed;
+static int (*s_store_write)(int type, const union ble_store_value *value);
+static int (*s_store_delete)(int type, const union ble_store_key *key);
+static bool s_recovering;
+static struct ble_npl_event s_reset_event;
+static struct ble_npl_event s_name_event;
+static struct ble_npl_event s_notify_event;
+static struct ble_npl_callout s_auth_timer;
+static TaskHandle_t s_host_task;
+static char s_pending_name[OC_DEVICE_NAME_MAX_BYTES + 1];
 
 /* Written by the host task, read by any task under s_lock. */
 static struct {
     uint16_t conn;
     bool subscribed;
+    bool authorized;
+    uint32_t generation;
+    int64_t auth_deadline_us;
+    char name[OC_CLIENT_NAME_MAX_BYTES + 1];
 } s_clients[OC_MAX_CLIENTS];
 static portMUX_TYPE s_lock = portMUX_INITIALIZER_UNLOCKED;
+
+#define NOTIFY_QUEUE_SIZE 16
+typedef struct {
+    uint16_t conn;
+    uint32_t generation;
+    char msg[OC_CTRL_MAX_LEN + 1];
+} notification_t;
+static notification_t s_notifications[NOTIFY_QUEUE_SIZE];
+static unsigned s_notify_head, s_notify_count;
 
 /* One image transfer at a time (from `conn`); only touched from the NimBLE host task. */
 static struct {
@@ -46,6 +80,26 @@ static struct {
 } s_img = {.conn = BLE_CONN_NONE};
 
 static void advertise(void);
+
+static int store_write(int type, const union ble_store_value *value)
+{
+    const int rc = s_store_write(type, value);
+    if (rc != 0 && (type == BLE_STORE_OBJ_TYPE_OUR_SEC || type == BLE_STORE_OBJ_TYPE_PEER_SEC)) {
+        s_bond_write_failed = true;
+        ESP_LOGE(TAG, "Bluetooth bond storage failed: %d", rc);
+    }
+    return rc;
+}
+
+static int store_delete(int type, const union ble_store_key *key)
+{
+    const int rc = s_store_delete(type, key);
+    if (rc != 0 && rc != BLE_HS_ENOENT) {
+        s_bond_delete_failed = true;
+        ESP_LOGE(TAG, "Bluetooth bond deletion failed: %d", rc);
+    }
+    return rc;
+}
 
 static int client_index(uint16_t conn)
 {
@@ -62,6 +116,15 @@ static int client_count(void)
     int n = 0;
     for (int i = 0; i < OC_MAX_CLIENTS; i++) {
         n += s_clients[i].conn != BLE_CONN_NONE;
+    }
+    return n;
+}
+
+static int authorized_count(void)
+{
+    int n = 0;
+    for (int i = 0; i < OC_MAX_CLIENTS; i++) {
+        n += s_clients[i].conn != BLE_CONN_NONE && s_clients[i].authorized;
     }
     return n;
 }
@@ -135,6 +198,12 @@ static int on_image_write(uint16_t conn, struct os_mbuf *om)
 
 static int gatt_access(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg)
 {
+    struct ble_gap_conn_desc desc;
+    const int client = client_index(conn_handle);
+    if (s_recovering || client < 0 || !s_clients[client].authorized || ble_gap_conn_find(conn_handle, &desc) != 0 ||
+        !desc.sec_state.encrypted || !desc.sec_state.authenticated || !desc.sec_state.bonded) {
+        return BLE_ATT_ERR_INSUFFICIENT_AUTHEN;
+    }
     const ble_uuid_t *uuid = ctxt->chr->uuid;
 
     if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
@@ -175,17 +244,17 @@ static const struct ble_gatt_svc_def s_services[] = {
                 {
                     .uuid = &s_ctrl_uuid.u,
                     .access_cb = gatt_access,
-                    .flags = BLE_GATT_CHR_F_WRITE,
+                    .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_WRITE_AUTHEN,
                 },
                 {
                     .uuid = &s_image_uuid.u,
                     .access_cb = gatt_access,
-                    .flags = BLE_GATT_CHR_F_WRITE_NO_RSP | BLE_GATT_CHR_F_WRITE,
+                    .flags = BLE_GATT_CHR_F_WRITE_NO_RSP | BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_WRITE_AUTHEN,
                 },
                 {
                     .uuid = &s_event_uuid.u,
                     .access_cb = gatt_access,
-                    .flags = BLE_GATT_CHR_F_NOTIFY | BLE_GATT_CHR_F_READ,
+                    .flags = BLE_GATT_CHR_F_NOTIFY | BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_READ_AUTHEN,
                     .val_handle = &s_event_handle,
                 },
                 {0},
@@ -207,31 +276,83 @@ static void notify_one(uint16_t conn, const char *msg)
     }
 }
 
+static void notify_event_cb(struct ble_npl_event *event)
+{
+    for (;;) {
+        notification_t item;
+        bool ok;
+        taskENTER_CRITICAL(&s_lock);
+        if (!s_notify_count) {
+            taskEXIT_CRITICAL(&s_lock);
+            return;
+        }
+        item = s_notifications[s_notify_head];
+        s_notify_head = (s_notify_head + 1) % NOTIFY_QUEUE_SIZE;
+        s_notify_count--;
+        const int i = client_index(item.conn);
+        ok = i >= 0 && s_clients[i].generation == item.generation &&
+             s_clients[i].subscribed && s_clients[i].authorized;
+        taskEXIT_CRITICAL(&s_lock);
+        if (ok && !s_recovering) notify_one(item.conn, item.msg);
+    }
+}
+
+static void queue_notification(uint16_t conn, uint32_t generation, const char *msg)
+{
+    const size_t len = strlen(msg);
+    if (len > OC_CTRL_MAX_LEN) {
+        ESP_LOGE(TAG, "notification too long");
+        return;
+    }
+    if (xTaskGetCurrentTaskHandle() == s_host_task) {
+        const int i = client_index(conn);
+        if (!s_recovering && i >= 0 && s_clients[i].generation == generation &&
+            s_clients[i].subscribed && s_clients[i].authorized) notify_one(conn, msg);
+        return;
+    }
+    taskENTER_CRITICAL(&s_lock);
+    if (s_notify_count == NOTIFY_QUEUE_SIZE) {
+        taskEXIT_CRITICAL(&s_lock);
+        ESP_LOGW(TAG, "notification queue full");
+        return;
+    }
+    notification_t *item = &s_notifications[(s_notify_head + s_notify_count) % NOTIFY_QUEUE_SIZE];
+    item->conn = conn;
+    item->generation = generation;
+    memcpy(item->msg, msg, len + 1);
+    s_notify_count++;
+    taskEXIT_CRITICAL(&s_lock);
+    ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &s_notify_event);
+}
+
 void ble_notify_conn(uint16_t conn, const char *msg)
 {
+    uint32_t generation = 0;
     bool ok = false;
     taskENTER_CRITICAL(&s_lock);
     const int i = conn == BLE_CONN_NONE ? -1 : client_index(conn);
-    ok = i >= 0 && s_clients[i].subscribed;
-    taskEXIT_CRITICAL(&s_lock);
-    if (ok) {
-        notify_one(conn, msg);
+    if (i >= 0 && s_clients[i].subscribed && s_clients[i].authorized) {
+        generation = s_clients[i].generation;
+        ok = true;
     }
+    taskEXIT_CRITICAL(&s_lock);
+    if (ok) queue_notification(conn, generation, msg);
 }
 
 void ble_notify(const char *msg)
 {
-    uint16_t targets[OC_MAX_CLIENTS];
+    struct { uint16_t conn; uint32_t generation; } targets[OC_MAX_CLIENTS];
     int n = 0;
     taskENTER_CRITICAL(&s_lock);
     for (int i = 0; i < OC_MAX_CLIENTS; i++) {
-        if (s_clients[i].conn != BLE_CONN_NONE && s_clients[i].subscribed) {
-            targets[n++] = s_clients[i].conn;
+        if (s_clients[i].conn != BLE_CONN_NONE && s_clients[i].subscribed && s_clients[i].authorized) {
+            targets[n].conn = s_clients[i].conn;
+            targets[n++].generation = s_clients[i].generation;
         }
     }
     taskEXIT_CRITICAL(&s_lock);
     for (int i = 0; i < n; i++) {
-        notify_one(targets[i], msg);
+        queue_notification(targets[i].conn, targets[i].generation, msg);
     }
 }
 
@@ -241,12 +362,206 @@ uint16_t ble_mtu(uint16_t conn)
     return mtu ? mtu : 23;
 }
 
-static void set_client(int i, uint16_t conn, bool subscribed)
+static void set_client(int i, uint16_t conn, bool subscribed, bool authorized)
 {
     taskENTER_CRITICAL(&s_lock);
+    if (s_clients[i].conn != conn) {
+        s_clients[i].generation++;
+        s_clients[i].auth_deadline_us = conn == BLE_CONN_NONE ? 0 : esp_timer_get_time() + 15000000;
+        s_clients[i].name[0] = '\0';
+    }
     s_clients[i].conn = conn;
     s_clients[i].subscribed = subscribed;
+    s_clients[i].authorized = authorized;
     taskEXIT_CRITICAL(&s_lock);
+}
+
+static void send_clients(void)
+{
+    for (int target = 0; target < OC_MAX_CLIENTS; target++) {
+        if (!s_clients[target].authorized || !s_clients[target].subscribed) continue;
+        cJSON *root = cJSON_CreateObject();
+        cJSON *devices = root ? cJSON_AddArrayToObject(root, "devices") : NULL;
+        bool ok = devices && cJSON_AddStringToObject(root, "type", "clients");
+        for (int i = 0; ok && i < OC_MAX_CLIENTS; i++) {
+            if (!s_clients[i].authorized) continue;
+            cJSON *device = cJSON_CreateObject();
+            if (!device) {
+                ok = false;
+                break;
+            }
+            cJSON_AddItemToArray(devices, device);
+            ok = cJSON_AddStringToObject(device, "name", s_clients[i].name[0] ? s_clients[i].name : "Unknown device") &&
+                 cJSON_AddBoolToObject(device, "self", i == target);
+        }
+        char *json = ok ? cJSON_PrintUnformatted(root) : NULL;
+        if (json && strlen(json) <= ble_mtu(s_clients[target].conn) - 3) {
+            ble_notify_conn(s_clients[target].conn, json);
+        } else {
+            ESP_LOGW(TAG, "could not send connected devices to client %u", s_clients[target].conn);
+            ble_notify_conn(s_clients[target].conn, "{\"type\":\"clients\"}");
+        }
+        free(json);
+        cJSON_Delete(root);
+    }
+}
+
+void ble_set_client_label(uint16_t conn, const char *name)
+{
+    const int i = client_index(conn);
+    const size_t len = strlen(name);
+    if (i < 0 || !s_clients[i].authorized || len == 0 || len > OC_CLIENT_NAME_MAX_BYTES) {
+        ESP_LOGW(TAG, "invalid client label");
+        return;
+    }
+    for (size_t j = 0; j < len; j++) {
+        if ((unsigned char)name[j] < 32 || (unsigned char)name[j] == 127) {
+            ESP_LOGW(TAG, "invalid client label");
+            return;
+        }
+    }
+    memcpy(s_clients[i].name, name, len + 1);
+    send_clients();
+}
+
+void ble_forget_other_pairings(uint16_t conn, uint32_t id)
+{
+    struct ble_gap_conn_desc desc;
+    ble_addr_t peers[CONFIG_BT_NIMBLE_MAX_BONDS];
+    int count = 0;
+    const int requester = client_index(conn);
+    bool ok = requester >= 0 && s_clients[requester].authorized &&
+              ble_gap_conn_find(conn, &desc) == 0 && desc.sec_state.bonded;
+    for (int i = 0; ok && i < OC_MAX_CLIENTS; i++) {
+        if (s_clients[i].conn != BLE_CONN_NONE && i != requester && !s_clients[i].authorized) {
+            ESP_LOGW(TAG, "cannot forget pairings while another device is pairing");
+            ok = false;
+        }
+    }
+    if (ok) {
+        const int rc = ble_store_util_bonded_peers(peers, &count, CONFIG_BT_NIMBLE_MAX_BONDS);
+        if (rc != 0) {
+            ESP_LOGE(TAG, "could not list Bluetooth bonds: %d", rc);
+            ok = false;
+        }
+    }
+    bool requester_found = false;
+    for (int i = 0; ok && i < count; i++) {
+        if (ble_addr_cmp(&peers[i], &desc.peer_id_addr) == 0) requester_found = true;
+    }
+    if (ok && !requester_found) {
+        ESP_LOGE(TAG, "requester's Bluetooth bond was not found");
+        ok = false;
+    }
+    for (int i = 0; ok && i < count; i++) {
+        if (ble_addr_cmp(&peers[i], &desc.peer_id_addr) == 0) continue;
+        for (int j = 0; ok && j < OC_MAX_CLIENTS; j++) {
+            if (j == requester || s_clients[j].conn == BLE_CONN_NONE) continue;
+            struct ble_gap_conn_desc other;
+            const int find_rc = ble_gap_conn_find(s_clients[j].conn, &other);
+            if (find_rc != 0) {
+                ESP_LOGE(TAG, "could not identify connected client: %d", find_rc);
+                ok = false;
+            } else if (ble_addr_cmp(&peers[i], &other.peer_id_addr) == 0) {
+                const uint16_t other_conn = s_clients[j].conn;
+                const int term_rc = ble_gap_terminate(other_conn, BLE_ERR_REM_USER_CONN_TERM);
+                if (term_rc != 0) {
+                    ESP_LOGE(TAG, "could not disconnect client %u: %d", other_conn, term_rc);
+                    ok = false;
+                } else {
+                    set_client(j, other_conn, false, false);
+                    if (s_cb.on_connection) s_cb.on_connection(other_conn, false, authorized_count());
+                    send_clients();
+                }
+            }
+        }
+        if (!ok) break;
+        s_bond_delete_failed = false;
+        const int rc = ble_gap_unpair(&peers[i]);
+        struct ble_store_key_sec key = {.peer_addr = peers[i]};
+        struct ble_store_value_sec value;
+        if (rc != 0 || s_bond_delete_failed || ble_store_read_our_sec(&key, &value) != BLE_HS_ENOENT ||
+            ble_store_read_peer_sec(&key, &value) != BLE_HS_ENOENT) {
+            ESP_LOGE(TAG, "could not forget Bluetooth bond: %d", rc);
+            ok = false;
+        }
+    }
+    char result[80];
+    snprintf(result, sizeof(result), "{\"type\":\"forget_others\",\"id\":%lu,\"ok\":%s}",
+             (unsigned long)id, ok ? "true" : "false");
+    ble_notify_conn(conn, result);
+}
+
+static void auth_timer_cb(struct ble_npl_event *event)
+{
+    const int64_t now = esp_timer_get_time();
+    for (int i = 0; i < OC_MAX_CLIENTS; i++) {
+        if (s_clients[i].conn != BLE_CONN_NONE && !s_clients[i].authorized &&
+            s_clients[i].auth_deadline_us && now >= s_clients[i].auth_deadline_us) {
+            ESP_LOGW(TAG, "client %u authentication timed out", s_clients[i].conn);
+            s_clients[i].auth_deadline_us = 0;
+            ble_gap_terminate(s_clients[i].conn, BLE_ERR_REM_USER_CONN_TERM);
+        }
+    }
+    const int rc = ble_npl_callout_reset(&s_auth_timer, ble_npl_time_ms_to_ticks32(1000));
+    if (rc != 0) ESP_LOGE(TAG, "authentication timer failed: %d", rc);
+}
+
+static void finish_recovery(void)
+{
+    if (!s_recovering || client_count() != 0) {
+        return;
+    }
+    const int rc = ble_store_clear();
+    if (rc != 0) {
+        ESP_LOGE(TAG, "could not clear Bluetooth bonds: %d; advertising remains disabled", rc);
+        ui_pairing_reset_result(false);
+        return;
+    }
+    s_recovering = false;
+    ESP_LOGI(TAG, "Bluetooth bonds cleared");
+    ui_pairing_reset_result(true);
+    advertise();
+}
+
+static void reset_event_cb(struct ble_npl_event *event)
+{
+    s_recovering = true;
+    ble_gap_adv_stop();
+    for (int i = 0; i < OC_MAX_CLIENTS; i++) {
+        if (s_clients[i].conn != BLE_CONN_NONE) {
+            ble_gap_terminate(s_clients[i].conn, BLE_ERR_REM_USER_CONN_TERM);
+        }
+    }
+    finish_recovery();
+}
+
+void ble_reset_pairing(void)
+{
+    ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &s_reset_event);
+}
+
+static void name_event_cb(struct ble_npl_event *event)
+{
+    char name[sizeof(s_pending_name)];
+    taskENTER_CRITICAL(&s_lock);
+    memcpy(name, s_pending_name, sizeof(name));
+    taskEXIT_CRITICAL(&s_lock);
+    int rc = ble_svc_gap_device_name_set(name);
+    if (rc != 0) {
+        ESP_LOGE(TAG, "could not set Bluetooth name: %d", rc);
+        return;
+    }
+    ble_gap_adv_stop();
+    advertise();
+}
+
+void ble_set_name(const char *name)
+{
+    taskENTER_CRITICAL(&s_lock);
+    snprintf(s_pending_name, sizeof(s_pending_name), name[0] ? OC_DEVICE_NAME " - %s" : OC_DEVICE_NAME, name);
+    taskEXIT_CRITICAL(&s_lock);
+    ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &s_name_event);
 }
 
 static int gap_event(struct ble_gap_event *event, void *arg)
@@ -263,14 +578,11 @@ static int gap_event(struct ble_gap_event *event, void *arg)
             ble_gap_terminate(conn, BLE_ERR_CONN_LIMIT);
             break;
         }
-        set_client(i, conn, false);
+        set_client(i, conn, false, false);
         ESP_LOGI(TAG, "client %u connected (%d/%d)", conn, client_count(), OC_MAX_CLIENTS);
         /* Faster transfers: 2M PHY and maximum LL data length (both are best effort). */
         ble_gap_set_prefered_le_phy(conn, BLE_GAP_LE_PHY_2M_MASK, BLE_GAP_LE_PHY_2M_MASK, BLE_GAP_LE_PHY_CODED_ANY);
         ble_gap_set_data_len(conn, 251, 2120);
-        if (s_cb.on_connection) {
-            s_cb.on_connection(conn, true, client_count());
-        }
         advertise(); /* stays connectable for a second client */
         break;
     }
@@ -278,17 +590,23 @@ static int gap_event(struct ble_gap_event *event, void *arg)
     case BLE_GAP_EVENT_DISCONNECT: {
         const uint16_t conn = event->disconnect.conn.conn_handle;
         const int i = client_index(conn);
+        const bool was_authorized = i >= 0 && s_clients[i].authorized;
         if (i >= 0) {
-            set_client(i, BLE_CONN_NONE, false);
+            set_client(i, BLE_CONN_NONE, false, false);
+        }
+        if (s_pairing_conn == conn) {
+            s_pairing_conn = BLE_CONN_NONE;
+            ui_hide_pairing();
         }
         if (s_img.conn == conn) {
             image_reset();
         }
         ESP_LOGI(TAG, "client %u disconnected (reason 0x%x)", conn, event->disconnect.reason);
-        if (s_cb.on_connection) {
-            s_cb.on_connection(conn, false, client_count());
+        if (was_authorized && s_cb.on_connection) {
+            s_cb.on_connection(conn, false, authorized_count());
         }
-        advertise();
+        if (was_authorized) send_clients();
+        if (s_recovering) finish_recovery(); else advertise();
         break;
     }
 
@@ -299,12 +617,92 @@ static int gap_event(struct ble_gap_event *event, void *arg)
             if (i < 0) {
                 break;
             }
-            set_client(i, conn, event->subscribe.cur_notify);
-            if (event->subscribe.cur_notify && s_cb.on_subscribed) {
+            const bool authorized = s_clients[i].authorized;
+            set_client(i, conn, event->subscribe.cur_notify, authorized);
+            if (authorized && event->subscribe.cur_notify && s_cb.on_subscribed) {
                 s_cb.on_subscribed(conn);
+                send_clients();
             }
         }
         break;
+
+    case BLE_GAP_EVENT_PASSKEY_ACTION: {
+        const uint16_t conn = event->passkey.conn_handle;
+        ESP_LOGI(TAG, "pairing action %u for client %u", event->passkey.params.action, conn);
+        if (s_recovering || event->passkey.params.action != BLE_SM_IOACT_DISP ||
+            (s_pairing_conn != BLE_CONN_NONE && s_pairing_conn != conn)) {
+            ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);
+            break;
+        }
+        struct ble_gap_conn_desc desc;
+        ble_addr_t peers[CONFIG_BT_NIMBLE_MAX_BONDS];
+        int count = 0;
+        int rc = ble_gap_conn_find(conn, &desc);
+        if (rc == 0) rc = ble_store_util_bonded_peers(peers, &count, CONFIG_BT_NIMBLE_MAX_BONDS);
+        bool known = false;
+        for (int i = 0; rc == 0 && i < count; i++) {
+            if (ble_addr_cmp(&peers[i], &desc.peer_id_addr) == 0) known = true;
+        }
+        if (rc != 0 || (!known && count >= OC_MAX_BONDS)) {
+            ESP_LOGW(TAG, "cannot pair client %u: %s (%d bonds, error %d)", conn,
+                     rc ? "bond lookup failed" : "pairing limit reached", count, rc);
+            ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);
+            break;
+        }
+        struct ble_sm_io io = {.action = BLE_SM_IOACT_DISP};
+        uint32_t random;
+        do {
+            random = esp_random();
+        } while (random >= UINT32_MAX - (UINT32_MAX % 1000000u));
+        io.passkey = random % 1000000u;
+        s_pairing_conn = conn;
+        s_bond_write_failed = false;
+        const int i = client_index(conn);
+        if (i >= 0) s_clients[i].auth_deadline_us = esp_timer_get_time() + 45000000;
+        ui_show_pairing(io.passkey);
+        rc = ble_sm_inject_io(conn, &io);
+        if (rc != 0) {
+            ESP_LOGW(TAG, "pairing failed: %d", rc);
+            s_pairing_conn = BLE_CONN_NONE;
+            ui_hide_pairing();
+            ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);
+        }
+        break;
+    }
+
+    case BLE_GAP_EVENT_ENC_CHANGE: {
+        const uint16_t conn = event->enc_change.conn_handle;
+        const int i = client_index(conn);
+        const bool was_pairing = s_pairing_conn == conn;
+        if (s_pairing_conn == conn) {
+            s_pairing_conn = BLE_CONN_NONE;
+            ui_hide_pairing();
+        }
+        struct ble_gap_conn_desc desc;
+        if (i < 0 || s_recovering || event->enc_change.status != 0 ||
+            ble_gap_conn_find(conn, &desc) != 0 || !desc.sec_state.encrypted ||
+            !desc.sec_state.authenticated || !desc.sec_state.bonded) {
+            ESP_LOGW(TAG, "client %u did not establish authenticated bonded security (status %d)",
+                     conn, event->enc_change.status);
+            ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);
+            break;
+        }
+        struct ble_store_key_sec key = {.peer_addr = desc.peer_id_addr};
+        struct ble_store_value_sec own, peer;
+        if ((was_pairing && s_bond_write_failed) ||
+            ble_store_read_our_sec(&key, &own) != 0 || !own.authenticated ||
+            ble_store_read_peer_sec(&key, &peer) != 0 || !peer.authenticated) {
+            ESP_LOGE(TAG, "client %u bond could not be stored (bond storage may be full)", conn);
+            ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);
+            break;
+        }
+        const bool first = !s_clients[i].authorized;
+        set_client(i, conn, s_clients[i].subscribed, true);
+        if (first && s_cb.on_connection) s_cb.on_connection(conn, true, authorized_count());
+        if (first && s_clients[i].subscribed && s_cb.on_subscribed) s_cb.on_subscribed(conn);
+        if (first) send_clients();
+        break;
+    }
 
     case BLE_GAP_EVENT_MTU: {
         char msg[40];
@@ -326,7 +724,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
 
 static void advertise(void)
 {
-    if (client_count() >= OC_MAX_CLIENTS || ble_gap_adv_active()) {
+    if (s_recovering || client_count() >= OC_MAX_CLIENTS || ble_gap_adv_active()) {
         return;
     }
     struct ble_hs_adv_fields fields = {0};
@@ -364,8 +762,10 @@ static void on_sync(void)
 {
     ble_hs_util_ensure_addr(0);
     ble_hs_id_infer_auto(0, &s_own_addr_type);
+    const int rc = ble_npl_callout_reset(&s_auth_timer, ble_npl_time_ms_to_ticks32(1000));
+    if (rc != 0) ESP_LOGE(TAG, "authentication timer failed: %d", rc);
     advertise();
-    ESP_LOGI(TAG, "advertising as %s", OC_DEVICE_NAME);
+    ESP_LOGI(TAG, "advertising as %s", ble_svc_gap_device_name());
 }
 
 static void on_reset(int reason)
@@ -375,11 +775,12 @@ static void on_reset(int reason)
 
 static void host_task(void *param)
 {
+    s_host_task = xTaskGetCurrentTaskHandle();
     nimble_port_run();
     nimble_port_freertos_deinit();
 }
 
-void ble_init(const ble_callbacks_t *callbacks)
+void ble_init(const ble_callbacks_t *callbacks, const char *name)
 {
     s_cb = *callbacks;
     for (int i = 0; i < OC_MAX_CLIENTS; i++) {
@@ -389,12 +790,28 @@ void ble_init(const ble_callbacks_t *callbacks)
 
     ble_hs_cfg.sync_cb = on_sync;
     ble_hs_cfg.reset_cb = on_reset;
+    ble_hs_cfg.sm_io_cap = BLE_HS_IO_DISPLAY_ONLY;
+    ble_hs_cfg.sm_bonding = 1;
+    ble_hs_cfg.sm_mitm = 1;
+    ble_hs_cfg.sm_sc = 1;
+    ble_hs_cfg.sm_our_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
+    ble_hs_cfg.sm_their_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
+    ble_store_config_init();
+    s_store_write = ble_hs_cfg.store_write_cb;
+    ble_hs_cfg.store_write_cb = store_write;
+    s_store_delete = ble_hs_cfg.store_delete_cb;
+    ble_hs_cfg.store_delete_cb = store_delete;
+    ble_npl_event_init(&s_reset_event, reset_event_cb, NULL);
+    ble_npl_event_init(&s_name_event, name_event_cb, NULL);
+    ble_npl_event_init(&s_notify_event, notify_event_cb, NULL);
+    ble_npl_callout_init(&s_auth_timer, nimble_port_get_dflt_eventq(), auth_timer_cb, NULL);
 
     ble_svc_gap_init();
     ble_svc_gatt_init();
     ESP_ERROR_CHECK(ble_gatts_count_cfg(s_services));
     ESP_ERROR_CHECK(ble_gatts_add_svcs(s_services));
-    ble_svc_gap_device_name_set(OC_DEVICE_NAME);
+    snprintf(s_pending_name, sizeof(s_pending_name), name[0] ? OC_DEVICE_NAME " - %s" : OC_DEVICE_NAME, name);
+    ESP_ERROR_CHECK(ble_svc_gap_device_name_set(s_pending_name));
     ble_att_set_preferred_mtu(517);
 
     nimble_port_freertos_init(host_task);

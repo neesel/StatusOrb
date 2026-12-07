@@ -10,6 +10,7 @@ import com.microsoft.identity.client.IAuthenticationResult
 import com.microsoft.identity.client.IPublicClientApplication
 import com.microsoft.identity.client.ISingleAccountPublicClientApplication
 import com.microsoft.identity.client.PublicClientApplication
+import com.microsoft.identity.client.Prompt
 import com.microsoft.identity.client.SignInParameters
 import com.microsoft.identity.client.exception.MsalException
 import com.microsoft.identity.client.exception.MsalUiRequiredException
@@ -39,6 +40,9 @@ data class CalendarStatus(
     val busy: Boolean? = null,
     val nextChange: Long? = null,
     val override: Boolean = false,
+    val showBooking: Boolean = false,
+    val bookingTitle: String? = null,
+    val bookingEnd: Long? = null,
     val info: String = "Sign in to sync your availability.",
 )
 
@@ -58,7 +62,10 @@ object CalendarController {
         initializing = true
         preferences = context.applicationContext.getSharedPreferences("calendar", Context.MODE_PRIVATE)
         overrideStatus = if (preferences.contains("override")) preferences.getBoolean("override", false) else null
-        _status.update { it.copy(auto = preferences.getBoolean("auto", true)) }
+        _status.update { it.copy(
+            auto = preferences.getBoolean("auto", true),
+            showBooking = preferences.getBoolean("show_booking", false),
+        ) }
         PublicClientApplication.createSingleAccountPublicClientApplication(
             context.applicationContext, R.raw.msal_config,
             object : IPublicClientApplication.ISingleAccountApplicationCreatedListener {
@@ -94,7 +101,7 @@ object CalendarController {
         _status.update {
             it.copy(
                 initialized = true, signedIn = account != null, account = account?.username.orEmpty(),
-                busy = null, nextChange = null, override = overrideStatus != null,
+                busy = null, nextChange = null, bookingTitle = null, bookingEnd = null, override = overrideStatus != null,
                 info = if (account == null) "Sign in to sync your availability." else "Start the bridge to sync your calendar.",
             )
         }
@@ -110,6 +117,7 @@ object CalendarController {
         _status.update { it.copy(signingIn = true, info = "Signing in…") }
         client.signIn(
             SignInParameters.builder().withActivity(activity).withScopes(scopes)
+                .withPrompt(Prompt.SELECT_ACCOUNT)
                 .withCallback(object : AuthenticationCallback {
                     override fun onSuccess(result: IAuthenticationResult) {
                         generation++
@@ -133,7 +141,8 @@ object CalendarController {
         if (_status.value.signingIn) return
         generation++
         items = null
-        _status.update { it.copy(signingIn = true, busy = null, nextChange = null, info = "Signing out…") }
+        _status.update { it.copy(signingIn = true, busy = null, nextChange = null,
+            bookingTitle = null, bookingEnd = null, info = "Signing out…") }
         client.signOut(object : ISingleAccountPublicClientApplication.SignOutCallback {
             override fun onSignOut() {
                 clearOverride()
@@ -149,6 +158,11 @@ object CalendarController {
     fun setAuto(enabled: Boolean) {
         preferences.edit().putBoolean("auto", enabled).apply()
         _status.update { it.copy(auto = enabled) }
+    }
+
+    fun setShowBooking(enabled: Boolean) {
+        preferences.edit().putBoolean("show_booking", enabled).apply()
+        _status.update { it.copy(showBooking = enabled) }
     }
 
     fun manualOverride(color: String) {
@@ -170,7 +184,7 @@ object CalendarController {
         items = null
         _status.update {
             it.copy(
-                busy = null, nextChange = null,
+                busy = null, nextChange = null, bookingTitle = null, bookingEnd = null,
                 info = if (it.signedIn) "Start the bridge to sync your calendar." else it.info,
             )
         }
@@ -191,6 +205,7 @@ object CalendarController {
                 fun token(force: Boolean): String {
                     val parameters = AcquireTokenSilentParameters.Builder()
                         .withScopes(scopes).fromAuthority("https://login.microsoftonline.com/common")
+                        .forAccount(account)
                         .forceRefresh(force).build()
                     return client.acquireTokenSilent(parameters).accessToken
                 }
@@ -210,7 +225,8 @@ object CalendarController {
             if (session != generation) return
             items = null
             val message = if (e is MsalUiRequiredException) "Sign out and sign in again." else e.message ?: e.javaClass.simpleName
-            _status.update { it.copy(busy = null, nextChange = null, info = "Calendar unavailable: $message") }
+            _status.update { it.copy(busy = null, nextChange = null, bookingTitle = null,
+                bookingEnd = null, info = "Calendar unavailable: $message") }
         }
     }
 
@@ -290,6 +306,10 @@ object CalendarController {
                 append(" (${formatter.format(Instant.ofEpochMilli(relevant.start))}–${formatter.format(Instant.ofEpochMilli(relevant.end))}).")
             }
         }
-        _status.update { it.copy(busy = busy, nextChange = next, override = overrideStatus != null, info = info) }
+        _status.update { it.copy(
+            busy = busy, nextChange = next, override = overrideStatus != null, info = info,
+            bookingTitle = availability.booking?.subject?.ifBlank { "Calendar event" },
+            bookingEnd = availability.booking?.end,
+        ) }
     }
 }

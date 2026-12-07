@@ -29,6 +29,7 @@ class SpotifyController(private val context: Context, private val listener: List
     private var subscription: Subscription<PlayerState>? = null
     private var running = false
     private var connecting = false
+    private var generation = 0
 
     fun start() {
         running = true
@@ -37,6 +38,8 @@ class SpotifyController(private val context: Context, private val listener: List
 
     fun stop() {
         running = false
+        generation++
+        connecting = false
         handler.removeCallbacksAndMessages(null)
         subscription?.cancel()
         subscription = null
@@ -83,6 +86,7 @@ class SpotifyController(private val context: Context, private val listener: List
             return
         }
         connecting = true
+        val attempt = generation
         listener.onSpotifyStatus("Connecting to Spotify…", false)
         val params = ConnectionParams.Builder(BuildConfig.SPOTIFY_CLIENT_ID)
             .setRedirectUri(BuildConfig.SPOTIFY_REDIRECT_URI)
@@ -90,19 +94,20 @@ class SpotifyController(private val context: Context, private val listener: List
             .build()
         SpotifyAppRemote.connect(context, params, object : Connector.ConnectionListener {
             override fun onConnected(appRemote: SpotifyAppRemote) {
-                connecting = false
-                if (!running) {
+                if (attempt != generation || !running) {
                     SpotifyAppRemote.disconnect(appRemote)
                     return
                 }
+                connecting = false
                 remote = appRemote
                 listener.onSpotifyStatus("Spotify connected", true)
                 subscription = appRemote.playerApi.subscribeToPlayerState().apply {
-                    setEventCallback { listener.onPlayerState(it) }
+                    setEventCallback { if (running && attempt == generation) listener.onPlayerState(it) }
                 }
             }
 
             override fun onFailure(error: Throwable) {
+                if (attempt != generation || !running) return
                 connecting = false
                 subscription = null
                 remote = null

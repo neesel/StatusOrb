@@ -24,7 +24,11 @@ static const char *TAG = "ui";
 #define BORDER_WIDTH 15
 #define PULSE_MS 900
 #define PULSE_MIN_OPA LV_OPA_20
-#define STARTUP_MS 4000
+#define STARTUP_MS 5000
+#define STARTUP_FADE_MS 1000
+#define LOGO_GLOW_PAD 16
+#define LOGO_TEXT "STATUSORB"
+#define RESET_PAIRING_HOLD_MS 3000
 
 /* Touch gesture thresholds (pixels / milliseconds). */
 #define SWIPE_MIN 70
@@ -50,6 +54,17 @@ static struct {
     lv_obj_t *pomo;
     lv_obj_t *clock;
     lv_obj_t *startup;
+    lv_obj_t *waiting;
+    lv_obj_t *logo_title;
+    lv_obj_t *logo_glow;
+    lv_draw_buf_t *logo_glow_buf;
+    lv_obj_t *startup_hint;
+    lv_obj_t *pairing;
+    lv_obj_t *pairing_code;
+    bool pairing_visible;
+    bool startup_pressed;
+    bool startup_reset_sent;
+    bool startup_reset_done;
 
     /* music */
     lv_obj_t *cover;
@@ -74,6 +89,12 @@ static struct {
     lv_obj_t *icon; /* pause / gesture feedback, top-most */
     lv_obj_t *ring;
     lv_obj_t *fill; /* full-screen colour */
+    lv_obj_t *booking;
+    lv_obj_t *booking_title;
+    lv_obj_t *booking_time;
+    int64_t booking_end_us;
+    int64_t booking_expires_us;
+    uint32_t booking_shown_s;
 
     uint16_t *cover_buf[2];
     lv_image_dsc_t cover_dsc[2];
@@ -91,6 +112,7 @@ static struct {
     ui_border_t border;
     bool pulse;
     bool flip;
+    bool pomo_enabled;
     ui_screen_t screen;
     ui_gesture_cb_t gesture_cb;
     int64_t not_playing_since_us; /* 0 while playing or disconnected */
@@ -200,7 +222,7 @@ static void refresh_texts(void)
 {
     if (!s.connected) {
         lv_label_set_text(s.title, OC_DEVICE_NAME);
-        lv_label_set_text(s.artist, "Waiting for phone\xE2\x80\xA6");
+        lv_label_set_text(s.artist, "Waiting for connection...");
         lv_label_set_text(s.album, "");
     } else if (!s.has_track) {
         lv_label_set_text(s.title, "Nothing playing");
@@ -340,7 +362,8 @@ static void update_clock(bool force)
 
 static bool fill_shown(void)
 {
-    return !s.startup && (s.screen == UI_SCREEN_COLOR || (s.screen == UI_SCREEN_MUSIC && s.idle));
+    return s.connected && !s.startup && !s.pairing_visible &&
+           (s.screen == UI_SCREEN_COLOR || (s.screen == UI_SCREEN_MUSIC && s.idle));
 }
 
 static void ring_opa_cb(void *obj, int32_t v)
@@ -400,17 +423,90 @@ static void apply_border(void)
     update_fill_pulse();
 }
 
+static void update_booking(void)
+{
+    const int64_t now = esp_timer_get_time();
+    const bool active = s.connected && s.border == UI_BORDER_RED &&
+        now < s.booking_end_us && now < s.booking_expires_us;
+    set_visible(s.booking, active && fill_shown());
+    if (!active) return;
+    const uint32_t remaining = (uint32_t)((s.booking_end_us - now + 999999) / 1000000);
+    if (remaining != s.booking_shown_s) {
+        char text[24];
+        snprintf(text, sizeof(text), "%02lu:%02lu:%02lu", (unsigned long)(remaining / 3600),
+                 (unsigned long)(remaining / 60 % 60), (unsigned long)(remaining % 60));
+        lv_label_set_text(s.booking_time, text);
+        s.booking_shown_s = remaining;
+    }
+}
+
+static void logo_anim_cb(void *obj, int32_t elapsed)
+{
+    const lv_color_t red = lv_color_hex(0xFF3038);
+    const lv_color_t green = lv_color_hex(0x30FF70);
+    lv_color_t color;
+    if (elapsed <= 1000) {
+        color = red;
+    } else if (elapsed <= 2500) {
+        color = lv_color_mix(green, red, (elapsed - 1000) * LV_OPA_COVER / 1500);
+    } else if (elapsed <= STARTUP_MS - STARTUP_FADE_MS) {
+        color = lv_color_mix(lv_color_white(), green, (elapsed - 2500) * LV_OPA_COVER / 1500);
+    } else {
+        color = lv_color_white();
+    }
+
+    lv_opa_t opa = LV_OPA_COVER;
+    if (elapsed > STARTUP_MS - STARTUP_FADE_MS) {
+        opa = (STARTUP_MS - elapsed) * LV_OPA_COVER / STARTUP_FADE_MS;
+    }
+    if (s.startup && (s.startup_pressed || s.startup_reset_sent)) {
+        color = lv_color_white();
+        opa = LV_OPA_COVER;
+    }
+    lv_obj_set_style_text_color(s.logo_title, color, 0);
+    lv_obj_set_style_text_opa(s.logo_title, opa, 0);
+    if (s.logo_glow) {
+        lv_obj_set_style_image_recolor(s.logo_glow, color, 0);
+        lv_obj_set_style_image_opa(s.logo_glow, opa * LV_OPA_80 / LV_OPA_COVER, 0);
+    }
+}
+
+static void start_logo_anim(lv_obj_t *page, bool repeat)
+{
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, page);
+    lv_anim_set_exec_cb(&a, logo_anim_cb);
+    lv_anim_set_values(&a, 0, STARTUP_MS);
+    lv_anim_set_duration(&a, STARTUP_MS);
+    lv_anim_set_path_cb(&a, lv_anim_path_linear);
+    if (repeat) lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+    lv_anim_start(&a);
+}
+
+static void update_waiting(void)
+{
+    const bool waiting = !s.startup && !s.connected && !s.pairing_visible;
+    if (waiting == !lv_obj_has_flag(s.waiting, LV_OBJ_FLAG_HIDDEN)) return;
+    set_visible(s.waiting, waiting);
+    lv_anim_delete(s.waiting, logo_anim_cb);
+    if (waiting) start_logo_anim(s.waiting, true);
+    ESP_LOGI(TAG, "Waiting glow %s", waiting ? "started" : "stopped");
+}
+
 /* The fill is opaque and above the screen containers, so hidden pages cost nothing to render. */
 static void apply_screen(void)
 {
-    const bool ready = s.startup == NULL;
+    const bool ready = !s.startup && s.connected && !s.pairing_visible;
     const bool fill = fill_shown();
+    update_waiting();
     set_visible(s.fill, fill);
     set_visible(s.ring, ready && !fill);
     set_visible(s.music, ready && s.screen == UI_SCREEN_MUSIC && !s.idle);
     set_visible(s.pomo, ready && s.screen == UI_SCREEN_POMO);
     set_visible(s.clock, ready && s.screen == UI_SCREEN_CLOCK);
     update_icon();
+    update_booking();
     update_fill_pulse();
     if (s.screen == UI_SCREEN_CLOCK) {
         update_clock(true);
@@ -509,10 +605,25 @@ static void long_hold(void)
 
 static void touch_event_cb(lv_event_t *e)
 {
+    const lv_event_code_t code = lv_event_get_code(e);
     if (s.startup) {
+        if (code == LV_EVENT_PRESSED) {
+            s.startup_pressed = true;
+            s.press_tick = lv_tick_get();
+            logo_anim_cb(s.startup, 0);
+        } else if (code == LV_EVENT_RELEASED) {
+            s.startup_pressed = false;
+        } else if (code == LV_EVENT_PRESSING && s.startup_pressed && !s.startup_reset_sent &&
+                   lv_tick_elaps(s.press_tick) >= RESET_PAIRING_HOLD_MS) {
+            s.startup_reset_sent = true;
+            lv_label_set_text(s.startup_hint, "Clearing paired devices...");
+            emit(UI_GESTURE_RESET_PAIRING);
+        }
         return;
     }
-    const lv_event_code_t code = lv_event_get_code(e);
+    if (s.pairing_visible || !s.connected) {
+        return;
+    }
     lv_indev_t *indev = lv_indev_active();
     if (!indev) {
         return;
@@ -554,7 +665,11 @@ static void touch_event_cb(lv_event_t *e)
         s.last_tap_tick = 0;
         /* Swipe up (finger moves towards the top) shows the next screen. */
         const int step = dy < 0 ? 1 : UI_SCREEN_COUNT - 1;
-        set_screen((ui_screen_t)((s.screen + step) % UI_SCREEN_COUNT));
+        ui_screen_t next = (ui_screen_t)((s.screen + step) % UI_SCREEN_COUNT);
+        if (!s.pomo_enabled && next == UI_SCREEN_POMO) {
+            next = (ui_screen_t)((next + step) % UI_SCREEN_COUNT);
+        }
+        set_screen(next);
         return;
     }
 
@@ -606,8 +721,20 @@ static void touch_event_cb(lv_event_t *e)
 
 static void startup_timer_cb(lv_timer_t *t)
 {
+    if ((s.startup_pressed && !s.startup_reset_sent) || (s.startup_reset_sent && !s.startup_reset_done)) {
+        return;
+    }
+    lv_timer_delete(t);
+    lv_anim_delete(s.startup, logo_anim_cb);
+    if (s.logo_glow) {
+        lv_obj_set_parent(s.logo_glow, s.waiting);
+        lv_obj_center(s.logo_glow);
+    }
+    lv_obj_set_parent(s.logo_title, s.waiting);
+    lv_obj_center(s.logo_title);
     lv_obj_delete(s.startup);
     s.startup = NULL;
+    s.startup_hint = NULL;
     s.last_tap_tick = 0;
     lv_indev_wait_release(bsp_display_get_input_dev());
     apply_screen();
@@ -618,6 +745,7 @@ static void tick_timer_cb(lv_timer_t *t)
     update_time(false);
     update_idle();
     update_pomo();
+    update_booking();
     if (s.screen == UI_SCREEN_CLOCK) {
         update_clock(false);
     }
@@ -646,6 +774,134 @@ static lv_obj_t *make_label(lv_obj_t *parent, const lv_font_t *font, lv_color_t 
     lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
     lv_label_set_text(l, "");
     return l;
+}
+
+static void blur_logo_glow(lv_draw_buf_t *buf, uint8_t *scratch)
+{
+    const int32_t radius = 4;
+    const uint32_t divisor = radius * 2 + 1;
+    const int32_t width = buf->header.w;
+    const int32_t height = buf->header.h;
+    const uint32_t stride = buf->header.stride;
+    /* Three separable box passes approximate a Gaussian; only run at startup. */
+    for (int pass = 0; pass < 3; pass++) {
+        for (int32_t y = 0; y < height; y++) {
+            uint32_t sum = 0;
+            for (int32_t x = 0; x <= radius && x < width; x++) {
+                sum += buf->data[y * stride + x];
+            }
+            for (int32_t x = 0; x < width; x++) {
+                scratch[y * stride + x] = sum / divisor;
+                if (x >= radius) sum -= buf->data[y * stride + x - radius];
+                if (x + radius + 1 < width) sum += buf->data[y * stride + x + radius + 1];
+            }
+        }
+        for (int32_t x = 0; x < width; x++) {
+            uint32_t sum = 0;
+            for (int32_t y = 0; y <= radius && y < height; y++) {
+                sum += scratch[y * stride + x];
+            }
+            for (int32_t y = 0; y < height; y++) {
+                buf->data[y * stride + x] = sum / divisor;
+                if (y >= radius) sum -= scratch[(y - radius) * stride + x];
+                if (y + radius + 1 < height) sum += scratch[(y + radius + 1) * stride + x];
+            }
+        }
+    }
+    for (int32_t y = 0; y < height; y++) {
+        for (int32_t x = 0; x < width; x++) {
+            const uint32_t offset = y * stride + x;
+            buf->data[offset] = LV_MIN(255, buf->data[offset] * 3);
+        }
+    }
+}
+
+static void make_logo_glow(lv_obj_t *parent)
+{
+    lv_point_t size;
+    lv_text_get_size(&size, LOGO_TEXT, &oc_font_title, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    const uint32_t width = size.x + LOGO_GLOW_PAD * 2;
+    const uint32_t height = size.y + LOGO_GLOW_PAD * 2;
+    lv_draw_buf_t *render = lv_draw_buf_create(width, height, LV_COLOR_FORMAT_ARGB8888, 0);
+    lv_draw_buf_t *mask = lv_draw_buf_create(width, height, LV_COLOR_FORMAT_A8, 0);
+    if (!render || !mask) {
+        ESP_LOGE(TAG, "Cannot allocate startup glow buffers");
+        if (render) lv_draw_buf_destroy(render);
+        if (mask) lv_draw_buf_destroy(mask);
+        return;
+    }
+
+    lv_obj_t *canvas = lv_canvas_create(parent);
+    lv_obj_remove_flag(canvas, LV_OBJ_FLAG_CLICKABLE);
+    lv_canvas_set_draw_buf(canvas, render);
+    lv_draw_buf_clear(render, NULL);
+    lv_layer_t layer;
+    lv_canvas_init_layer(canvas, &layer);
+    lv_draw_label_dsc_t label;
+    lv_draw_label_dsc_init(&label);
+    label.font = &oc_font_title;
+    label.color = lv_color_white();
+    label.text = LOGO_TEXT;
+    const lv_area_t area = {LOGO_GLOW_PAD, LOGO_GLOW_PAD,
+                           LOGO_GLOW_PAD + size.x - 1, LOGO_GLOW_PAD + size.y - 1};
+    lv_draw_label(&layer, &label, &area);
+    lv_canvas_finish_layer(canvas, &layer);
+
+    lv_draw_buf_clear(mask, NULL);
+    uint8_t max_alpha = 0;
+    for (uint32_t y = 0; y < height; y++) {
+        for (uint32_t x = 0; x < width; x++) {
+            const uint8_t alpha = render->data[y * render->header.stride + x * 4 + 3];
+            mask->data[y * mask->header.stride + x] = alpha;
+            max_alpha = LV_MAX(max_alpha, alpha);
+        }
+    }
+    if (!max_alpha) {
+        ESP_LOGE(TAG, "Startup glow text rendering produced an empty mask");
+        lv_obj_delete(canvas);
+        lv_draw_buf_destroy(render);
+        lv_draw_buf_destroy(mask);
+        return;
+    }
+    blur_logo_glow(mask, render->data);
+    lv_canvas_set_draw_buf(canvas, mask);
+    lv_draw_buf_destroy(render);
+    lv_obj_set_style_image_recolor_opa(canvas, LV_OPA_COVER, 0);
+    lv_obj_align(canvas, LV_ALIGN_CENTER, 0, -45);
+    s.logo_glow = canvas;
+    s.logo_glow_buf = mask;
+    ESP_LOGI(TAG, "Startup glow ready (%lu x %lu)", (unsigned long)width, (unsigned long)height);
+}
+
+static void uppercase_name(const char *name, char *out)
+{
+    const unsigned char *p = (const unsigned char *)name;
+    while (*p) {
+        unsigned code = *p++;
+        if (code >= 0xc2 && code <= 0xc5 && *p) {
+            code = ((code & 0x1f) << 6) | (*p++ & 0x3f);
+        }
+        if (code == 0xdf) {
+            *out++ = 'S';
+            *out++ = 'S';
+            continue;
+        }
+        if ((code >= 'a' && code <= 'z') || (code >= 0xe0 && code <= 0xf6) ||
+            (code >= 0xf8 && code <= 0xfe)) code -= 32;
+        else if (code == 0xff) code = 0x178;
+        else if (code == 0x131) code = 'I';
+        else if (code == 0x17f) code = 'S';
+        else if (((code >= 0x101 && code <= 0x12f) || (code >= 0x133 && code <= 0x137) ||
+                  (code >= 0x14b && code <= 0x177)) && (code & 1)) code--;
+        else if (((code >= 0x13a && code <= 0x148) || (code >= 0x17a && code <= 0x17e)) &&
+                 !(code & 1)) code--;
+        if (code < 0x80) *out++ = (char)code;
+        else {
+            *out++ = (char)(0xc0 | (code >> 6));
+            *out++ = (char)(0x80 | (code & 0x3f));
+        }
+    }
+    *out = '\0';
 }
 
 static void init_cover_buffers(void)
@@ -745,7 +1001,9 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     s.border = config->border;
     s.pulse = config->pulse;
     s.flip = config->flip;
-    s.screen = config->screen < UI_SCREEN_COUNT ? config->screen : UI_SCREEN_MUSIC;
+    s.pomo_enabled = config->pomo_enabled;
+    s.screen = config->screen < UI_SCREEN_COUNT && (s.pomo_enabled || config->screen != UI_SCREEN_POMO)
+        ? config->screen : UI_SCREEN_MUSIC;
     s.pomodoro.duration_s = LV_CLAMP(UI_POMO_MIN_MINUTES, config->pomo_minutes, UI_POMO_MAX_MINUTES) * 60u;
     s.pomodoro.remaining_s = s.pomodoro.duration_s;
     s.gesture_cb = cb;
@@ -759,6 +1017,7 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(scr, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(scr, touch_event_cb, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(scr, touch_event_cb, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(scr, touch_event_cb, LV_EVENT_RELEASED, NULL);
     lv_obj_add_event_cb(scr, touch_event_cb, LV_EVENT_LONG_PRESSED, NULL);
     lv_indev_set_long_press_time(bsp_display_get_input_dev(), LONG_PRESS_MS);
@@ -790,6 +1049,11 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     lv_obj_remove_flag(s.fill, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(s.fill, LV_OBJ_FLAG_HIDDEN);
 
+    s.booking = make_page(scr);
+    s.booking_title = make_label(s.booking, &oc_font_title, lv_color_white(), 340, -75);
+    s.booking_time = make_label(s.booking, &lv_font_montserrat_48, lv_color_white(), 380, 20);
+    lv_label_set_long_mode(s.booking_time, LV_LABEL_LONG_CLIP);
+
     /* Gesture feedback stays visible on top of everything, including the fill. */
     s.icon = lv_label_create(scr);
     lv_obj_set_style_text_font(s.icon, &lv_font_montserrat_48, 0);
@@ -798,27 +1062,83 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     lv_obj_remove_flag(s.icon, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(s.icon, LV_OBJ_FLAG_HIDDEN);
 
+    s.waiting = make_page(scr);
+    lv_obj_set_style_bg_color(s.waiting, COLOR_BG, 0);
+    lv_obj_set_style_bg_opa(s.waiting, LV_OPA_COVER, 0);
     s.startup = make_page(scr);
     lv_obj_set_style_bg_color(s.startup, COLOR_BG, 0);
     lv_obj_set_style_bg_opa(s.startup, LV_OPA_COVER, 0);
-    lv_obj_t *startup_title = make_label(s.startup, &oc_font_title, lv_color_white(), 380, -18);
-    lv_label_set_text(startup_title, OC_DEVICE_NAME);
-    lv_obj_t *startup_version = make_label(s.startup, &oc_font_small, COLOR_DIM, 380, 23);
+    make_logo_glow(s.startup);
+    s.logo_title = make_label(s.startup, &oc_font_title, lv_color_white(), 380, -45);
+    lv_label_set_long_mode(s.logo_title, LV_LABEL_LONG_CLIP);
+    lv_label_set_text(s.logo_title, LOGO_TEXT);
+    if (config->name[0]) {
+        char name[OC_NAME_MAX_BYTES + 1];
+        uppercase_name(config->name, name);
+        lv_obj_t *startup_name = make_label(s.startup, &oc_font_body, lv_color_white(), 380, 15);
+        lv_label_set_long_mode(startup_name, LV_LABEL_LONG_WRAP);
+        lv_label_set_text(startup_name, name);
+    }
+    lv_obj_t *startup_version = make_label(s.startup, &oc_font_small, COLOR_DIM, 260, 155);
+    lv_label_set_long_mode(startup_version, LV_LABEL_LONG_CLIP);
     lv_label_set_text_fmt(startup_version, "v%s", esp_app_get_description()->version);
+    s.startup_hint = make_label(s.startup, &oc_font_small, COLOR_DIM, 320, 120);
+    lv_label_set_long_mode(s.startup_hint, LV_LABEL_LONG_CLIP);
+    lv_label_set_text(s.startup_hint, "Hold to reset device");
     set_visible(s.startup, true);
+
+    s.pairing = make_page(scr);
+    lv_obj_set_style_bg_color(s.pairing, COLOR_BG, 0);
+    lv_obj_set_style_bg_opa(s.pairing, LV_OPA_COVER, 0);
+    lv_obj_t *pairing_title = make_label(s.pairing, &oc_font_body, lv_color_white(), 380, -70);
+    lv_label_set_text(pairing_title, "Bluetooth pairing");
+    s.pairing_code = make_label(s.pairing, &lv_font_montserrat_48, lv_color_white(), 380, 0);
+    lv_label_set_long_mode(s.pairing_code, LV_LABEL_LONG_CLIP);
+    lv_obj_t *pairing_hint = make_label(s.pairing, &oc_font_small, COLOR_DIM, 380, 75);
+    lv_label_set_text(pairing_hint, "Enter this code on your device");
+    set_visible(s.pairing, false);
 
     apply_border();
     refresh_texts();
     pomo_show_state();
     apply_screen();
     lv_timer_create(tick_timer_cb, 250, NULL);
-    lv_timer_t *startup_timer = lv_timer_create(startup_timer_cb, STARTUP_MS, NULL);
-    lv_timer_set_repeat_count(startup_timer, 1);
+    start_logo_anim(s.startup, false);
+    lv_timer_create(startup_timer_cb, STARTUP_MS, NULL);
 
     bsp_display_unlock();
 }
 
 /* ---------- public API ---------- */
+
+void ui_show_pairing(uint32_t passkey)
+{
+    bsp_display_lock(0);
+    lv_label_set_text_fmt(s.pairing_code, "%06lu", (unsigned long)passkey);
+    s.pairing_visible = true;
+    set_visible(s.pairing, true);
+    apply_screen();
+    bsp_display_unlock();
+}
+
+void ui_hide_pairing(void)
+{
+    bsp_display_lock(0);
+    s.pairing_visible = false;
+    set_visible(s.pairing, false);
+    apply_screen();
+    bsp_display_unlock();
+}
+
+void ui_pairing_reset_result(bool success)
+{
+    bsp_display_lock(0);
+    if (s.startup) {
+        lv_label_set_text(s.startup_hint, success ? "Pairing cleared" : "Pairing reset failed");
+        s.startup_reset_done = true;
+    }
+    bsp_display_unlock();
+}
 
 void ui_set_connected(bool connected)
 {
@@ -830,6 +1150,20 @@ void ui_set_connected(bool connected)
     }
     refresh_texts();
     update_idle();
+    apply_screen();
+    bsp_display_unlock();
+}
+
+void ui_set_booking(const char *title, uint32_t remaining_s)
+{
+    bsp_display_lock(0);
+    const int64_t now = esp_timer_get_time();
+    if (strcmp(lv_label_get_text(s.booking_title), title ? title : "") != 0) {
+        lv_label_set_text(s.booking_title, title ? title : "");
+    }
+    s.booking_end_us = now + (int64_t)remaining_s * 1000000;
+    s.booking_expires_us = now + 90000000;
+    update_booking();
     bsp_display_unlock();
 }
 
@@ -898,6 +1232,7 @@ void ui_set_border(ui_border_t border)
         s.border = border;
         apply_border();
     }
+    update_booking();
     bsp_display_unlock();
 }
 
@@ -931,6 +1266,27 @@ void ui_set_flip(bool flip)
     bsp_display_unlock();
 }
 
+bool ui_get_pomo_enabled(void)
+{
+    return s.pomo_enabled;
+}
+
+void ui_set_pomo_enabled(bool enabled)
+{
+    bsp_display_lock(0);
+    if (s.pomo_enabled != enabled) {
+        s.pomo_enabled = enabled;
+        if (!enabled) {
+            if (s.pomodoro.state == UI_POMO_RUNNING) {
+                pomo_do(UI_POMO_PAUSE, 0);
+                emit(UI_GESTURE_POMO);
+            }
+            if (s.screen == UI_SCREEN_POMO) set_screen(UI_SCREEN_MUSIC);
+        }
+    }
+    bsp_display_unlock();
+}
+
 ui_screen_t ui_get_screen(void)
 {
     return s.screen;
@@ -948,9 +1304,11 @@ void ui_set_time_offset(int32_t offset_min)
 void ui_pomo_command(ui_pomo_cmd_t cmd, uint16_t minutes)
 {
     bsp_display_lock(0);
-    pomo_do(cmd, minutes);
-    if (cmd == UI_POMO_START) {
-        set_screen(UI_SCREEN_POMO);
+    if (s.pomo_enabled) {
+        pomo_do(cmd, minutes);
+        if (cmd == UI_POMO_START) {
+            set_screen(UI_SCREEN_POMO);
+        }
     }
     bsp_display_unlock();
 }

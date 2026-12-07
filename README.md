@@ -12,7 +12,7 @@ shows what Spotify is playing on your Android phone. The two talk over Bluetooth
 
 What the display does. It has four screens; **swipe up / down** cycles through them (wrapping): colour → music → pomodoro → clock. The current screen survives reboots.
 
-- **Startup:** displays StatusOrb and the firmware version for four seconds before showing the saved screen; gestures are ignored during startup.
+- **Startup:** displays StatusOrb with a soft red-to-green-to-white glow, fading out over a five-second startup. Its optional name and firmware version stay readable. Hold the screen for three seconds during startup to clear Bluetooth pairings.
 - **Colour:** the whole screen in red or green. **Long hold** toggles pulse / static.
 - **Music (Spotify):**
   - The album cover is the background, darkened toward the bottom so the text stays readable.
@@ -34,7 +34,7 @@ What the display does. It has four screens; **swipe up / down** cycles through t
   - The default orientation is `LV_DISPLAY_ROTATION_180`.
   - Touch is polled every 15 ms, because the BSP's interrupt mode drops short taps.
   - Every touch logs a `ui: touch (x,y)->(x,y) held N ms` line in `idf.py monitor`.
-- Colour, pulse, flip, screen and pomodoro duration are stored in NVS.
+- Colour, pulse, flip, screen, pomodoro duration, name and Bluetooth bonds are stored in NVS.
 - Two clients (the phone and a browser) can be connected at the same time.
 
 ## Repository layout
@@ -125,22 +125,76 @@ see the browser setup below for the account types and permissions. This is a pub
 
 ### 3. Use
 
-1. Install and log in to the Spotify app on the phone.
-2. Open StatusOrb and tap **Authorize Spotify**. This uses the *Spotify installed on the device* flow:
+1. The staged guide opens Android Bluetooth settings. Pair your orb there using the six-digit
+   code shown on its display, then return to StatusOrb. If multiple orbs are paired, select one;
+   the selected orb is remembered for reconnection.
+2. Sign in to Microsoft 365 with a personal, work or school account and grant calendar access.
+3. Optionally install and log in to the Spotify app, then tap **Connect Spotify**. This uses the *Spotify installed on the device* flow:
    the Spotify app shows the consent screen for the `app-remote-control` scope, and no browser is involved.
-3. Tap **Start bridge** and grant the Bluetooth (and notification) permissions. A foreground service then:
+4. Choose whether to enable Pomodoro, then finish the guide. Completion is remembered; the guide
+   disappears and can be re-run through the settings cog in the top-right corner.
+5. The foreground bridge service:
    - connects to Spotify through App Remote and follows the player state;
    - scans for the StatusOrb service UUID, connects, and reconnects automatically;
    - sends the track metadata and position, plus the cover. The cover is centre-cropped to 466×466 and sent as a baseline JPEG of about 40–70 KB.
    - executes `next` / `prev` commands coming from swipes on the display.
-4. Optionally sign in to Microsoft 365 in the calendar card and enable **Calendar controls colour**.
+6. In Settings, enable **Calendar controls colour**.
    While the bridge is running it refreshes the default calendar every minute: busy and out-of-office events
    are red, other events are green. A manual colour change on the phone or orb overrides automatic control
    until the next availability change; **Resume auto** clears it. Stop the bridge to stop calendar syncing,
-   or use the calendar card to sign out. If the browser and Android automatic modes both run, they can
+   or use Settings to sign out. If the browser and Android automatic modes both run, they can
    both send colour changes to the orb.
 
-The screen shows the cover and track above a round button that mirrors and switches the display colour. The settings card controls static/pulsing mode (for either colour) and 180° rotation. Its Pomodoro controls set a remembered 1–180 minute duration and start, pause, resume or reset the display timer; the countdown updates locally. These controls are available when the display is connected. The bridge also synchronizes the display clock on connection and every 30 minutes. At the bottom are Spotify and Display status lights and the **Authorize** / **Start bridge** buttons; lights are green when connected, amber while connecting, and grey when stopped.
+The main screen shows the cover and track above a round button that mirrors and switches the display
+colour, static/pulse and rotation controls, and the enabled Pomodoro timer. The dot beside the
+StatusOrb heading is green when the orb is connected and red otherwise; its accessible label also
+reports the connection state. Settings contains the orb name, Bluetooth settings shortcut,
+connected Bluetooth devices, **Forget other paired devices**, bridge connection, Microsoft sign-in/out,
+Spotify connect/disconnect and Pomodoro enable switch,
+with app and connected firmware versions at the bottom. Disconnecting Spotify stops this app's
+App Remote connection, not playback or the Spotify account itself.
+
+The connected-device list requires updated firmware. Android sends its Bluetooth name (or model
+name); the web client identifies itself as Browser. Older clients appear as Unknown device. Labels
+are supplied by clients and are not verified identities. **Forget other paired devices** keeps the
+phone issuing the request paired, and disconnects and removes every other saved bond. Confirm the
+action in the app, then forget the orb in those devices' Bluetooth settings before pairing again.
+If another device is currently pairing, wait until it finishes and try again. All bonded clients
+have the same protocol permissions, so any authenticated client can send the forget request;
+the browser page does not expose a button for it.
+
+**Show booking on busy screen** is available in the Android Microsoft calendar settings and the
+web calendar card, and defaults to off. When enabled, the red full-screen colour shows the current
+busy/out-of-office booking title near the top (scrolling if it does not fit), with time remaining
+until its end below in `hh:mm:ss`. If bookings overlap, the active busy booking ending soonest
+is shown. Free and future bookings are not shown. This does not switch away from music, clock or
+Pomodoro; it also works when idle music has fallen back to the red colour screen.
+
+The preference is remembered per app/browser, independently of automatic calendar colour control.
+Booking titles become visible to people nearby. Titles are not saved on the orb; details disappear
+when disabled, signed out, calendar data becomes unavailable, the sender disconnects, the booking
+ends, or after 90 seconds without a refresh. Connected clients refresh them every 30 seconds.
+If two enabled clients send details, the latest sender controls the displayed booking.
+Browser booking selection, refresh/clear behavior and UTF-8 message sizing can be tested with
+`node --test web\booking.test.cjs` from the repository root.
+
+Pomodoro controls set a remembered 1–180 minute duration and start, pause, resume or reset the timer;
+the countdown updates locally. Disabling Pomodoro persists on the orb, hides the app controls,
+skips the orb screen and pauses a running timer. Re-enabling permits resuming it. The browser also
+disables timer controls when the orb reports this setting. The bridge synchronizes the orb clock
+on connection and every 30 minutes.
+
+At startup, STATUSORB glows red, transitions through green to white, then fades out during the
+last second of a five-second startup. The glow mask is rendered and blurred once, not per frame.
+The optional custom name stays stationary (displayed in uppercase without changing its
+stored/discovery spelling).
+“Hold to reset device” appears above the firmware version at the bottom; holding for three seconds
+on this information screen clears pairings, not the name or other settings. Holding the screen
+keeps the title visible while the reset is in progress.
+After startup, when no authenticated Bluetooth clients are connected, the same five-second
+STATUSORB glow loops in the middle of the screen instead of the normal pages. It stops when
+a client connects and resumes when the last client disconnects, preserving the selected screen
+and timer state. The Bluetooth pairing code takes priority over the waiting animation.
 
 | File | Role |
 |---|---|
@@ -153,7 +207,8 @@ The screen shows the cover and track above a round button that mirrors and switc
 
 ## BLE protocol
 
-Service `4f430001-8d3e-4b6e-9c51-6f6666696365`. The device advertises the UUID, and its name `StatusOrb` is in the scan response.
+Service `4f430001-8d3e-4b6e-9c51-6f6666696365`. The device advertises the UUID, and its name
+`StatusOrb` or `StatusOrb - <name>` is in the scan response.
 
 | Characteristic | UUID | Properties | Content |
 |---|---|---|---|
@@ -161,17 +216,46 @@ Service `4f430001-8d3e-4b6e-9c51-6f6666696365`. The device advertises the UUID, 
 | IMAGE | `4f430003-…` | write without response | raw JPEG bytes of the announced cover |
 | EVENT | `4f430004-…` | notify, read | UTF-8 JSON from display |
 
-Up to two clients can be connected. `firmware/main/protocol.h` is the full reference.
+Up to two clients can be connected. GATT commands, images and notifications require an encrypted,
+authenticated Bluetooth bond. Up to four devices can be newly bonded. Existing bonds from older
+firmware are preserved even if there are more than four; new pairings are refused until fewer than
+four remain. Use the Android app to forget other pairings, or clear all pairings on the orb, before
+adding another. `firmware/main/protocol.h` is the full reference.
+
+The optional name may be empty or contain supported Latin characters (ASCII or Latin-1/Extended-A)
+up to **17 UTF-8 bytes**, not characters. The byte limit lets the full Bluetooth name fit in a scan
+response. It is stored on the orb and survives normal firmware updates, as do the bonds; a full
+flash erase will remove them.
+
+To clear **all** trusted devices without erasing the name or other settings, hold the display for
+three seconds during startup until it reports “Pairing cleared”. Forget the old StatusOrb pairing in
+each phone/computer's Bluetooth settings before pairing again. Bluetooth bonds are managed by the
+operating system, not by an individual browser; a different browser on the same bonded computer can
+also request access, subject to that browser's own device permission. Clearing browser permission
+alone does not remove a Bluetooth bond. Physical access to the displayed pairing code permits adding
+a device. Web Bluetooth and operating-system pairing support vary; if the browser cannot show the
+pairing prompt, try pairing through the operating system first.
+
+On Windows, if StatusOrb is listed but pairing fails without showing a code, turn Windows Bluetooth
+off for ten seconds, then on again (this temporarily disconnects other Bluetooth devices).
+Pair StatusOrb in Windows Settings using the six-digit code displayed on the orb, then return to
+Edge or Chrome and connect from the web page; reload the page if it is stuck reconnecting.
+Once paired, the web page uses the Windows bond and does not need the code again.
+
+Older firmware remains unsecured until updated. Before distributing an updated client, flash the new
+firmware and verify pairing on the target phone/browser.
 
 Client → display:
 
 ```json
+{"type":"sync"}
 {"type":"track","title":"…","artist":"…","album":"…","duration":215000,"position":1200,"playing":true}
 {"type":"state","position":64000,"playing":false}
 {"type":"image","id":7,"size":58213}
 {"type":"clear"}
 {"type":"border","color":"green"}
 {"type":"settings","pulse":true,"flip":false}
+{"type":"name","name":"Desk"}
 {"type":"time","epoch":1733300000,"offset":60}
 {"type":"pomo","cmd":"start","minutes":25}
 ```
@@ -185,7 +269,8 @@ How the display handles these:
 Display → client:
 
 ```json
-{"type":"hello","fw":"1.1.4","border":"red","pulse":true,"flip":false,"screen":"music","mtu":517}
+{"type":"hello","fw":"1.1.4","name":"Desk","border":"red","pulse":true,"flip":false,"screen":"music","mtu":517}
+{"type":"name","ok":true}
 {"type":"pomo","state":"running","duration":1500,"remaining":1234}
 {"type":"cmd","cmd":"next"}
 {"type":"border","color":"green","source":"device"}

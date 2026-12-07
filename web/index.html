@@ -314,11 +314,21 @@ a {
 <body><main>
 <h1>StatusOrb</h1>
 <div id="warning" class="warning" hidden></div><div id="mtuWarning" class="warning" hidden></div>
+<details class="card" id="guide" open><summary>Set up your StatusOrb</summary>
+<p class="muted">1. Connect the orb and enter the six-digit code shown on its display when your device asks.</p>
+<button id="guideConnect" class="small-button">Connect Orb</button>
+<p class="muted">2. Give the orb an optional name (up to 17 UTF-8 bytes; Latin characters). It is saved on the orb.</p>
+<label for="orbName">Orb name</label> <input id="orbName" type="text" maxlength="17" disabled>
+<button id="saveName" class="small-button" disabled>Save name</button><div id="nameStatus" class="muted" role="status"></div>
+<p class="muted">3. Optionally connect Spotify.</p><button id="guideSpotify" class="small-button">Connect Spotify</button>
+<p class="muted">4. Optionally sign in to Microsoft 365, then enable “Calendar controls colour” below.</p><button id="guideCalendar" class="small-button">Microsoft sign-in</button>
+<p class="muted">Bluetooth pairing belongs to your computer or phone. To clear all paired devices, hold the orb during startup for 3 seconds, then forget the old pairing in each device's Bluetooth settings.</p>
+<button id="guideDone" class="small-button">Done</button></details>
 <div class="now"><img id="cover" class="cover" alt="Album cover" hidden><div id="coverPlaceholder" class="cover" aria-hidden="true"></div><div class="track"><strong id="trackTitle">Nothing playing</strong><span id="trackArtist" class="muted">Connect Spotify to begin</span></div></div>
 <div class="coin-wrap"><button id="border" class="coin" disabled aria-label="Toggle border colour"><span id="coinLabel" class="coin-label">Disconnected</span></button></div>
 <div class="toggles"><label class="toggle">Pulse <input id="pulse" type="checkbox" disabled></label><label class="toggle">Flip display 180° <input id="flip" type="checkbox" disabled></label></div>
 <section class="card" aria-labelledby="pomoHeading"><div class="card-head"><h2 id="pomoHeading">Pomodoro</h2><span id="pomoStatus" class="muted">Idle</span></div><div id="timer" class="timer">25:00</div><div class="stepper"><button id="minus" disabled aria-label="Decrease minutes">−</button><input id="minutes" type="number" min="1" max="180" value="25" disabled aria-label="Pomodoro minutes"><span class="muted">min</span><button id="plus" disabled aria-label="Increase minutes">+</button></div><div class="actions"><button id="pomoAction" class="primary" disabled>Start</button><button id="pomoReset" disabled>Reset</button></div></section>
-<section class="card" aria-labelledby="calendarHeading"><div class="card-head"><h2 id="calendarHeading">Microsoft 365 calendar</h2><span id="calendarStatus" class="muted">Not signed in</span></div><div id="calendarInfo" class="calendar-line muted calendar-info">Sign in to sync your availability.</div><label class="toggle">Calendar controls colour <input id="auto" type="checkbox" disabled></label><div id="override" hidden><div id="overrideText" class="muted"></div><button id="resumeAuto" class="small-button">Resume auto</button></div><button id="calendarAuth" class="small-button">Sign in to Microsoft 365</button></section>
+<section class="card" aria-labelledby="calendarHeading"><div class="card-head"><h2 id="calendarHeading">Microsoft 365 calendar</h2><span id="calendarStatus" class="muted">Not signed in</span></div><div id="calendarInfo" class="calendar-line muted calendar-info">Sign in to sync your availability.</div><label class="toggle">Calendar controls colour <input id="auto" type="checkbox" disabled></label><label class="toggle">Show booking on busy screen <input id="showBooking" type="checkbox"></label><p class="muted">Shows the current busy booking title and time remaining on the orb. Requires updated firmware. Titles are visible to people nearby.</p><div id="override" hidden><div id="overrideText" class="muted"></div><button id="resumeAuto" class="small-button">Resume auto</button></div><button id="calendarAuth" class="small-button">Sign in to Microsoft 365</button></section>
 <div class="status-row"><div class="status"><div class="status-title"><i id="displayDot" class="dot"></i>Display</div><div id="displayDetail" class="status-detail">Disconnected</div></div><div class="status"><div class="status-title"><i id="spotifyDot" class="dot"></i>Spotify</div><div id="spotifyDetail" class="status-detail">Not signed in</div></div><div class="status"><div class="status-title"><i id="m365Dot" class="dot"></i>Microsoft 365</div><div id="m365Detail" class="status-detail">Not signed in</div></div></div>
 <div class="bottom"><button id="connect" class="primary">Connect Orb</button><button id="spotifyAuth" class="spotify-button">Connect Spotify</button></div>
 <details><summary>Settings</summary><p class="muted redirect">Redirect URI: <span id="redirect"></span></p><button id="copyRedirect" class="small-button">Copy redirect URI</button><p class="muted">Register the exact URI above. Spotify requires 127.0.0.1 rather than localhost for HTTP redirects. Spotify playback controls require Premium.</p><button id="forget" class="small-button">Forget coin</button><button id="spotifySignout" class="small-button">Sign out of Spotify</button></details>
@@ -389,6 +399,7 @@ const Ble = {
   retryTimer: null,
   connecting: false,
   forgotten: false,
+  nameTimer: null,
 
   async choose() {
     if (!navigator.bluetooth) throw new Error('Web Bluetooth is unavailable');
@@ -396,6 +407,7 @@ const Ble = {
     this.forgotten = false;
     this.useDevice(device);
     await this.connect();
+    storage.set('orbId', device.id);
   },
 
   useDevice(device) {
@@ -438,6 +450,7 @@ const Ble = {
     this.connecting = true;
     this.mtu = 23;
     Ui.status('display', 'work', 'Connecting…');
+    Coin.render();
     try {
       const device = this.device;
       const server = await device.gatt.connect();
@@ -453,6 +466,7 @@ const Ble = {
       this.server = server;
       this.ctrl = ctrl;
       this.image = image;
+      await event.readValue();
       await event.startNotifications();
       if (!server.connected || device !== this.device || this.forgotten)
         throw new Error('Connection closed');
@@ -462,6 +476,8 @@ const Ble = {
       Ui.status('display', 'on', 'Connected');
       this.showMtu();
       Coin.render();
+      await this.send({ type: 'sync' });
+      Ui.task(this.send({ type: 'client', name: 'Browser' }), 'Could not identify browser to the display');
       Ui.task(this.time(), 'Time sync failed');
       Spotify.resync();
       M365.evaluate();
@@ -473,6 +489,7 @@ const Ble = {
       throw e;
     } finally {
       this.connecting = false;
+      Coin.render();
     }
   },
 
@@ -492,6 +509,14 @@ const Ble = {
       } else if (msg.type === 'image') {
         this.results.set(msg.id, !!msg.ok);
         this.wake();
+      } else if (msg.type === 'name') {
+        clearTimeout(this.nameTimer);
+        this.nameTimer = null;
+        $('nameStatus').textContent = msg.ok ? 'Name saved. It will appear on startup.' : 'The orb rejected the name.';
+        Coin.render();
+      } else if (msg.type === 'booking' && !msg.ok) {
+        M365.bookingKey = null;
+        Ui.log('The orb rejected booking details.');
       } else if (msg.type === 'cmd') Ui.task(Spotify.command(msg.cmd), 'Spotify command failed');
       else Coin.event(msg);
       if ((msg.type === 'hello' || msg.type === 'mtu') && this.ready) {
@@ -538,11 +563,12 @@ const Ble = {
     const m = { ...message };
     const limit = Math.min(512, Math.max(20, this.mtu - 3));
     let bytes = enc.encode(JSON.stringify(m));
-    if (m.type === 'track') {
+    if (m.type === 'track' || m.type === 'booking') {
+      const keys = m.type === 'track' ? ['title', 'artist', 'album'] : ['title'];
       const originals = {};
-      for (const k of ['title', 'artist', 'album']) originals[k] = Array.from(m[k] || '');
+      for (const k of keys) originals[k] = Array.from(m[k] || '');
       while (bytes.length > limit) {
-        const key = ['title', 'artist', 'album'].reduce((a, b) =>
+        const key = keys.reduce((a, b) =>
           originals[a].length >= originals[b].length ? a : b,
         );
         if (!originals[key].length) break;
@@ -646,6 +672,7 @@ const Ble = {
 
   async forget() {
     this.forgotten = true;
+    storage.del('orbId');
     clearTimeout(this.retryTimer);
     this.retryTimer = null;
     const device = this.device;
@@ -671,8 +698,9 @@ const Ble = {
     if (!navigator.bluetooth?.getDevices) return;
     try {
       const devices = await navigator.bluetooth.getDevices();
-      const device =
-        devices.find(d => d.name === 'StatusOrb') || (devices.length === 1 ? devices[0] : null);
+      const saved = storage.get('orbId');
+      const candidates = devices.filter(d => d.name === 'StatusOrb' || d.name?.startsWith('StatusOrb - '));
+      const device = saved ? devices.find(d => d.id === saved) : candidates.length === 1 ? candidates[0] : null;
       if (device) {
         this.useDevice(device);
         await this.connect();
@@ -686,14 +714,19 @@ const Coin = {
   color: null,
   pulse: false,
   flip: false,
+  pomoEnabled: true,
+  bookingSupported: false,
   pomo: null,
   minutes: Math.max(1, Math.min(180, Number(storage.get('minutes', 25)) || 25)),
 
   event(e) {
     if (e.type === 'hello') {
+      if (typeof e.name === 'string') $('orbName').value = e.name;
       this.color = e.border;
       this.pulse = !!e.pulse;
       this.flip = !!e.flip;
+      this.pomoEnabled = e.pomo_enabled !== false;
+      this.bookingSupported = e.booking_supported === true;
     } else if (e.type === 'border') {
       this.color = e.color;
       if (e.source === 'device') M365.deviceOverride(e.color);
@@ -701,6 +734,7 @@ const Coin = {
     } else if (e.type === 'settings') {
       if (typeof e.pulse === 'boolean') this.pulse = e.pulse;
       if (typeof e.flip === 'boolean') this.flip = e.flip;
+      if (typeof e.pomo_enabled === 'boolean') this.pomoEnabled = e.pomo_enabled;
     } else if (e.type === 'pomo') {
       this.pomo = {
         state: e.state,
@@ -716,15 +750,19 @@ const Coin = {
   disconnected() {
     this.color = null;
     this.pomo = null;
+    this.bookingSupported = false;
     M365.pending = null;
     this.render();
   },
 
   render() {
     const ready = Ble.ready;
+    $('guideConnect').disabled = ready || Ble.connecting || !navigator.bluetooth;
+    $('orbName').disabled = !ready || !!Ble.nameTimer;
+    $('saveName').disabled = !ready || !!Ble.nameTimer;
     const connect = $('connect');
-    connect.disabled = ready || !navigator.bluetooth;
-    connect.textContent = ready ? 'Orb Connected' : 'Connect Orb';
+    connect.disabled = ready || Ble.connecting || !navigator.bluetooth;
+    connect.textContent = ready ? 'Orb Connected' : Ble.connecting ? 'Connecting…' : 'Connect Orb';
     connect.classList.toggle('connected', ready);
     const button = $('border');
     button.disabled = !ready || !this.color;
@@ -736,6 +774,8 @@ const Coin = {
     $('flip').checked = this.flip;
     for (const id of ['pulse', 'flip', 'minus', 'plus', 'minutes', 'pomoAction', 'pomoReset'])
       $(id).disabled = !ready;
+    for (const id of ['minus', 'plus', 'minutes', 'pomoAction', 'pomoReset'])
+      $(id).disabled ||= !this.pomoEnabled;
     $('minutes').value = this.minutes;
     const p = this.pomo;
     let remaining = p
@@ -744,7 +784,8 @@ const Coin = {
     remaining = Math.max(0, remaining);
     $('timer').textContent =
       `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
-    $('pomoStatus').textContent = p ? p.state[0].toUpperCase() + p.state.slice(1) : 'Idle';
+    $('pomoStatus').textContent = !this.pomoEnabled ? 'Disabled on orb' :
+      p ? p.state[0].toUpperCase() + p.state.slice(1) : 'Idle';
     $('pomoAction').textContent =
       p?.state === 'running' ? 'Pause' : p?.state === 'paused' ? 'Resume' : 'Start';
   },
@@ -1145,6 +1186,9 @@ const M365 = {
   status: null,
   next: null,
   override: storage.get('override', null),
+  bookingKey: null,
+  bookingSending: false,
+  bookingAttempt: 0,
 
   signedOut() {
     this.session++;
@@ -1154,6 +1198,7 @@ const M365 = {
     this.next = null;
     this.pending = null;
     this.override = null;
+    this.sendBooking(null);
     storage.del('override');
     $('auto').disabled = true;
     $('calendarStatus').textContent = 'Not signed in';
@@ -1177,6 +1222,36 @@ const M365 = {
     this.lastAttempt = 0;
     if (!value) this.pending = null;
     this.evaluate();
+  },
+
+  get showBooking() {
+    return !!storage.get('showBooking', false);
+  },
+
+  setShowBooking(value) {
+    storage.set('showBooking', value);
+    this.evaluate();
+  },
+
+  sendBooking(booking) {
+    if (!Ble.ready || !Coin.bookingSupported || this.bookingSending) return;
+    const active = this.showBooking && storage.get('m365Token') && Coin.color === 'red' ? booking : null;
+    const title = active ? String(active.subject || '').replace(/[\r\n\t]+/g, ' ').trim() || 'Calendar event' : '';
+    const key = JSON.stringify([Ble.generation, title, active?.end || null]);
+    if (key === this.bookingKey && (!active || Date.now() - this.bookingAttempt < 30000)) return;
+    this.bookingSending = true;
+    this.bookingAttempt = Date.now();
+    Ble.send({
+      type: 'booking', title,
+      remaining: active ? Math.max(0, Math.ceil((active.end - Date.now()) / 1000)) : 0,
+    }).then(() => {
+      this.bookingKey = key;
+    }).catch(e => {
+      this.bookingKey = null;
+      Ui.log('Booking display update failed', e);
+    }).finally(() => {
+      this.bookingSending = false;
+    });
   },
 
   manualOverride() {
@@ -1262,6 +1337,8 @@ const M365 = {
       this.evaluate();
     } catch (e) {
       if (session !== this.session) return;
+      this.items = null;
+      this.sendBooking(null);
       if (storage.get('m365Token')) {
         Ui.status('m365', 'work', e.message);
         $('calendarInfo').textContent = `Calendar unavailable: ${e.message}`;
@@ -1274,10 +1351,17 @@ const M365 = {
 
   evaluate() {
     $('auto').checked = this.auto;
-    if (!this.items || !storage.get('m365Token')) return;
+    $('showBooking').checked = this.showBooking;
+    if (!this.items || !storage.get('m365Token')) {
+      this.sendBooking(null);
+      return;
+    }
     const now = Date.now();
     const isBusy = at => this.items.some(x => x.status === 'busy' && x.start <= at && x.end > at);
     const status = isBusy(now);
+    const booking = this.items.filter(x => x.status === 'busy' && x.start <= now && x.end > now)
+      .sort((a, b) => a.end - b.end || a.start - b.start || a.subject.localeCompare(b.subject))[0] || null;
+    this.sendBooking(booking);
     const boundaries = [
       ...new Set(
         this.items.flatMap(x => (x.status === 'busy' ? [x.start, x.end] : [])).filter(t => t > now),
@@ -1344,6 +1428,38 @@ $('copyRedirect').addEventListener('click', () =>
   ),
 );
 $('connect').addEventListener('click', () => Ui.task(Ble.choose(), 'Bluetooth connection failed'));
+$('guideConnect').addEventListener('click', () => Ui.task(Ble.choose(), 'Bluetooth connection failed'));
+$('guideSpotify').addEventListener('click', () => $('spotifyAuth').click());
+$('guideCalendar').addEventListener('click', () => {
+  if (storage.get('m365Token')) Ui.log('Microsoft 365 is already signed in.');
+  else Ui.task(OAuth.begin('m365'), 'Microsoft 365 sign-in failed');
+});
+$('guideDone').addEventListener('click', () => {
+  storage.set('guideDone', true);
+  $('guide').open = false;
+});
+$('guide').open = !storage.get('guideDone', false);
+$('saveName').addEventListener('click', () => {
+  const name = $('orbName').value.trim();
+  if (enc.encode(name).length > 17 || !/^[\x20-\x7e\u00a0-\u00ac\u00ae-\u017f]*$/u.test(name)) {
+    $('nameStatus').textContent = 'Use up to 17 UTF-8 bytes of Latin characters.';
+    return;
+  }
+  $('orbName').value = name;
+  $('nameStatus').textContent = 'Saving…';
+  Ble.nameTimer = setTimeout(() => {
+    Ble.nameTimer = null;
+    $('nameStatus').textContent = 'No confirmation from the orb. Check its firmware and try again.';
+    Coin.render();
+  }, 10000);
+  Coin.render();
+  Ble.send({ type: 'name', name }).catch(e => {
+    clearTimeout(Ble.nameTimer);
+    Ble.nameTimer = null;
+    $('nameStatus').textContent = `Name update failed: ${e.message}`;
+    Coin.render();
+  });
+});
 $('forget').addEventListener('click', () => Ui.task(Ble.forget(), 'Could not forget coin'));
 $('border').addEventListener('click', () => Ui.task(Coin.toggleBorder(), 'Border update failed'));
 for (const key of ['pulse', 'flip'])
@@ -1362,6 +1478,7 @@ $('pomoReset').addEventListener('click', () =>
   Ui.task(Ble.send({ type: 'pomo', cmd: 'reset' }), 'Pomodoro reset failed'),
 );
 $('auto').addEventListener('change', () => M365.setAuto($('auto').checked));
+$('showBooking').addEventListener('change', () => M365.setShowBooking($('showBooking').checked));
 $('resumeAuto').addEventListener('click', () => M365.resume());
 $('spotifyAuth').addEventListener('click', () => {
   if (storage.get('spotifyToken')) {
