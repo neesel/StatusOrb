@@ -1140,6 +1140,8 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     lv_obj_t *info_title = make_label(s.info, &oc_font_body, COLOR_DIM, 300, -130);
     lv_label_set_text(info_title, "STATUSORB");
     s.info_devices = make_label(s.info, &oc_font_body, lv_color_white(), 340, 0);
+    lv_obj_set_width(s.info_devices, LV_SIZE_CONTENT);
+    lv_obj_set_style_max_width(s.info_devices, 340, 0);
     lv_obj_set_style_text_align(s.info_devices, LV_TEXT_ALIGN_LEFT, 0);
     lv_label_set_long_mode(s.info_devices, LV_LABEL_LONG_WRAP);
     lv_label_set_text(s.info_devices, "PAIRED DEVICES\nNone");
