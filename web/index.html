@@ -388,6 +388,7 @@ const Ble = {
   eventHandler: null,
   ready: false,
   mtu: 23,
+  mtuKnown: false,
   queue: Promise.resolve(),
   generation: 0,
   imageId: 0,
@@ -449,6 +450,7 @@ const Ble = {
     if (this.connecting || this.ready || !this.device) return;
     this.connecting = true;
     this.mtu = 23;
+    this.mtuKnown = false;
     Ui.status('display', 'work', 'Connecting…');
     Coin.render();
     try {
@@ -466,7 +468,13 @@ const Ble = {
       this.server = server;
       this.ctrl = ctrl;
       this.image = image;
-      await event.readValue();
+      const status = await event.readValue();
+      try {
+        this.setMtu(JSON.parse(dec.decode(new Uint8Array(status.buffer, status.byteOffset, status.byteLength))).mtu);
+      } catch (e) {
+        if (!(e instanceof SyntaxError)) throw e;
+        Ui.log('Could not read Bluetooth MTU from the display', e);
+      }
       await event.startNotifications();
       if (!server.connected || device !== this.device || this.forgotten)
         throw new Error('Connection closed');
@@ -499,10 +507,8 @@ const Ble = {
       const msg = JSON.parse(
         dec.decode(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)),
       );
-      if ((msg.type === 'hello' || msg.type === 'mtu') && Number.isFinite(msg.mtu)) {
-        this.mtu = Math.max(23, Math.floor(msg.mtu));
-        if (this.ready) this.showMtu();
-      }
+      const mtuEvent = msg.type === 'hello' || msg.type === 'mtu' || (!msg.type && msg.mtu !== undefined);
+      if (mtuEvent) this.setMtu(msg.mtu);
       if (msg.type === 'ack') {
         this.acks.set(msg.id, msg.received);
         this.wake();
@@ -518,8 +524,9 @@ const Ble = {
         M365.bookingKey = null;
         Ui.log('The orb rejected booking details.');
       } else if (msg.type === 'cmd') Ui.task(Spotify.command(msg.cmd), 'Spotify command failed');
-      else Coin.event(msg);
-      if ((msg.type === 'hello' || msg.type === 'mtu') && this.ready) {
+      else if (msg.type) Coin.event(msg);
+      if (mtuEvent && this.ready) {
+        Ui.task(this.send({ type: 'client', name: 'Browser' }), 'Could not identify browser to the display');
         Spotify.resync();
         Ui.task(this.time(), 'Time sync failed');
         M365.pending = null;
@@ -528,6 +535,13 @@ const Ble = {
     } catch (err) {
       Ui.log('Invalid display event', err);
     }
+  },
+
+  setMtu(mtu) {
+    if (!Number.isInteger(mtu) || mtu < 23 || mtu > 517) return;
+    this.mtu = mtu;
+    this.mtuKnown = true;
+    if (this.ready) this.showMtu();
   },
 
   showMtu() {
@@ -542,9 +556,10 @@ const Ble = {
         playing: false,
       }),
     ).length;
-    $('mtuWarning').hidden = this.mtu - 3 >= needed;
-    $('mtuWarning').textContent =
-      `Bluetooth MTU ${this.mtu} is too small for some StatusOrb messages. Web Bluetooth cannot negotiate an MTU; a different browser or Bluetooth stack may be needed.`;
+    $('mtuWarning').hidden = this.mtuKnown && this.mtu - 3 >= needed;
+    $('mtuWarning').textContent = this.mtuKnown
+      ? `Bluetooth MTU ${this.mtu} is too small for some StatusOrb messages. The Bluetooth stack may limit this connection.`
+      : 'The display has not reported its Bluetooth MTU. Some StatusOrb messages may not work; update the firmware and reconnect.';
   },
 
   enqueue(fn) {

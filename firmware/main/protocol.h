@@ -8,6 +8,7 @@
  *   CTRL  4f430002-...  write            UTF-8 JSON message from a client (max 512 bytes)
  *   IMAGE 4f430003-...  write w/o resp   raw JPEG bytes of the cover announced by an "image" message
  *   EVENT 4f430004-...  notify, read     UTF-8 JSON message from the display
+ *       read returns {"mtu":n}, short enough for the default ATT MTU
  *
  * Client -> display (CTRL):
  *   {"type":"sync"}                          request hello and pomodoro state after subscribing
@@ -45,6 +46,7 @@
  *       to a client when it subscribes, followed by a "pomo" event. Clients should keep their writes
  *       (CTRL and IMAGE chunks) within mtu-3 bytes when they cannot negotiate the MTU themselves.
  *   {"type":"mtu","mtu":n}                        to one client when its ATT MTU changes
+ *       shortened to {"mtu":n} if the full event does not fit; also sent on subscription
  *   {"type":"cmd","cmd":"next|prev|toggle"}       swipe left / swipe right / long hold on the music screen;
  *                                                 to the music source only (all clients if there is none)
  *   {"type":"border","color":"red|green","source":"device|remote"}

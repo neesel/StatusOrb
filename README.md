@@ -311,7 +311,11 @@ The self-contained browser page connects to StatusOrb over Web Bluetooth and bri
 
 Calendar auto mode sets **busy = red** and **everything else = green**. A manual colour selection on the page or a double tap on the coin overrides auto mode until the next busy/not-busy change; **Resume auto** clears it sooner. The override survives page reloads. The phone and browser can both connect to the coin at the same time; the last client to send playback state receives its music commands.
 
-Web Bluetooth cannot request an MTU. If the negotiated MTU is too small even for the required JSON control messages, the page reports the problem; a different browser/Bluetooth stack may be needed. Spotify and Microsoft tokens are stored in the browser's local storage on this origin.
+Web Bluetooth cannot request an MTU. The orb attempts an exchange when a client subscribes at the
+default MTU and reports the result to the page. If the negotiated MTU is still too small for the
+required JSON messages, a different Bluetooth stack may be needed. An older orb that cannot report
+the MTU is shown as unknown rather than assumed to have negotiated 23. Spotify and Microsoft tokens
+are stored in the browser's local storage on this origin.
 
 The Android app ID is now `com.statusorb.app` and its default Spotify callback is `statusorb://callback`.
 Update the Android package and callback in your Spotify app registration, and any `spotify.redirectScheme`

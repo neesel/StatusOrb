@@ -207,8 +207,9 @@ static int gatt_access(uint16_t conn_handle, uint16_t attr_handle, struct ble_ga
     const ble_uuid_t *uuid = ctxt->chr->uuid;
 
     if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
-        static const char hello[] = "{}";
-        return os_mbuf_append(ctxt->om, hello, sizeof(hello) - 1) == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+        char status[24];
+        const int len = snprintf(status, sizeof(status), "{\"mtu\":%u}", ble_mtu(conn_handle));
+        return os_mbuf_append(ctxt->om, status, len) == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
     }
     if (ctxt->op != BLE_GATT_ACCESS_OP_WRITE_CHR) {
         return BLE_ATT_ERR_UNLIKELY;
@@ -536,6 +537,12 @@ static void reset_event_cb(struct ble_npl_event *event)
     finish_recovery();
 }
 
+static int mtu_exchange_cb(uint16_t conn, const struct ble_gatt_error *error, uint16_t mtu, void *arg)
+{
+    if (error->status != 0) ESP_LOGW(TAG, "client %u MTU exchange failed: %d", conn, error->status);
+    return 0;
+}
+
 void ble_reset_pairing(void)
 {
     ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &s_reset_event);
@@ -620,6 +627,15 @@ static int gap_event(struct ble_gap_event *event, void *arg)
             const bool authorized = s_clients[i].authorized;
             set_client(i, conn, event->subscribe.cur_notify, authorized);
             if (authorized && event->subscribe.cur_notify && s_cb.on_subscribed) {
+                char status[24];
+                snprintf(status, sizeof(status), "{\"mtu\":%u}", ble_mtu(conn));
+                ble_notify_conn(conn, status);
+                if (ble_mtu(conn) == BLE_ATT_MTU_DFLT) {
+                    const int rc = ble_gattc_exchange_mtu(conn, mtu_exchange_cb, NULL);
+                    if (rc != 0 && rc != BLE_HS_EALREADY) {
+                        ESP_LOGW(TAG, "client %u could not start MTU exchange: %d", conn, rc);
+                    }
+                }
                 s_cb.on_subscribed(conn);
                 send_clients();
             }
@@ -707,8 +723,14 @@ static int gap_event(struct ble_gap_event *event, void *arg)
     case BLE_GAP_EVENT_MTU: {
         char msg[40];
         ESP_LOGI(TAG, "client %u MTU %d", event->mtu.conn_handle, event->mtu.value);
-        snprintf(msg, sizeof(msg), "{\"type\":\"mtu\",\"mtu\":%d}", event->mtu.value);
+        const int len = snprintf(msg, sizeof(msg), "{\"type\":\"mtu\",\"mtu\":%d}", event->mtu.value);
+        if (len > event->mtu.value - 3) snprintf(msg, sizeof(msg), "{\"mtu\":%d}", event->mtu.value);
         ble_notify_conn(event->mtu.conn_handle, msg);
+        const int i = client_index(event->mtu.conn_handle);
+        if (i >= 0 && s_clients[i].authorized && s_clients[i].subscribed && s_cb.on_subscribed) {
+            s_cb.on_subscribed(event->mtu.conn_handle);
+            send_clients();
+        }
         break;
     }
 
