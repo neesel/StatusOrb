@@ -122,14 +122,40 @@ input:disabled {
   height: 100%;
   fill: currentColor;
 }
-.track strong,
+.track-title {
+  overflow: hidden;
+}
+.track strong {
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+}
+.track strong.scrolling {
+  animation: scroll-title var(--scroll-duration) linear infinite;
+}
+@keyframes scroll-title {
+  0%, 12%, 88%, 100% { transform: translateX(0); }
+  45%, 55% { transform: translateX(calc(-1 * var(--scroll-distance))); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track-title {
+    overflow-x: auto;
+  }
+  .track strong.scrolling {
+    animation: none;
+  }
+}
+@media (max-width: 380px) {
+  .now.card {
+    padding: 12px;
+    gap: 6px;
+  }
+}
 .track span {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.track span {
   margin-top: 5px;
 }
 .coin-wrap {
@@ -290,11 +316,6 @@ input:disabled {
 .dot.work {
   background: #e8a82b;
 }
-.bottom {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-}
 details {
   margin-top: 16px;
   background: #1b1d23;
@@ -375,17 +396,17 @@ a {
 <p class="muted">4. Optionally sign in to Microsoft 365, then enable “Calendar controls colour” in the calendar settings.</p><button id="guideCalendar" class="small-button">Microsoft sign-in</button>
 <p class="muted">Bluetooth pairing belongs to your computer or phone. To clear all paired devices, hold the orb during startup for 3 seconds, then forget the old pairing in each device's Bluetooth settings.</p>
 <button id="guideDone" class="small-button">Done</button></details>
+<section class="card" aria-labelledby="orbHeading"><div class="card-head"><h2 id="orbHeading">Orb connection</h2></div><p class="muted">Connect your orb over Bluetooth.</p><button id="connect" class="primary">Connect Orb</button></section>
 <section class="card" aria-labelledby="spotifyHeading"><div class="card-head"><h2 id="spotifyHeading">Spotify</h2></div><p class="muted">Playback controls require Spotify Premium.</p><button id="spotifyAuth" class="spotify-button">Connect Spotify</button> <button id="spotifySignout" class="small-button">Sign out of Spotify</button></section>
 <section class="card" aria-labelledby="calendarHeading"><div class="card-head"><h2 id="calendarHeading">Microsoft 365 calendar</h2><span id="calendarStatus" class="muted">Not signed in</span></div><div id="calendarInfo" class="calendar-line muted calendar-info">Sign in to sync your availability.</div><label class="toggle">Calendar controls colour <input id="auto" type="checkbox" disabled></label><label class="toggle">Show booking on busy screen <input id="showBooking" type="checkbox"></label><p class="muted">Shows the current busy booking title and time remaining on the orb. Requires updated firmware. Titles are visible to people nearby.</p><div id="override" hidden><div id="overrideText" class="muted"></div><button id="resumeAuto" class="small-button">Resume auto</button></div><button id="calendarAuth" class="small-button">Sign in to Microsoft 365</button></section>
 <details><summary>Settings</summary><p class="muted redirect">Redirect URI: <span id="redirect"></span></p><button id="copyRedirect" class="small-button">Copy redirect URI</button><p class="muted">Register the exact URI above. Spotify requires 127.0.0.1 rather than localhost for HTTP redirects. Spotify playback controls require Premium.</p><button id="forget" class="small-button">Forget coin</button></details>
 <details><summary>Log</summary><div id="log" role="log"></div></details>
 </div>
-<div class="now" aria-label="Spotify miniplayer"><img id="cover" class="cover" alt="Album cover" hidden><div id="coverPlaceholder" class="cover" aria-hidden="true"></div><div class="track"><strong id="trackTitle">Nothing playing</strong><span id="trackArtist" class="muted">Connect Spotify to begin</span></div><button id="playerToggle" class="player-button" type="button" aria-label="Play" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playerToggleIcon" d="M8 5v14l11-7z"></path></svg></button><button id="playerNext" class="player-button" type="button" aria-label="Next track" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14l10-7zm11 0h2v14h-2z"></path></svg></button></div>
+<div class="now card" aria-label="Spotify miniplayer"><img id="cover" class="cover" alt="Album cover" hidden><div id="coverPlaceholder" class="cover" aria-hidden="true"></div><div class="track"><div id="trackTitleWrap" class="track-title" tabindex="-1"><strong id="trackTitle">Nothing playing</strong></div><span id="trackArtist" class="muted">Connect Spotify to begin</span></div><button id="playerToggle" class="player-button" type="button" aria-label="Play" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playerToggleIcon" d="M8 5v14l11-7z"></path></svg></button><button id="playerNext" class="player-button" type="button" aria-label="Next track" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14l10-7zm11 0h2v14h-2z"></path></svg></button></div>
 <div class="coin-wrap"><button id="border" class="coin" disabled aria-label="Toggle border colour"><span id="coinLabel" class="coin-label">Disconnected</span></button></div>
 <div class="toggles"><label class="toggle">Pulse <input id="pulse" type="checkbox" disabled></label><label class="toggle">Flip display 180° <input id="flip" type="checkbox" disabled></label></div>
 <section class="card" aria-labelledby="pomoHeading"><div class="card-head"><h2 id="pomoHeading">Pomodoro</h2><span id="pomoStatus" class="muted">Idle</span></div><div id="timer" class="timer">25:00</div><div id="legacyMinutes" class="stepper"><button id="minus" disabled aria-label="Decrease minutes">−</button><input id="minutes" type="number" min="1" max="180" value="25" disabled aria-label="Pomodoro minutes"><span class="muted">min</span><button id="plus" disabled aria-label="Increase minutes">+</button></div><form id="pomoConfig" hidden><div class="pomo-durations"><label>Focus (min)<input id="pomoFocus" type="number" min="1" max="180" step="1" required disabled></label><label>Short break (min)<input id="pomoShort" type="number" min="1" max="180" step="1" required disabled></label><label>Long break (min)<input id="pomoLong" type="number" min="1" max="180" step="1" required disabled></label></div><div class="actions"><button id="pomoSave" type="submit" disabled>Save durations</button></div><div id="pomoConfigStatus" class="muted" role="status"></div></form><div class="actions"><button id="pomoAction" class="primary" disabled>Start</button><button id="pomoReset" disabled>Reset</button></div></section>
 <div class="status-row"><div class="status"><div class="status-title"><i id="displayDot" class="dot"></i>Display</div><div id="displayDetail" class="status-detail">Disconnected</div></div><div class="status"><div class="status-title"><i id="spotifyDot" class="dot"></i>Spotify</div><div id="spotifyDetail" class="status-detail">Not signed in</div></div><div class="status"><div class="status-title"><i id="m365Dot" class="dot"></i>Microsoft 365</div><div id="m365Detail" class="status-detail">Not signed in</div></div></div>
-<div class="bottom"><button id="connect" class="primary">Connect Orb</button></div>
 </main><script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -1122,7 +1143,7 @@ const Spotify = {
     this.hasPlayback = false;
     Ui.status('spotify', 'off', 'Not signed in');
     $('spotifyAuth').textContent = 'Connect Spotify';
-    $('trackTitle').textContent = 'Nothing playing';
+    this.setTitle('Nothing playing');
     $('trackArtist').textContent = 'Connect Spotify to begin';
     this.showCover(null);
     this.renderControls();
@@ -1131,6 +1152,25 @@ const Spotify = {
   disconnected() {
     this.hasPlayback = false;
     this.renderControls();
+  },
+
+  setTitle(text) {
+    const title = $('trackTitle');
+    if (title.textContent === text) return;
+    title.textContent = text;
+    $('trackTitleWrap').scrollLeft = 0;
+    title.classList.remove('scrolling');
+    void title.offsetWidth;
+    this.updateTitleScroll();
+  },
+
+  updateTitleScroll() {
+    const title = $('trackTitle'), wrap = $('trackTitleWrap');
+    const distance = Math.max(0, title.scrollWidth - wrap.clientWidth);
+    title.style.setProperty('--scroll-distance', `${distance}px`);
+    title.style.setProperty('--scroll-duration', `${Math.max(6, distance / 25 * 2 + 4)}s`);
+    title.classList.toggle('scrolling', distance > 0);
+    wrap.tabIndex = distance > 0 ? 0 : -1;
   },
 
   renderControls() {
@@ -1190,7 +1230,7 @@ const Spotify = {
         this.playing = false;
         this.hasPlayback = false;
         this.renderControls();
-        $('trackTitle').textContent = 'Nothing playing';
+        this.setTitle('Nothing playing');
         $('trackArtist').textContent = 'No active playback';
         this.showCover(null);
         Ui.status('spotify', 'on', 'No active playback');
@@ -1210,7 +1250,7 @@ const Spotify = {
       this.hasPlayback = true;
       this.renderControls();
       const artist = (item.artists || []).map(a => a.name).join(', ');
-      $('trackTitle').textContent = item.name || 'Unknown track';
+      this.setTitle(item.name || 'Unknown track');
       $('trackArtist').textContent = artist || 'Unknown artist';
       if (key !== this.trackKey || this.needsSync) {
         const revision = ++this.revision;
@@ -1578,6 +1618,9 @@ const M365 = {
   },
 };
 $('redirect').textContent = redirect;
+const titleObserver = new ResizeObserver(() => Spotify.updateTitleScroll());
+titleObserver.observe($('trackTitleWrap'));
+titleObserver.observe($('trackTitle'));
 $('settingsToggle').addEventListener('click', () => {
   const panel = $('settingsPanel');
   panel.hidden = !panel.hidden;

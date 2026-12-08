@@ -323,7 +323,7 @@ How a cover is transferred:
 
 The self-contained browser page connects to StatusOrb over Web Bluetooth and bridges Spotify playback, controls, covers, Pomodoro and display settings. It can also use Microsoft 365 calendar availability to control the ring. Use Chrome or Edge on a secure origin; OAuth redirects do not work from `file://`.
 
-Use the settings cog at the top of the page to access the setup guide, Spotify and Microsoft 365 sign-in, calendar settings, other settings and log. The miniplayer controls Spotify playback (Premium required). With cycle-capable firmware, the Pomodoro card configures focus, short-break and long-break durations on the orb; older firmware retains the single-duration control.
+Use the settings cog at the top of the page to connect the orb and access the setup guide, Spotify and Microsoft 365 sign-in, calendar settings, other settings and log. The miniplayer controls Spotify playback (Premium required). With cycle-capable firmware, the Pomodoro card configures focus, short-break and long-break durations on the orb; older firmware retains the single-duration control.
 
 1. Open **https://neesel.github.io/StatusOrb/**, or run `.\web\serve.ps1` locally and open **http://127.0.0.1:8000/index.html**. The server uses Python, or `npx` if Python is unavailable. The page uses built-in Spotify and Entra client IDs and the `common` Entra tenant; changing them requires editing the page.
 2. In the configured Spotify app's developer dashboard, register the exact page URL as a redirect URI. Spotify requires the numeric loopback address, not `localhost`, for local HTTP redirects. Spotify playback controls require Premium.
