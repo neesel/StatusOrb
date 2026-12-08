@@ -79,7 +79,9 @@
  *   long hold         color: toggle pulse/static; music: play/pause; pomo: pause
  *   swipe left/right  music: next / previous track; pomo: swipe left to start / resume / restart
  *   hold top 25 px for 3 seconds: firmware / connected-device info (after startup).
- *       Tap to close; automatically closes after 15 seconds. Pairing prompts take priority.
+ *       Tap "Pair new device" when a bond and connection slot are free to display a code for
+ *       up to two minutes; tap the code screen to cancel before a pairing request begins.
+ *       Otherwise tap to close; automatically closes after 15 seconds. Pairing prompts take priority.
  */
 
 #define OC_DEVICE_NAME "StatusOrb"

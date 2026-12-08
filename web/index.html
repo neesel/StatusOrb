@@ -403,6 +403,7 @@ a {
 <details><summary>Log</summary><div id="log" role="log"></div></details>
 </div>
 <div class="now card" aria-label="Spotify miniplayer"><img id="cover" class="cover" alt="Album cover" hidden><div id="coverPlaceholder" class="cover" aria-hidden="true"></div><div class="track"><div id="trackTitleWrap" class="track-title" tabindex="-1"><strong id="trackTitle">Nothing playing</strong></div><span id="trackArtist" class="muted">Connect Spotify to begin</span></div><button id="playerToggle" class="player-button" type="button" aria-label="Play" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playerToggleIcon" d="M8 5v14l11-7z"></path></svg></button><button id="playerNext" class="player-button" type="button" aria-label="Next track" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14l10-7zm11 0h2v14h-2z"></path></svg></button></div>
+<div id="playerError" class="warning" role="status" hidden></div>
 <div class="coin-wrap"><button id="border" class="coin" disabled aria-label="Toggle border colour"><span id="coinLabel" class="coin-label">Disconnected</span></button></div>
 <div class="toggles"><label class="toggle">Pulse <input id="pulse" type="checkbox" disabled></label><label class="toggle">Flip display 180° <input id="flip" type="checkbox" disabled></label></div>
 <section class="card" aria-labelledby="pomoHeading"><div class="card-head"><h2 id="pomoHeading">Pomodoro</h2><span id="pomoStatus" class="muted">Idle</span></div><div id="timer" class="timer">25:00</div><div id="legacyMinutes" class="stepper"><button id="minus" disabled aria-label="Decrease minutes">−</button><input id="minutes" type="number" min="1" max="180" value="25" disabled aria-label="Pomodoro minutes"><span class="muted">min</span><button id="plus" disabled aria-label="Increase minutes">+</button></div><form id="pomoConfig" hidden><div class="pomo-durations"><label>Focus (min)<input id="pomoFocus" type="number" min="1" max="180" step="1" required disabled></label><label>Short break (min)<input id="pomoShort" type="number" min="1" max="180" step="1" required disabled></label><label>Long break (min)<input id="pomoLong" type="number" min="1" max="180" step="1" required disabled></label></div><div class="actions"><button id="pomoSave" type="submit" disabled>Save durations</button></div><div id="pomoConfigStatus" class="muted" role="status"></div></form><div class="actions"><button id="pomoAction" class="primary" disabled>Start</button><button id="pomoReset" disabled>Reset</button></div></section>
@@ -1141,6 +1142,8 @@ const Spotify = {
     this.needsSync = true;
     this.playing = false;
     this.hasPlayback = false;
+    $('playerError').hidden = true;
+    $('playerError').textContent = '';
     Ui.status('spotify', 'off', 'Not signed in');
     $('spotifyAuth').textContent = 'Connect Spotify';
     this.setTitle('Nothing playing');
@@ -1181,6 +1184,25 @@ const Spotify = {
     $('playerToggleIcon').setAttribute('d', this.playing ? 'M6 5h4v14H6zm8 0h4v14h-4z' : 'M8 5v14l11-7z');
   },
 
+  async responseError(response, action) {
+    let detail = '';
+    if ((response.headers.get('content-type') || '').includes('application/json')) {
+      try {
+        const body = await response.json();
+        const error = body?.error;
+        const parts = [typeof error === 'string' ? error : error?.message, error?.reason]
+          .filter(part => typeof part === 'string' && part.trim());
+        detail = [...new Set(parts)].join(' — ');
+      } catch (e) {
+        if (!(e instanceof SyntaxError)) throw e;
+      }
+    }
+    const hint = /insufficient.*scope/i.test(detail)
+      ? ' Sign out and reconnect Spotify to grant playback control permission.'
+      : '';
+    return new Error(`Spotify ${action} failed (HTTP ${response.status})${detail ? ': ' + detail : ''}.${hint}`);
+  },
+
   showCover(url) {
     if (this.coverUrl) URL.revokeObjectURL(this.coverUrl);
     this.coverUrl = url;
@@ -1213,9 +1235,8 @@ const Spotify = {
       const started = Date.now();
       const response = await OAuth.fetch('spotify', 'https://api.spotify.com/v1/me/player');
       if (session !== this.session || generation !== Ble.generation || !Ble.ready) return;
-      if (response.status === 403) throw new Error('Spotify Premium may be required (403)');
       if (response.status !== 204 && !response.ok)
-        throw new Error(`Playback request failed (HTTP ${response.status})`);
+        throw await this.responseError(response, 'playback request');
       const data = response.status === 204 ? null : await response.json();
       if (session !== this.session || generation !== Ble.generation || !Ble.ready) return;
       if (!data?.item) {
@@ -1356,15 +1377,15 @@ const Spotify = {
       const r = await OAuth.fetch('spotify', 'https://api.spotify.com/v1/me/player/' + path, {
         method,
       });
-      if (r.status === 403) {
-        Ui.status('spotify', 'work', 'Playback controls require Spotify Premium');
-        throw new Error('Playback controls require Spotify Premium (403)');
-      }
       if (!r.ok) {
-        throw new Error(`Spotify control HTTP ${r.status}`);
+        throw await this.responseError(r, 'control');
       }
+      $('playerError').hidden = true;
+      $('playerError').textContent = '';
       this.requestPoll();
     } catch (e) {
+      $('playerError').textContent = e.message;
+      $('playerError').hidden = false;
       Ui.status('spotify', 'work', e.message);
       throw e;
     } finally {

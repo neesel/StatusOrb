@@ -61,12 +61,17 @@ static struct {
     lv_obj_t *startup_hint;
     lv_obj_t *pairing;
     lv_obj_t *pairing_code;
+    lv_obj_t *pairing_hint;
     lv_obj_t *info;
     lv_obj_t *info_devices;
+    lv_obj_t *info_pair;
+    lv_obj_t *info_pair_notice;
     bool info_visible;
+    bool pairing_available;
     uint32_t info_tick;
     bool info_hold;
     bool pairing_visible;
+    bool pairing_waiting;
     bool startup_pressed;
     bool startup_reset_sent;
     bool startup_reset_done;
@@ -651,6 +656,10 @@ static void touch_event_cb(lv_event_t *e)
         return;
     }
     if (s.pairing_visible) {
+        if (s.pairing_waiting && code == LV_EVENT_RELEASED) {
+            s.pairing_waiting = false;
+            emit(UI_GESTURE_CANCEL_PAIRING);
+        }
         return;
     }
     lv_indev_t *indev = lv_indev_active();
@@ -661,11 +670,29 @@ static void touch_event_cb(lv_event_t *e)
     lv_indev_get_point(indev, &p);
 
     if (s.info_visible) {
+        if (code == LV_EVENT_PRESSED) {
+            s.press_point = p;
+            s.press_tick = lv_tick_get();
+        }
         if (code == LV_EVENT_RELEASED && !s.long_pressed) {
-            s.info_visible = false;
-            set_visible(s.info, false);
-            s.last_tap_tick = 0;
-            apply_screen();
+            lv_area_t area;
+            lv_obj_get_coords(s.info_pair, &area);
+            const bool pair_tap = s.pairing_available && lv_tick_elaps(s.press_tick) <= TAP_MAX_MS &&
+                s.press_point.x >= area.x1 && s.press_point.x <= area.x2 &&
+                s.press_point.y >= area.y1 && s.press_point.y <= area.y2 &&
+                p.x >= area.x1 && p.x <= area.x2 && p.y >= area.y1 && p.y <= area.y2;
+            if (pair_tap) {
+                lv_label_set_text(s.info_pair_notice, "Preparing pairing...");
+                set_visible(s.info_pair_notice, true);
+                set_visible(s.info_pair, false);
+                s.pairing_available = false;
+                emit(UI_GESTURE_PAIR_NEW);
+            } else {
+                s.info_visible = false;
+                set_visible(s.info, false);
+                s.last_tap_tick = 0;
+                apply_screen();
+            }
         }
         if (code == LV_EVENT_RELEASED) s.long_pressed = false;
         return;
@@ -1154,13 +1181,26 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     lv_obj_set_style_bg_opa(s.info, LV_OPA_COVER, 0);
     lv_obj_t *info_title = make_label(s.info, &oc_font_body, COLOR_DIM, 300, -130);
     lv_label_set_text(info_title, "STATUSORB");
-    s.info_devices = make_label(s.info, &oc_font_body, lv_color_white(), 340, 0);
+    s.info_devices = make_label(s.info, &oc_font_body, lv_color_white(), 340, -20);
     lv_obj_set_width(s.info_devices, LV_SIZE_CONTENT);
     lv_obj_set_style_max_width(s.info_devices, 340, 0);
     lv_obj_set_style_text_align(s.info_devices, LV_TEXT_ALIGN_LEFT, 0);
     lv_label_set_long_mode(s.info_devices, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(s.info_devices, "PAIRED DEVICES\nNone");
-    lv_obj_t *info_version = make_label(s.info, &oc_font_body, COLOR_DIM, 300, 140);
+    lv_label_set_text(s.info_devices, "CONNECTED DEVICES\nNone");
+    s.info_pair = lv_obj_create(s.info);
+    lv_obj_remove_style_all(s.info_pair);
+    lv_obj_set_size(s.info_pair, 270, 48);
+    lv_obj_align(s.info_pair, LV_ALIGN_CENTER, 0, 85);
+    lv_obj_set_style_radius(s.info_pair, 12, 0);
+    lv_obj_set_style_bg_color(s.info_pair, lv_color_hex(0x30333C), 0);
+    lv_obj_set_style_bg_opa(s.info_pair, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(s.info_pair, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_t *pair_label = make_label(s.info_pair, &oc_font_small, lv_color_white(), 260, 0);
+    lv_label_set_text(pair_label, "Pair new device");
+    set_visible(s.info_pair, false);
+    s.info_pair_notice = make_label(s.info, &oc_font_small, COLOR_DIM, 300, 85);
+    lv_label_set_text(s.info_pair_notice, "Pairing unavailable");
+    lv_obj_t *info_version = make_label(s.info, &oc_font_body, COLOR_DIM, 300, 155);
     lv_label_set_long_mode(info_version, LV_LABEL_LONG_CLIP);
     lv_label_set_text_fmt(info_version, "v%s", esp_app_get_description()->version);
 
@@ -1171,8 +1211,8 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     lv_label_set_text(pairing_title, "Bluetooth pairing");
     s.pairing_code = make_label(s.pairing, &lv_font_montserrat_48, lv_color_white(), 380, 0);
     lv_label_set_long_mode(s.pairing_code, LV_LABEL_LONG_CLIP);
-    lv_obj_t *pairing_hint = make_label(s.pairing, &oc_font_small, COLOR_DIM, 380, 75);
-    lv_label_set_text(pairing_hint, "Enter this code on your device");
+    s.pairing_hint = make_label(s.pairing, &oc_font_small, COLOR_DIM, 380, 75);
+    lv_label_set_text(s.pairing_hint, "Enter this code on your device");
     set_visible(s.pairing, false);
 
     apply_border();
@@ -1188,13 +1228,17 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
 
 /* ---------- public API ---------- */
 
-void ui_show_pairing(uint32_t passkey)
+void ui_show_pairing(uint32_t passkey, bool waiting)
 {
     bsp_display_lock(0);
     s.info_visible = false;
     set_visible(s.info, false);
     lv_label_set_text_fmt(s.pairing_code, "%06lu", (unsigned long)passkey);
+    lv_label_set_text(s.pairing_hint, waiting
+        ? "Connect from your device\nTap to cancel"
+        : "Enter this code on your device");
     s.pairing_visible = true;
+    s.pairing_waiting = waiting;
     set_visible(s.pairing, true);
     apply_screen();
     bsp_display_unlock();
@@ -1204,7 +1248,22 @@ void ui_hide_pairing(void)
 {
     bsp_display_lock(0);
     s.pairing_visible = false;
+    s.pairing_waiting = false;
     set_visible(s.pairing, false);
+    apply_screen();
+    bsp_display_unlock();
+}
+
+void ui_pairing_unavailable(void)
+{
+    bsp_display_lock(0);
+    lv_label_set_text(s.info_pair_notice, "Pairing unavailable");
+    set_visible(s.info_pair_notice, true);
+    set_visible(s.info_pair, false);
+    s.pairing_available = false;
+    s.info_visible = true;
+    s.info_tick = lv_tick_get();
+    set_visible(s.info, true);
     apply_screen();
     bsp_display_unlock();
 }
@@ -1236,7 +1295,17 @@ void ui_set_connected(bool connected)
 void ui_set_devices(const char *devices)
 {
     bsp_display_lock(0);
-    lv_label_set_text_fmt(s.info_devices, "PAIRED DEVICES\n%s", devices[0] ? devices : "None");
+    lv_label_set_text_fmt(s.info_devices, "CONNECTED DEVICES\n%s", devices[0] ? devices : "None");
+    bsp_display_unlock();
+}
+
+void ui_set_pairing_available(bool available)
+{
+    bsp_display_lock(0);
+    s.pairing_available = available;
+    set_visible(s.info_pair, available);
+    lv_label_set_text(s.info_pair_notice, "Pairing unavailable");
+    set_visible(s.info_pair_notice, !available);
     bsp_display_unlock();
 }
 

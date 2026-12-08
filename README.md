@@ -205,10 +205,12 @@ holding for three seconds during startup clears pairings, not the name or other 
 the screen keeps the title visible while the reset is in progress.
 
 After startup, hold a still finger within the top 25 pixels for three seconds to show firmware
-version and the currently connected devices under “PAIRED DEVICES” in the same font as the clock
-date. It is also
-available while waiting for a connection. Tap to close or wait 15 seconds; pairing prompts take
-priority. The timer continues in the background.
+version and the currently connected devices under “CONNECTED DEVICES” in the same font as the clock
+date. It is also available while waiting for a connection. When both a saved-bond slot and a
+connection slot are free, tap **Pair new device** to display a code, then connect from the new
+device. The unused code expires after two minutes; tap its screen to cancel before pairing starts.
+Otherwise tap the info screen to close it or wait 15 seconds; pairing prompts take priority. The
+timer continues in the background. Pairing initiated by a device without using this button still works.
 After startup, when no authenticated Bluetooth clients are connected, the same five-second
 STATUSORB glow loops in the middle of the screen instead of the normal pages. It stops when
 a client connects and resumes when the last client disconnects, preserving the selected screen
@@ -324,6 +326,8 @@ How a cover is transferred:
 The self-contained browser page connects to StatusOrb over Web Bluetooth and bridges Spotify playback, controls, covers, Pomodoro and display settings. It can also use Microsoft 365 calendar availability to control the ring. Use Chrome or Edge on a secure origin; OAuth redirects do not work from `file://`.
 
 Use the settings cog at the top of the page to connect the orb and access the setup guide, Spotify and Microsoft 365 sign-in, calendar settings, other settings and log. The miniplayer controls Spotify playback (Premium required). With cycle-capable firmware, the Pomodoro card configures focus, short-break and long-break durations on the orb; older firmware retains the single-duration control.
+
+If Spotify rejects a playback command, the miniplayer shows Spotify's error when available. A 403 can have causes other than the listener's subscription; an insufficient-scope error can be resolved by signing out and reconnecting Spotify to grant playback-control access.
 
 1. Open **https://neesel.github.io/StatusOrb/**, or run `.\web\serve.ps1` locally and open **http://127.0.0.1:8000/index.html**. The server uses Python, or `npx` if Python is unavailable. The page uses built-in Spotify and Entra client IDs and the `common` Entra tenant; changing them requires editing the page.
 2. In the configured Spotify app's developer dashboard, register the exact page URL as a redirect URI. Spotify requires the numeric loopback address, not `localhost`, for local HTTP redirects. Spotify playback controls require Premium.

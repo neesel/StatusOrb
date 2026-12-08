@@ -44,6 +44,8 @@ typedef enum {
     UI_GESTURE_POMO,   /* the pomodoro state changed (swipe, long hold or finished) */
     UI_GESTURE_SETTINGS, /* long hold on the colour screen, pulse already toggled */
     UI_GESTURE_RESET_PAIRING,
+    UI_GESTURE_PAIR_NEW,
+    UI_GESTURE_CANCEL_PAIRING,
 } ui_gesture_t;
 
 typedef void (*ui_gesture_cb_t)(ui_gesture_t gesture);
@@ -68,13 +70,15 @@ typedef struct {
 
 /* Builds the screens and applies the rotation. Must be called once after bsp_display_start(). */
 void ui_init(const ui_config_t *config, ui_gesture_cb_t cb);
-void ui_show_pairing(uint32_t passkey);
+void ui_show_pairing(uint32_t passkey, bool waiting);
 void ui_hide_pairing(void);
 void ui_pairing_reset_result(bool success);
+void ui_pairing_unavailable(void);
 
 /* All functions below take the LVGL lock themselves; call them from any task except LVGL callbacks. */
 void ui_set_connected(bool connected);
 void ui_set_devices(const char *devices);
+void ui_set_pairing_available(bool available);
 void ui_set_track(const char *title, const char *artist, const char *album, uint32_t duration_ms);
 void ui_set_position(uint32_t position_ms, bool playing);
 void ui_clear_track(void);

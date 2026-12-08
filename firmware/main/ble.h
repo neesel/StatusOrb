@@ -21,6 +21,8 @@ typedef struct {
 void ble_init(const ble_callbacks_t *callbacks, const char *name);
 void ble_set_name(const char *name);
 void ble_reset_pairing(void);
+void ble_pair_new_device(void);
+void ble_cancel_pair_new_device(void);
 
 /* These functions are called from the NimBLE host task by on_ctrl. */
 void ble_set_client_label(uint16_t conn, const char *name);

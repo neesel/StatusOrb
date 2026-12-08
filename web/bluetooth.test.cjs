@@ -79,17 +79,14 @@ test('browser duration edits and older firmware retain their existing start beha
   assert.deepEqual(messages.at(-1), { type: 'pomo', cmd: 'start' });
 });
 
-test('miniplayer sends pause and next commands and reflects playback availability', async () => {
+function spotifyHarness(fetch) {
   const nodes = new Map();
-  const requests = [];
+  const statuses = [];
   const context = vm.createContext({
     storage: { get: () => ({}) },
     Ble: { ready: true },
-    Ui: { status() {} },
-    OAuth: { async fetch(_provider, url, options) {
-      requests.push({ url, method: options.method });
-      return { ok: true };
-    } },
+    Ui: { status(...args) { statuses.push(args); } },
+    OAuth: { fetch },
     $: key => {
       if (!nodes.has(key)) nodes.set(key, { setAttribute(name, value) { this[name] = value; } });
       return nodes.get(key);
@@ -101,6 +98,15 @@ test('miniplayer sends pause and next commands and reflects playback availabilit
   spotify.hasPlayback = true;
   spotify.playing = true;
   spotify.renderControls();
+  return { spotify, nodes, statuses };
+}
+
+test('miniplayer sends pause and next commands and reflects playback availability', async () => {
+  const requests = [];
+  const { spotify, nodes } = spotifyHarness(async (_provider, url, options) => {
+    requests.push({ url, method: options.method });
+    return { ok: true };
+  });
   assert.equal(nodes.get('playerToggle')['aria-label'], 'Pause');
   assert.equal(nodes.get('playerToggle').disabled, false);
   await spotify.command('toggle');
@@ -108,6 +114,31 @@ test('miniplayer sends pause and next commands and reflects playback availabilit
   assert.deepEqual(requests.map(r => [r.url.split('/').at(-1), r.method]), [['pause', 'PUT'], ['next', 'POST']]);
   spotify.disconnected();
   assert.equal(nodes.get('playerNext').disabled, true);
+});
+
+test('Spotify control errors show the actual 403 reason and remain until a successful command', async () => {
+  let response = { ok: false, status: 403, headers: { get: () => 'application/json' },
+    json: async () => ({ error: { message: 'Insufficient client scope' } }) };
+  const { spotify, nodes, statuses } = spotifyHarness(async () => response);
+  await assert.rejects(spotify.command('next'), /Insufficient client scope.*reconnect Spotify/);
+  assert.equal(nodes.get('playerError').hidden, false);
+  assert.match(nodes.get('playerError').textContent, /Insufficient client scope/);
+  assert.match(statuses.at(-1)[2], /Insufficient client scope/);
+  response = { ok: true };
+  await spotify.command('next');
+  assert.equal(nodes.get('playerError').hidden, true);
+});
+
+test('Spotify reports restriction and non-JSON errors without assuming Premium is missing', async () => {
+  const { spotify, nodes } = spotifyHarness(async () => ({
+    ok: false, status: 403, headers: { get: () => 'application/json' },
+    json: async () => ({ error: { message: 'Restriction violated', reason: 'RESTRICTION_VIOLATED' } }),
+  }));
+  await assert.rejects(spotify.command('next'), /Restriction violated.*RESTRICTION_VIOLATED/);
+  assert.doesNotMatch(nodes.get('playerError').textContent, /Premium/);
+  const error = await spotify.responseError({ status: 403, headers: { get: () => 'text/html' } }, 'control');
+  assert.match(error.message, /HTTP 403/);
+  assert.doesNotMatch(error.message, /Premium/);
 });
 
 function harness(mtu, reportedMtu = mtu, subscriptionMtu = null) {

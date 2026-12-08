@@ -17,6 +17,7 @@
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
 #include "nvs.h"
+#include "pairing_window.h"
 #include "protocol.h"
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
@@ -38,6 +39,7 @@ static ble_callbacks_t s_cb;
 static uint8_t s_own_addr_type;
 static uint16_t s_event_handle;
 static uint16_t s_pairing_conn = BLE_CONN_NONE;
+static pairing_window_t s_pairing_window;
 static bool s_bond_write_failed;
 static bool s_bond_delete_failed;
 static int (*s_store_write)(int type, const union ble_store_value *value);
@@ -46,7 +48,10 @@ static bool s_recovering;
 static struct ble_npl_event s_reset_event;
 static struct ble_npl_event s_name_event;
 static struct ble_npl_event s_notify_event;
+static struct ble_npl_event s_pair_new_event;
+static struct ble_npl_event s_pair_cancel_event;
 static struct ble_npl_callout s_auth_timer;
+static bool s_auth_timer_running;
 static TaskHandle_t s_host_task;
 static char s_pending_name[OC_DEVICE_NAME_MAX_BYTES + 1];
 
@@ -80,7 +85,7 @@ static struct {
     uint32_t id;
 } s_img = {.conn = BLE_CONN_NONE};
 
-static void advertise(void);
+static bool advertise(void);
 
 static int store_write(int type, const union ble_store_value *value)
 {
@@ -128,6 +133,25 @@ static int authorized_count(void)
         n += s_clients[i].conn != BLE_CONN_NONE && s_clients[i].authorized;
     }
     return n;
+}
+
+static void update_pairing_availability(void)
+{
+    ble_addr_t peers[CONFIG_BT_NIMBLE_MAX_BONDS];
+    int count = 0;
+    const int rc = ble_store_util_bonded_peers(peers, &count, CONFIG_BT_NIMBLE_MAX_BONDS);
+    if (rc != 0) ESP_LOGE(TAG, "could not check pairing slots: %d", rc);
+    ui_set_pairing_available(rc == 0 && s_auth_timer_running && !s_recovering &&
+                             s_pairing_conn == BLE_CONN_NONE && pairing_slots_available(count, client_count()));
+}
+
+static uint32_t new_passkey(void)
+{
+    uint32_t random;
+    do {
+        random = esp_random();
+    } while (random >= UINT32_MAX - (UINT32_MAX % 1000000u));
+    return random % 1000000u;
 }
 
 static void image_reset(void)
@@ -466,6 +490,7 @@ static void send_clients(void)
         strcat(connected, s_clients[i].name[0] ? s_clients[i].name : "Unknown device");
     }
     ui_set_devices(connected);
+    update_pairing_availability();
     for (int target = 0; target < OC_MAX_CLIENTS; target++) {
         if (!s_clients[target].authorized || !s_clients[target].subscribed) continue;
         cJSON *root = cJSON_CreateObject();
@@ -617,6 +642,10 @@ void ble_forget_pairing(uint16_t conn, uint32_t id, const char *key)
 static void auth_timer_cb(struct ble_npl_event *event)
 {
     const int64_t now = esp_timer_get_time();
+    if (pairing_window_expire(&s_pairing_window, now)) {
+        ui_hide_pairing();
+        update_pairing_availability();
+    }
     for (int i = 0; i < OC_MAX_CLIENTS; i++) {
         if (s_clients[i].conn != BLE_CONN_NONE && !s_clients[i].authorized &&
             s_clients[i].auth_deadline_us && now >= s_clients[i].auth_deadline_us) {
@@ -626,7 +655,12 @@ static void auth_timer_cb(struct ble_npl_event *event)
         }
     }
     const int rc = ble_npl_callout_reset(&s_auth_timer, ble_npl_time_ms_to_ticks32(1000));
-    if (rc != 0) ESP_LOGE(TAG, "authentication timer failed: %d", rc);
+    s_auth_timer_running = rc == 0;
+    if (rc != 0) {
+        ESP_LOGE(TAG, "authentication timer failed: %d", rc);
+        if (pairing_window_cancel(&s_pairing_window)) ui_hide_pairing();
+        update_pairing_availability();
+    }
 }
 
 static void finish_recovery(void)
@@ -651,12 +685,15 @@ static void finish_recovery(void)
     }
     if (err != ESP_OK) ESP_LOGE(TAG, "could not clear device labels: %s", esp_err_to_name(err));
     ui_pairing_reset_result(true);
+    update_pairing_availability();
     advertise();
 }
 
 static void reset_event_cb(struct ble_npl_event *event)
 {
     s_recovering = true;
+    if (pairing_window_cancel(&s_pairing_window)) ui_hide_pairing();
+    update_pairing_availability();
     ble_gap_adv_stop();
     for (int i = 0; i < OC_MAX_CLIENTS; i++) {
         if (s_clients[i].conn != BLE_CONN_NONE) {
@@ -675,6 +712,48 @@ static int mtu_exchange_cb(uint16_t conn, const struct ble_gatt_error *error, ui
 void ble_reset_pairing(void)
 {
     ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &s_reset_event);
+}
+
+static void pair_new_event_cb(struct ble_npl_event *event)
+{
+    if (s_pairing_conn != BLE_CONN_NONE) {
+        ESP_LOGW(TAG, "pairing already in progress");
+        return;
+    }
+    ble_addr_t peers[CONFIG_BT_NIMBLE_MAX_BONDS];
+    int count = 0;
+    const int rc = ble_store_util_bonded_peers(peers, &count, CONFIG_BT_NIMBLE_MAX_BONDS);
+    if (rc != 0 || !s_auth_timer_running || s_recovering || !pairing_slots_available(count, client_count())) {
+        ESP_LOGW(TAG, "cannot prepare pairing: %d bonds, %d connections, error %d",
+                 count, client_count(), rc);
+        ui_pairing_unavailable();
+        return;
+    }
+    if (!advertise()) {
+        ui_pairing_unavailable();
+        return;
+    }
+    const uint32_t passkey = new_passkey();
+    pairing_window_open(&s_pairing_window, passkey, esp_timer_get_time() + 120000000LL);
+    ui_show_pairing(passkey, true);
+}
+
+static void pair_cancel_event_cb(struct ble_npl_event *event)
+{
+    if (pairing_window_cancel(&s_pairing_window)) {
+        ui_hide_pairing();
+        update_pairing_availability();
+    }
+}
+
+void ble_pair_new_device(void)
+{
+    ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &s_pair_new_event);
+}
+
+void ble_cancel_pair_new_device(void)
+{
+    ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &s_pair_cancel_event);
 }
 
 static void name_event_cb(struct ble_npl_event *event)
@@ -715,6 +794,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
             break;
         }
         set_client(i, conn, false, false);
+        update_pairing_availability();
         ESP_LOGI(TAG, "client %u connected (%d/%d)", conn, client_count(), OC_MAX_CLIENTS);
         /* Faster transfers: 2M PHY and maximum LL data length (both are best effort). */
         ble_gap_set_prefered_le_phy(conn, BLE_GAP_LE_PHY_2M_MASK, BLE_GAP_LE_PHY_2M_MASK, BLE_GAP_LE_PHY_CODED_ANY);
@@ -742,6 +822,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
             s_cb.on_connection(conn, false, authorized_count());
         }
         if (was_authorized) send_clients();
+        else update_pairing_availability();
         if (s_recovering) finish_recovery(); else advertise();
         break;
     }
@@ -795,16 +876,13 @@ static int gap_event(struct ble_gap_event *event, void *arg)
             break;
         }
         struct ble_sm_io io = {.action = BLE_SM_IOACT_DISP};
-        uint32_t random;
-        do {
-            random = esp_random();
-        } while (random >= UINT32_MAX - (UINT32_MAX % 1000000u));
-        io.passkey = random % 1000000u;
+        if (!pairing_window_take(&s_pairing_window, esp_timer_get_time(), &io.passkey))
+            io.passkey = new_passkey();
         s_pairing_conn = conn;
         s_bond_write_failed = false;
         const int i = client_index(conn);
         if (i >= 0) s_clients[i].auth_deadline_us = esp_timer_get_time() + 45000000;
-        ui_show_pairing(io.passkey);
+        ui_show_pairing(io.passkey, false);
         rc = ble_sm_inject_io(conn, &io);
         if (rc != 0) {
             ESP_LOGW(TAG, "pairing failed: %d", rc);
@@ -874,11 +952,10 @@ static int gap_event(struct ble_gap_event *event, void *arg)
     return 0;
 }
 
-static void advertise(void)
+static bool advertise(void)
 {
-    if (s_recovering || client_count() >= OC_MAX_CLIENTS || ble_gap_adv_active()) {
-        return;
-    }
+    if (s_recovering || client_count() >= OC_MAX_CLIENTS) return false;
+    if (ble_gap_adv_active()) return true;
     struct ble_hs_adv_fields fields = {0};
     fields.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;
     fields.uuids128 = (ble_uuid128_t *)&s_svc_uuid;
@@ -887,7 +964,7 @@ static void advertise(void)
     int rc = ble_gap_adv_set_fields(&fields);
     if (rc != 0) {
         ESP_LOGE(TAG, "adv fields: %d", rc);
-        return;
+        return false;
     }
 
     struct ble_hs_adv_fields rsp = {0};
@@ -898,7 +975,7 @@ static void advertise(void)
     rc = ble_gap_adv_rsp_set_fields(&rsp);
     if (rc != 0) {
         ESP_LOGE(TAG, "scan rsp fields: %d", rc);
-        return;
+        return false;
     }
 
     struct ble_gap_adv_params params = {0};
@@ -907,7 +984,9 @@ static void advertise(void)
     rc = ble_gap_adv_start(s_own_addr_type, NULL, BLE_HS_FOREVER, &params, gap_event, NULL);
     if (rc != 0 && rc != BLE_HS_EALREADY) {
         ESP_LOGE(TAG, "adv start: %d", rc);
+        return false;
     }
+    return true;
 }
 
 static void on_sync(void)
@@ -915,7 +994,9 @@ static void on_sync(void)
     ble_hs_util_ensure_addr(0);
     ble_hs_id_infer_auto(0, &s_own_addr_type);
     const int rc = ble_npl_callout_reset(&s_auth_timer, ble_npl_time_ms_to_ticks32(1000));
+    s_auth_timer_running = rc == 0;
     if (rc != 0) ESP_LOGE(TAG, "authentication timer failed: %d", rc);
+    update_pairing_availability();
     advertise();
     ESP_LOGI(TAG, "advertising as %s", ble_svc_gap_device_name());
 }
@@ -923,6 +1004,10 @@ static void on_sync(void)
 static void on_reset(int reason)
 {
     ESP_LOGW(TAG, "host reset: %d", reason);
+    ble_npl_callout_stop(&s_auth_timer);
+    s_auth_timer_running = false;
+    if (pairing_window_cancel(&s_pairing_window)) ui_hide_pairing();
+    ui_set_pairing_available(false);
 }
 
 static void host_task(void *param)
@@ -956,6 +1041,8 @@ void ble_init(const ble_callbacks_t *callbacks, const char *name)
     ble_npl_event_init(&s_reset_event, reset_event_cb, NULL);
     ble_npl_event_init(&s_name_event, name_event_cb, NULL);
     ble_npl_event_init(&s_notify_event, notify_event_cb, NULL);
+    ble_npl_event_init(&s_pair_new_event, pair_new_event_cb, NULL);
+    ble_npl_event_init(&s_pair_cancel_event, pair_cancel_event_cb, NULL);
     ble_npl_callout_init(&s_auth_timer, nimble_port_get_dflt_eventq(), auth_timer_cb, NULL);
 
     ble_svc_gap_init();

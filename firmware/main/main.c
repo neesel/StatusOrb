@@ -572,6 +572,12 @@ static void handle_gesture(ui_gesture_t g)
     case UI_GESTURE_RESET_PAIRING:
         ble_reset_pairing();
         break;
+    case UI_GESTURE_PAIR_NEW:
+        ble_pair_new_device();
+        break;
+    case UI_GESTURE_CANCEL_PAIRING:
+        ble_cancel_pair_new_device();
+        break;
     }
 }
 
