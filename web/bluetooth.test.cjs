@@ -7,6 +7,7 @@ const { test } = require('node:test');
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const source = html.slice(html.indexOf('const Ble = {'), html.indexOf('const Coin = {'));
 const coinSource = html.slice(html.indexOf('const Coin = {'), html.indexOf('const OAuth = {'));
+const spotifySource = html.slice(html.indexOf('const Spotify = {'), html.indexOf('const M365 = {'));
 
 function pomoHarness() {
   const messages = [];
@@ -36,8 +37,35 @@ test('browser starts the next short and long breaks without replacing them with 
     coin.event({ type: 'pomo', state: 'done', duration, remaining: duration, phase, round });
     assert.equal(nodes.get('pomoStatus').textContent, `Next: ${label} ${round}/4`);
     await coin.pomoCommand();
-    assert.deepEqual(messages.at(-1), { type: 'pomo', cmd: 'start', minutes: duration / 60 });
+    assert.deepEqual(messages.at(-1), { type: 'pomo', cmd: 'start' });
   }
+});
+
+test('configures all cycle durations without overwriting unsaved edits', async () => {
+  const { coin, nodes, messages } = pomoHarness();
+  const event = { type: 'pomo', state: 'idle', duration: 1500, remaining: 1500,
+    phase: 'focus', round: 1, focus: 25, short_break: 5, long_break: 15 };
+  coin.event(event);
+  assert.equal(nodes.get('pomoConfig').hidden, false);
+  assert.equal(nodes.get('pomoFocus').value, 25);
+  nodes.get('pomoFocus').value = '40';
+  nodes.get('pomoShort').value = '7';
+  coin.pomoConfigDirty = true;
+  coin.event(event);
+  assert.equal(nodes.get('pomoFocus').value, '40');
+  await coin.configurePomo();
+  assert.deepEqual(messages.at(-1), { type: 'pomo', cmd: 'configure', focus: 40, short_break: 7, long_break: 15 });
+  coin.event({ ...event, focus: 40, short_break: 7 });
+  assert.equal(nodes.get('pomoFocus').value, 40);
+});
+
+test('rejects invalid cycle durations without sending them', async () => {
+  const { coin, nodes, messages } = pomoHarness();
+  coin.event({ type: 'pomo', state: 'idle', duration: 1500, remaining: 1500,
+    phase: 'focus', round: 1, focus: 25, short_break: 5, long_break: 15 });
+  nodes.get('pomoShort').value = '1.5';
+  await assert.rejects(coin.configurePomo(), /whole minutes/);
+  assert.equal(messages.length, 0);
 });
 
 test('browser duration edits and older firmware retain their existing start behavior', async () => {
@@ -49,6 +77,37 @@ test('browser duration edits and older firmware retain their existing start beha
   coin.event({ type: 'pomo', state: 'paused', duration: 2400, remaining: 1200, phase: 'focus', round: 2 });
   await coin.pomoCommand();
   assert.deepEqual(messages.at(-1), { type: 'pomo', cmd: 'start' });
+});
+
+test('miniplayer sends pause and next commands and reflects playback availability', async () => {
+  const nodes = new Map();
+  const requests = [];
+  const context = vm.createContext({
+    storage: { get: () => ({}) },
+    Ble: { ready: true },
+    Ui: { status() {} },
+    OAuth: { async fetch(_provider, url, options) {
+      requests.push({ url, method: options.method });
+      return { ok: true };
+    } },
+    $: key => {
+      if (!nodes.has(key)) nodes.set(key, { setAttribute(name, value) { this[name] = value; } });
+      return nodes.get(key);
+    },
+  });
+  vm.runInContext(`${spotifySource}; globalThis.Spotify = Spotify;`, context);
+  const spotify = context.Spotify;
+  spotify.requestPoll = () => {};
+  spotify.hasPlayback = true;
+  spotify.playing = true;
+  spotify.renderControls();
+  assert.equal(nodes.get('playerToggle')['aria-label'], 'Pause');
+  assert.equal(nodes.get('playerToggle').disabled, false);
+  await spotify.command('toggle');
+  await spotify.command('next');
+  assert.deepEqual(requests.map(r => [r.url.split('/').at(-1), r.method]), [['pause', 'PUT'], ['next', 'POST']]);
+  spotify.disconnected();
+  assert.equal(nodes.get('playerNext').disabled, true);
 });
 
 function harness(mtu, reportedMtu = mtu, subscriptionMtu = null) {
@@ -100,7 +159,7 @@ function harness(mtu, reportedMtu = mtu, subscriptionMtu = null) {
       task(promise, message) { promise.catch(error => errors.push([message, error])); },
     },
     Coin: { render() {}, disconnected() {}, event() {} },
-    Spotify: { resync() {} },
+    Spotify: { resync() {}, disconnected() {} },
     M365: { evaluate() {} },
     setTimeout,
     clearTimeout,

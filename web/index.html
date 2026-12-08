@@ -26,10 +26,27 @@ main {
   margin: auto;
   padding: 25px 20px 50px;
 }
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
 h1 {
   font-size: 26px;
-  margin: 0 0 22px;
+  margin: 0;
   letter-spacing: -0.03em;
+}
+.settings-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+}
+.settings-button svg {
+  width: 24px;
+  height: 24px;
 }
 h2 {
   font-size: 16px;
@@ -77,18 +94,33 @@ input:disabled {
 .now {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   min-height: 70px;
 }
 .cover {
-  width: 64px;
-  height: 64px;
+  flex: 0 0 100px;
+  width: 100px;
+  height: 100px;
   background: #292b32;
   border-radius: 9px;
   object-fit: cover;
 }
 .track {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
+}
+.player-button {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: 50%;
+}
+.player-button svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
 }
 .track strong,
 .track span {
@@ -191,6 +223,24 @@ input:disabled {
   border: 0;
   color: inherit;
 }
+.pomo-durations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pomo-durations label {
+  font-size: 12px;
+  color: #c5c6cd;
+}
+.pomo-durations input {
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid #424550;
+  border-radius: 8px;
+  background: #111216;
+  color: inherit;
+}
 .actions {
   display: flex;
   gap: 8px;
@@ -242,7 +292,7 @@ input:disabled {
 }
 .bottom {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 10px;
 }
 details {
@@ -312,8 +362,9 @@ a {
 </style>
 </head>
 <body><main>
-<h1>StatusOrb</h1>
+<div class="page-head"><h1>StatusOrb</h1><button id="settingsToggle" class="settings-button" type="button" aria-label="Settings" aria-controls="settingsPanel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M19.07 4.93l-2.12 2.12M7.05 16.95l-2.12 2.12"></path><circle cx="12" cy="12" r="7"></circle></svg></button></div>
 <div id="warning" class="warning" hidden></div><div id="mtuWarning" class="warning" hidden></div>
+<div id="settingsPanel" hidden>
 <details class="card" id="guide" open><summary>Set up your StatusOrb</summary>
 <p class="muted">1. Connect the orb and enter the six-digit code shown on its display when your device asks.</p>
 <button id="guideConnect" class="small-button">Connect Orb</button>
@@ -321,18 +372,20 @@ a {
 <label for="orbName">Orb name</label> <input id="orbName" type="text" maxlength="17" disabled>
 <button id="saveName" class="small-button" disabled>Save name</button><div id="nameStatus" class="muted" role="status"></div>
 <p class="muted">3. Optionally connect Spotify.</p><button id="guideSpotify" class="small-button">Connect Spotify</button>
-<p class="muted">4. Optionally sign in to Microsoft 365, then enable “Calendar controls colour” below.</p><button id="guideCalendar" class="small-button">Microsoft sign-in</button>
+<p class="muted">4. Optionally sign in to Microsoft 365, then enable “Calendar controls colour” in the calendar settings.</p><button id="guideCalendar" class="small-button">Microsoft sign-in</button>
 <p class="muted">Bluetooth pairing belongs to your computer or phone. To clear all paired devices, hold the orb during startup for 3 seconds, then forget the old pairing in each device's Bluetooth settings.</p>
 <button id="guideDone" class="small-button">Done</button></details>
-<div class="now"><img id="cover" class="cover" alt="Album cover" hidden><div id="coverPlaceholder" class="cover" aria-hidden="true"></div><div class="track"><strong id="trackTitle">Nothing playing</strong><span id="trackArtist" class="muted">Connect Spotify to begin</span></div></div>
+<section class="card" aria-labelledby="spotifyHeading"><div class="card-head"><h2 id="spotifyHeading">Spotify</h2></div><p class="muted">Playback controls require Spotify Premium.</p><button id="spotifyAuth" class="spotify-button">Connect Spotify</button> <button id="spotifySignout" class="small-button">Sign out of Spotify</button></section>
+<section class="card" aria-labelledby="calendarHeading"><div class="card-head"><h2 id="calendarHeading">Microsoft 365 calendar</h2><span id="calendarStatus" class="muted">Not signed in</span></div><div id="calendarInfo" class="calendar-line muted calendar-info">Sign in to sync your availability.</div><label class="toggle">Calendar controls colour <input id="auto" type="checkbox" disabled></label><label class="toggle">Show booking on busy screen <input id="showBooking" type="checkbox"></label><p class="muted">Shows the current busy booking title and time remaining on the orb. Requires updated firmware. Titles are visible to people nearby.</p><div id="override" hidden><div id="overrideText" class="muted"></div><button id="resumeAuto" class="small-button">Resume auto</button></div><button id="calendarAuth" class="small-button">Sign in to Microsoft 365</button></section>
+<details><summary>Settings</summary><p class="muted redirect">Redirect URI: <span id="redirect"></span></p><button id="copyRedirect" class="small-button">Copy redirect URI</button><p class="muted">Register the exact URI above. Spotify requires 127.0.0.1 rather than localhost for HTTP redirects. Spotify playback controls require Premium.</p><button id="forget" class="small-button">Forget coin</button></details>
+<details><summary>Log</summary><div id="log" role="log"></div></details>
+</div>
+<div class="now" aria-label="Spotify miniplayer"><img id="cover" class="cover" alt="Album cover" hidden><div id="coverPlaceholder" class="cover" aria-hidden="true"></div><div class="track"><strong id="trackTitle">Nothing playing</strong><span id="trackArtist" class="muted">Connect Spotify to begin</span></div><button id="playerToggle" class="player-button" type="button" aria-label="Play" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playerToggleIcon" d="M8 5v14l11-7z"></path></svg></button><button id="playerNext" class="player-button" type="button" aria-label="Next track" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14l10-7zm11 0h2v14h-2z"></path></svg></button></div>
 <div class="coin-wrap"><button id="border" class="coin" disabled aria-label="Toggle border colour"><span id="coinLabel" class="coin-label">Disconnected</span></button></div>
 <div class="toggles"><label class="toggle">Pulse <input id="pulse" type="checkbox" disabled></label><label class="toggle">Flip display 180° <input id="flip" type="checkbox" disabled></label></div>
-<section class="card" aria-labelledby="pomoHeading"><div class="card-head"><h2 id="pomoHeading">Pomodoro</h2><span id="pomoStatus" class="muted">Idle</span></div><div id="timer" class="timer">25:00</div><div class="stepper"><button id="minus" disabled aria-label="Decrease minutes">−</button><input id="minutes" type="number" min="1" max="180" value="25" disabled aria-label="Pomodoro minutes"><span class="muted">min</span><button id="plus" disabled aria-label="Increase minutes">+</button></div><div class="actions"><button id="pomoAction" class="primary" disabled>Start</button><button id="pomoReset" disabled>Reset</button></div></section>
-<section class="card" aria-labelledby="calendarHeading"><div class="card-head"><h2 id="calendarHeading">Microsoft 365 calendar</h2><span id="calendarStatus" class="muted">Not signed in</span></div><div id="calendarInfo" class="calendar-line muted calendar-info">Sign in to sync your availability.</div><label class="toggle">Calendar controls colour <input id="auto" type="checkbox" disabled></label><label class="toggle">Show booking on busy screen <input id="showBooking" type="checkbox"></label><p class="muted">Shows the current busy booking title and time remaining on the orb. Requires updated firmware. Titles are visible to people nearby.</p><div id="override" hidden><div id="overrideText" class="muted"></div><button id="resumeAuto" class="small-button">Resume auto</button></div><button id="calendarAuth" class="small-button">Sign in to Microsoft 365</button></section>
+<section class="card" aria-labelledby="pomoHeading"><div class="card-head"><h2 id="pomoHeading">Pomodoro</h2><span id="pomoStatus" class="muted">Idle</span></div><div id="timer" class="timer">25:00</div><div id="legacyMinutes" class="stepper"><button id="minus" disabled aria-label="Decrease minutes">−</button><input id="minutes" type="number" min="1" max="180" value="25" disabled aria-label="Pomodoro minutes"><span class="muted">min</span><button id="plus" disabled aria-label="Increase minutes">+</button></div><form id="pomoConfig" hidden><div class="pomo-durations"><label>Focus (min)<input id="pomoFocus" type="number" min="1" max="180" step="1" required disabled></label><label>Short break (min)<input id="pomoShort" type="number" min="1" max="180" step="1" required disabled></label><label>Long break (min)<input id="pomoLong" type="number" min="1" max="180" step="1" required disabled></label></div><div class="actions"><button id="pomoSave" type="submit" disabled>Save durations</button></div><div id="pomoConfigStatus" class="muted" role="status"></div></form><div class="actions"><button id="pomoAction" class="primary" disabled>Start</button><button id="pomoReset" disabled>Reset</button></div></section>
 <div class="status-row"><div class="status"><div class="status-title"><i id="displayDot" class="dot"></i>Display</div><div id="displayDetail" class="status-detail">Disconnected</div></div><div class="status"><div class="status-title"><i id="spotifyDot" class="dot"></i>Spotify</div><div id="spotifyDetail" class="status-detail">Not signed in</div></div><div class="status"><div class="status-title"><i id="m365Dot" class="dot"></i>Microsoft 365</div><div id="m365Detail" class="status-detail">Not signed in</div></div></div>
-<div class="bottom"><button id="connect" class="primary">Connect Orb</button><button id="spotifyAuth" class="spotify-button">Connect Spotify</button></div>
-<details><summary>Settings</summary><p class="muted redirect">Redirect URI: <span id="redirect"></span></p><button id="copyRedirect" class="small-button">Copy redirect URI</button><p class="muted">Register the exact URI above. Spotify requires 127.0.0.1 rather than localhost for HTTP redirects. Spotify playback controls require Premium.</p><button id="forget" class="small-button">Forget coin</button><button id="spotifySignout" class="small-button">Sign out of Spotify</button></details>
-<details><summary>Log</summary><div id="log" role="log"></div></details>
+<div class="bottom"><button id="connect" class="primary">Connect Orb</button></div>
 </main><script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -428,6 +481,7 @@ const Ble = {
     Ble.generation++;
     Ble.wake();
     Coin.disconnected();
+    Spotify.disconnected();
     $('mtuWarning').hidden = true;
     if (storage.get('spotifyToken')) Ui.status('spotify', 'work', 'Waiting for display');
     Ui.status('display', 'work', 'Reconnecting…');
@@ -705,6 +759,7 @@ const Ble = {
       else Ui.log('Browser cannot revoke this device; remove it in browser Bluetooth settings.');
     }
     Coin.disconnected();
+    Spotify.disconnected();
     $('mtuWarning').hidden = true;
     Ui.status('display', 'off', 'Disconnected');
   },
@@ -732,6 +787,8 @@ const Coin = {
   pomoEnabled: true,
   bookingSupported: false,
   pomo: null,
+  pomoConfigDirty: false,
+  pomoConfigSaving: false,
   minutes: Math.max(1, Math.min(180, Number(storage.get('minutes', 25)) || 25)),
 
   event(e) {
@@ -758,8 +815,18 @@ const Coin = {
         at: performance.now(),
         phase: e.phase,
         round: e.round,
+        focus: e.focus,
+        short_break: e.short_break,
+        long_break: e.long_break,
       };
-      if (e.phase) this.minutes = Math.max(1, Math.min(180, Math.round(e.duration / 60)));
+      if (this.hasPomoConfig() && !this.pomoConfigDirty) {
+        $('pomoFocus').value = e.focus;
+        $('pomoShort').value = e.short_break;
+        $('pomoLong').value = e.long_break;
+      }
+    } else if (e.type === 'pomo_config' && e.ok === false) {
+      $('pomoConfigStatus').textContent = 'The orb rejected the durations.';
+      Ui.log('The orb rejected the Pomodoro durations');
     }
     this.render();
     if (e.type === 'hello' || e.type === 'border') M365.evaluate();
@@ -768,6 +835,9 @@ const Coin = {
   disconnected() {
     this.color = null;
     this.pomo = null;
+    this.pomoConfigDirty = false;
+    this.pomoConfigSaving = false;
+    $('pomoConfigStatus').textContent = '';
     this.bookingSupported = false;
     M365.pending = null;
     this.render();
@@ -790,10 +860,15 @@ const Coin = {
       : 'Disconnected';
     $('pulse').checked = this.pulse;
     $('flip').checked = this.flip;
-    for (const id of ['pulse', 'flip', 'minus', 'plus', 'minutes', 'pomoAction', 'pomoReset'])
+    for (const id of ['pulse', 'flip', 'minus', 'plus', 'minutes', 'pomoAction', 'pomoReset', 'pomoFocus', 'pomoShort', 'pomoLong', 'pomoSave'])
       $(id).disabled = !ready;
-    for (const id of ['minus', 'plus', 'minutes', 'pomoAction', 'pomoReset'])
+    for (const id of ['minus', 'plus', 'minutes', 'pomoAction', 'pomoReset', 'pomoFocus', 'pomoShort', 'pomoLong', 'pomoSave'])
       $(id).disabled ||= !this.pomoEnabled;
+    const configAvailable = this.hasPomoConfig();
+    $('legacyMinutes').hidden = !!this.pomo?.phase;
+    $('pomoConfig').hidden = !configAvailable;
+    for (const id of ['pomoFocus', 'pomoShort', 'pomoLong', 'pomoSave'])
+      $(id).disabled ||= !configAvailable || this.pomoConfigSaving;
     $('minutes').value = this.minutes;
     const p = this.pomo;
     let remaining = p
@@ -815,6 +890,36 @@ const Coin = {
     this.render();
   },
 
+  hasPomoConfig() {
+    return !!this.pomo?.phase && ['focus', 'short_break', 'long_break'].every(
+      key => Number.isInteger(this.pomo[key]) && this.pomo[key] >= 1 && this.pomo[key] <= 180,
+    );
+  },
+
+  async configurePomo() {
+    if (!Ble.ready || !this.pomoEnabled || !this.hasPomoConfig() || this.pomoConfigSaving)
+      throw new Error('Pomodoro configuration is unavailable');
+    const values = ['pomoFocus', 'pomoShort', 'pomoLong'].map(id => Number($(id).value));
+    if (values.some(value => !Number.isInteger(value) || value < 1 || value > 180))
+      throw new Error('Durations must be whole minutes between 1 and 180');
+    this.pomoConfigSaving = true;
+    this.pomoConfigDirty = false;
+    $('pomoConfigStatus').textContent = 'Saving durations…';
+    this.render();
+    try {
+      await Ble.send({ type: 'pomo', cmd: 'configure', focus: values[0], short_break: values[1], long_break: values[2] });
+      if ($('pomoConfigStatus').textContent === 'Saving durations…')
+        $('pomoConfigStatus').textContent = 'Sent to orb.';
+    } catch (e) {
+      this.pomoConfigDirty = true;
+      $('pomoConfigStatus').textContent = `Could not save durations: ${e.message}`;
+      throw e;
+    } finally {
+      this.pomoConfigSaving = false;
+      this.render();
+    }
+  },
+
   async toggleBorder() {
     if (!this.color) return;
     const color = this.color === 'red' ? 'green' : 'red';
@@ -825,7 +930,7 @@ const Coin = {
   async pomoCommand() {
     const state = this.pomo?.state || 'idle';
     const msg = { type: 'pomo', cmd: state === 'running' ? 'pause' : 'start' };
-    if (state === 'idle' || state === 'done') msg.minutes = this.minutes;
+    if (!this.pomo?.phase && (state === 'idle' || state === 'done')) msg.minutes = this.minutes;
     await Ble.send(msg);
   },
 };
@@ -1000,6 +1105,8 @@ const Spotify = {
   lastSent: null,
   needsSync: true,
   playing: false,
+  hasPlayback: false,
+  commandPending: 0,
   revision: 0,
   session: 0,
   coverUrl: null,
@@ -1012,11 +1119,26 @@ const Spotify = {
     this.lastSent = null;
     this.needsSync = true;
     this.playing = false;
+    this.hasPlayback = false;
     Ui.status('spotify', 'off', 'Not signed in');
     $('spotifyAuth').textContent = 'Connect Spotify';
     $('trackTitle').textContent = 'Nothing playing';
     $('trackArtist').textContent = 'Connect Spotify to begin';
     this.showCover(null);
+    this.renderControls();
+  },
+
+  disconnected() {
+    this.hasPlayback = false;
+    this.renderControls();
+  },
+
+  renderControls() {
+    const disabled = !Ble.ready || !storage.get('spotifyToken') || !this.hasPlayback || this.commandPending > 0;
+    $('playerToggle').disabled = disabled;
+    $('playerNext').disabled = disabled;
+    $('playerToggle').setAttribute('aria-label', this.playing ? 'Pause' : 'Play');
+    $('playerToggleIcon').setAttribute('d', this.playing ? 'M6 5h4v14H6zm8 0h4v14h-4z' : 'M8 5v14l11-7z');
   },
 
   showCover(url) {
@@ -1066,6 +1188,8 @@ const Spotify = {
           this.needsSync = false;
         }
         this.playing = false;
+        this.hasPlayback = false;
+        this.renderControls();
         $('trackTitle').textContent = 'Nothing playing';
         $('trackArtist').textContent = 'No active playback';
         this.showCover(null);
@@ -1083,6 +1207,8 @@ const Spotify = {
         ),
       );
       this.playing = playing;
+      this.hasPlayback = true;
+      this.renderControls();
       const artist = (item.artists || []).map(a => a.name).join(', ');
       $('trackTitle').textContent = item.name || 'Unknown track';
       $('trackArtist').textContent = artist || 'Unknown artist';
@@ -1184,15 +1310,27 @@ const Spotify = {
       method = 'PUT';
       path = this.playing ? 'pause' : 'play';
     } else return;
-    const r = await OAuth.fetch('spotify', 'https://api.spotify.com/v1/me/player/' + path, {
-      method,
-    });
-    if (r.status === 403) {
-      Ui.status('spotify', 'work', 'Playback controls require Spotify Premium');
-      throw new Error('Playback controls require Spotify Premium (403)');
+    this.commandPending++;
+    this.renderControls();
+    try {
+      const r = await OAuth.fetch('spotify', 'https://api.spotify.com/v1/me/player/' + path, {
+        method,
+      });
+      if (r.status === 403) {
+        Ui.status('spotify', 'work', 'Playback controls require Spotify Premium');
+        throw new Error('Playback controls require Spotify Premium (403)');
+      }
+      if (!r.ok) {
+        throw new Error(`Spotify control HTTP ${r.status}`);
+      }
+      this.requestPoll();
+    } catch (e) {
+      Ui.status('spotify', 'work', e.message);
+      throw e;
+    } finally {
+      this.commandPending--;
+      this.renderControls();
     }
-    if (!r.ok) throw new Error(`Spotify control HTTP ${r.status}`);
-    this.requestPoll();
   },
 };
 const M365 = {
@@ -1440,6 +1578,11 @@ const M365 = {
   },
 };
 $('redirect').textContent = redirect;
+$('settingsToggle').addEventListener('click', () => {
+  const panel = $('settingsPanel');
+  panel.hidden = !panel.hidden;
+  $('settingsToggle').setAttribute('aria-expanded', String(!panel.hidden));
+});
 $('copyRedirect').addEventListener('click', () =>
   Ui.task(
     navigator.clipboard.writeText(redirect).then(() => Ui.log('Redirect URI copied')),
@@ -1490,6 +1633,15 @@ for (const key of ['pulse', 'flip'])
 $('minus').addEventListener('click', () => Coin.setMinutes(Coin.minutes - 1));
 $('plus').addEventListener('click', () => Coin.setMinutes(Coin.minutes + 1));
 $('minutes').addEventListener('change', () => Coin.setMinutes($('minutes').value));
+for (const id of ['pomoFocus', 'pomoShort', 'pomoLong'])
+  $(id).addEventListener('input', () => {
+    Coin.pomoConfigDirty = true;
+    $('pomoConfigStatus').textContent = '';
+  });
+$('pomoConfig').addEventListener('submit', event => {
+  event.preventDefault();
+  Ui.task(Coin.configurePomo(), 'Pomodoro configuration failed');
+});
 $('pomoAction').addEventListener('click', () =>
   Ui.task(Coin.pomoCommand(), 'Pomodoro command failed'),
 );
@@ -1510,6 +1662,8 @@ $('spotifySignout').addEventListener('click', () => {
   storage.del('spotifyToken');
   Spotify.signedOut();
 });
+for (const [id, command] of [['playerToggle', 'toggle'], ['playerNext', 'next']])
+  $(id).addEventListener('click', () => Ui.task(Spotify.command(command), 'Spotify command failed'));
 $('calendarAuth').addEventListener('click', () => {
   if (storage.get('m365Token')) M365.signOut();
   else Ui.task(OAuth.begin('m365'), 'Microsoft 365 sign-in failed');
