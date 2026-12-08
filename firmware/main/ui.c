@@ -275,6 +275,7 @@ static void pomo_show_state(void)
 }
 
 static void set_screen(ui_screen_t screen);
+static void apply_border(void);
 
 /* Called from the tick: redraws the countdown each second and detects the end. */
 static void update_pomo(void)
@@ -282,11 +283,13 @@ static void update_pomo(void)
     const uint32_t rem = pomo_remaining();
     if (s.pomodoro.state == UI_POMO_RUNNING && rem == 0) {
         ESP_LOGI(TAG, "pomodoro done");
-        s.pomodoro.state = UI_POMO_DONE;
-        pomo_cycle_advance(&s.cycle);
+        const bool completed = pomo_cycle_advance(&s.cycle);
+        s.pomodoro.state = completed ? UI_POMO_DONE : UI_POMO_RUNNING;
         s.pomodoro.duration_s = s.cycle.minutes[s.cycle.phase] * 60u;
         s.pomodoro.remaining_s = s.pomodoro.duration_s;
+        if (!completed) s.pomodoro.end_at_us = esp_timer_get_time() + (int64_t)s.pomodoro.duration_s * 1000000;
         pomo_show_state();
+        apply_border();
         set_screen(UI_SCREEN_POMO);
         emit(UI_GESTURE_POMO);
         return;
@@ -340,6 +343,7 @@ static void pomo_do(ui_pomo_cmd_t cmd, uint16_t minutes)
         break;
     }
     pomo_show_state();
+    apply_border();
 }
 
 /* ---------- clock ---------- */
@@ -424,9 +428,19 @@ static void update_fill_pulse(void)
     start_pulse(s.fill, brightness_cb, UI_BRIGHTNESS_PCT, FILL_PULSE_MIN_PCT);
 }
 
+static ui_border_t displayed_border(void)
+{
+    const pomo_color_t color = pomo_color(s.cycle.phase, s.pomodoro.state == UI_POMO_RUNNING);
+    if (color == POMO_COLOR_RED) return UI_BORDER_RED;
+    if (color == POMO_COLOR_GREEN) return UI_BORDER_GREEN;
+    return s.border;
+}
+
+static void update_booking(void);
+
 static void apply_border(void)
 {
-    const lv_color_t c = s.border == UI_BORDER_GREEN ? COLOR_GREEN : COLOR_RED;
+    const lv_color_t c = displayed_border() == UI_BORDER_GREEN ? COLOR_GREEN : COLOR_RED;
     lv_obj_set_style_bg_color(s.fill, c, 0);
     lv_obj_set_style_border_color(s.ring, c, 0);
     lv_anim_delete(s.ring, ring_opa_cb);
@@ -435,12 +449,13 @@ static void apply_border(void)
         start_pulse(s.ring, ring_opa_cb, LV_OPA_COVER, PULSE_MIN_OPA);
     }
     update_fill_pulse();
+    update_booking();
 }
 
 static void update_booking(void)
 {
     const int64_t now = esp_timer_get_time();
-    const bool active = s.connected && s.border == UI_BORDER_RED &&
+    const bool active = s.connected && displayed_border() == UI_BORDER_RED &&
         now < s.booking_end_us && now < s.booking_expires_us;
     set_visible(s.booking, active && fill_shown());
     if (!active) return;

@@ -11,11 +11,11 @@ int main(void)
         for (int round = 1; round <= 4; round++) {
             assert(cycle.phase == POMO_FOCUS && cycle.round == round);
             assert(cycle.minutes[cycle.phase] == 25);
-            pomo_cycle_advance(&cycle);
+            assert(!pomo_cycle_advance(&cycle));
             assert(cycle.round == round);
             assert(cycle.phase == (round == 4 ? POMO_LONG_BREAK : POMO_SHORT_BREAK));
             assert(cycle.minutes[cycle.phase] == (round == 4 ? 15 : 5));
-            pomo_cycle_advance(&cycle);
+            assert(pomo_cycle_advance(&cycle) == (round == 4));
         }
     }
     assert(cycle.phase == POMO_FOCUS && cycle.round == 1);
@@ -26,6 +26,12 @@ int main(void)
     assert(pomo_minutes_valid(1));
     assert(pomo_minutes_valid(180));
     assert(!pomo_minutes_valid(181));
+    assert(pomo_color(POMO_FOCUS, true) == POMO_COLOR_RED);
+    assert(pomo_color(POMO_SHORT_BREAK, true) == POMO_COLOR_GREEN);
+    assert(pomo_color(POMO_LONG_BREAK, true) == POMO_COLOR_GREEN);
+    assert(pomo_color(POMO_FOCUS, false) == POMO_COLOR_NONE);
+    assert(pomo_color(POMO_SHORT_BREAK, false) == POMO_COLOR_NONE);
+    assert(pomo_color(POMO_LONG_BREAK, false) == POMO_COLOR_NONE);
     puts("Pomodoro cycle tests passed");
     return 0;
 }

@@ -183,10 +183,14 @@ Browser booking selection, refresh/clear behavior and UTF-8 message sizing can b
 
 Pomodoro runs four focus blocks, with a short break after each of the first three and one long
 break after the fourth. Defaults are 25 / 5 / 15 minutes. Tap the duration buttons in the app to
-configure each (1–180 minutes); these durations are saved on the orb. Finishing a phase shows the
-next phase and waits for Start or a left swipe on the orb. Reset returns to focus block 1; after
-the long break a new cycle begins, again waiting for Start. Editing durations does not alter a
+configure each (1–180 minutes); these durations are saved on the orb. Phases advance automatically
+through one cycle; after the long break the next cycle waits for Start or a left swipe on the orb.
+Reset returns to focus block 1. Editing durations does not alter a
 running or paused countdown. The browser's duration control edits the current phase.
+While a phase is running, its colour temporarily overrides the screen and ring: red for focus,
+green for breaks. Pausing, resetting, disabling the timer or completing the cycle restores the
+normal colour; colour changes made during a phase are retained for then. The app and browser
+continue to show the normal colour setting. A booking is only shown when the displayed colour is red.
 The countdown updates locally. Disabling Pomodoro persists on the orb, hides the app controls,
 skips the orb screen and pauses a running timer. Re-enabling permits resuming it. The browser also
 disables timer controls when the orb reports this setting. The bridge synchronizes the orb clock

@@ -37,8 +37,8 @@
  *   {"type":"pomo","cmd":"reset"}            back to idle with the full duration
  *   {"type":"pomo","cmd":"configure","focus":n,"short_break":n,"long_break":n}
  *       durations are 1-180 minutes, persisted. An active/paused phase keeps its current duration.
- *       Four focus blocks alternate with three short breaks, then one long break. Completion
- *       advances to the next phase in "done" state with its full duration, awaiting start.
+ *       Four focus blocks alternate with three short breaks, then one long break. Phases advance
+ *       automatically; after the long break, focus block 1 waits in "done" state for start.
  *       Reset returns to focus block 1. Legacy set/start minutes configure the current phase.
  *       Every pomo command is answered with a "pomo" event.
  *   {"type":"booking","title":s,"remaining":seconds}
