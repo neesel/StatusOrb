@@ -1315,7 +1315,7 @@
             "managed_reqs": [],
             "managed_priv_reqs": [ "espressif__esp_jpeg", "lvgl__lvgl", "waveshare__esp32_s3_touch_amoled_1_32" ],
             "file": "D:/Code/skenmini/firmware/build/esp-idf/main/libmain.a",
-            "sources": [ "D:/Code/skenmini/firmware/main/main.c", "D:/Code/skenmini/firmware/main/ble.c", "D:/Code/skenmini/firmware/main/ui.c", "D:/Code/skenmini/firmware/main/cover.c", "D:/Code/skenmini/firmware/main/pomodoro.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_body.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_clock.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_small.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_title.c" ],
+            "sources": [ "D:/Code/skenmini/firmware/main/main.c", "D:/Code/skenmini/firmware/main/ble.c", "D:/Code/skenmini/firmware/main/ui.c", "D:/Code/skenmini/firmware/main/cover.c", "D:/Code/skenmini/firmware/main/pomodoro.c", "D:/Code/skenmini/firmware/main/pairing_window.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_body.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_clock.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_small.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_title.c" ],
             "include_dirs": [ "." ]
         },
         "mbedtls": {
