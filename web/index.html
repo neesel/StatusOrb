@@ -397,9 +397,9 @@ a {
 <p class="muted">Bluetooth pairing belongs to your computer or phone. To clear all paired devices, hold the orb during startup for 3 seconds, then forget the old pairing in each device's Bluetooth settings.</p>
 <button id="guideDone" class="small-button">Done</button></details>
 <section class="card" aria-labelledby="orbHeading"><div class="card-head"><h2 id="orbHeading">Orb connection</h2></div><p class="muted">Connect your orb over Bluetooth.</p><button id="connect" class="primary">Connect Orb</button></section>
-<section class="card" aria-labelledby="spotifyHeading"><div class="card-head"><h2 id="spotifyHeading">Spotify</h2></div><p class="muted">Playback controls require Spotify Premium.</p><button id="spotifyAuth" class="spotify-button">Connect Spotify</button> <button id="spotifySignout" class="small-button">Sign out of Spotify</button></section>
+<section class="card" aria-labelledby="spotifyHeading"><div class="card-head"><h2 id="spotifyHeading">Spotify</h2></div><p class="muted">Signing in grants playback access; it does not check your subscription. Spotify requires Premium when you use playback controls.</p><button id="spotifyAuth" class="spotify-button">Connect Spotify</button> <button id="spotifySignout" class="small-button">Sign out of Spotify</button></section>
 <section class="card" aria-labelledby="calendarHeading"><div class="card-head"><h2 id="calendarHeading">Microsoft 365 calendar</h2><span id="calendarStatus" class="muted">Not signed in</span></div><div id="calendarInfo" class="calendar-line muted calendar-info">Sign in to sync your availability.</div><label class="toggle">Calendar controls colour <input id="auto" type="checkbox" disabled></label><label class="toggle">Show booking on busy screen <input id="showBooking" type="checkbox"></label><p class="muted">Shows the current busy booking title and time remaining on the orb. Requires updated firmware. Titles are visible to people nearby.</p><div id="override" hidden><div id="overrideText" class="muted"></div><button id="resumeAuto" class="small-button">Resume auto</button></div><button id="calendarAuth" class="small-button">Sign in to Microsoft 365</button></section>
-<details><summary>Settings</summary><p class="muted redirect">Redirect URI: <span id="redirect"></span></p><button id="copyRedirect" class="small-button">Copy redirect URI</button><p class="muted">Register the exact URI above. Spotify requires 127.0.0.1 rather than localhost for HTTP redirects. Spotify playback controls require Premium.</p><button id="forget" class="small-button">Forget coin</button></details>
+<details><summary>Settings</summary><p class="muted redirect">Redirect URI: <span id="redirect"></span></p><button id="copyRedirect" class="small-button">Copy redirect URI</button><p class="muted">Register the exact URI above. Spotify requires 127.0.0.1 rather than localhost for HTTP redirects.</p><button id="forget" class="small-button">Forget coin</button></details>
 <details><summary>Log</summary><div id="log" role="log"></div></details>
 </div>
 <div class="now card" aria-label="Spotify miniplayer"><img id="cover" class="cover" alt="Album cover" hidden><div id="coverPlaceholder" class="cover" aria-hidden="true"></div><div class="track"><div id="trackTitleWrap" class="track-title" tabindex="-1"><strong id="trackTitle">Nothing playing</strong></div><span id="trackArtist" class="muted">Connect Spotify to begin</span></div><button id="playerToggle" class="player-button" type="button" aria-label="Play" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playerToggleIcon" d="M8 5v14l11-7z"></path></svg></button><button id="playerNext" class="player-button" type="button" aria-label="Next track" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14l10-7zm11 0h2v14h-2z"></path></svg></button></div>
@@ -474,27 +474,44 @@ const Ble = {
   retry: 0,
   retryTimer: null,
   connecting: false,
+  choosing: false,
   forgotten: false,
   nameTimer: null,
 
   async choose() {
     if (!navigator.bluetooth) throw new Error('Web Bluetooth is unavailable');
-    const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [UUID(1)] }] });
-    this.forgotten = false;
-    this.useDevice(device);
-    await this.connect();
-    storage.set('orbId', device.id);
+    if (this.choosing || this.connecting) return;
+    this.choosing = true;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    Coin.render();
+    try {
+      const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [UUID(1)] }] });
+      this.forgotten = false;
+      this.useDevice(device);
+      this.choosing = false;
+      await this.connect();
+      if (this.device === device && this.ready) storage.set('orbId', device.id);
+    } finally {
+      this.choosing = false;
+      if (!this.ready) this.schedule();
+      Coin.render();
+    }
   },
 
   useDevice(device) {
-    if (this.device && this.device !== device)
+    if (this.device && this.device !== device) {
       this.device.removeEventListener('gattserverdisconnected', this.disconnected);
+      if (this.device.gatt.connected) this.device.gatt.disconnect();
+      this.disconnected();
+    }
     this.device = device;
     device.removeEventListener('gattserverdisconnected', this.disconnected);
     device.addEventListener('gattserverdisconnected', this.disconnected);
   },
 
-  disconnected() {
+  disconnected(e) {
+    if (e && e.target !== Ble.device) return;
     Ble.ready = false;
     if (Ble.eventChar && Ble.eventHandler)
       Ble.eventChar.removeEventListener('characteristicvaluechanged', Ble.eventHandler);
@@ -511,7 +528,7 @@ const Ble = {
   },
 
   schedule() {
-    if (this.retryTimer || this.forgotten || !this.device) return;
+    if (this.retryTimer || this.forgotten || this.choosing || !this.device) return;
     const delay = Math.min(30000, 1000 * 2 ** Math.min(this.retry++, 5));
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
@@ -523,19 +540,43 @@ const Ble = {
   },
 
   async connect() {
-    if (this.connecting || this.ready || !this.device) return;
+    if (this.connecting || this.choosing || this.ready || !this.device) return;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = null;
     this.connecting = true;
     this.mtu = 23;
     this.mtuKnown = false;
     Ui.status('display', 'work', 'Connecting…');
     Coin.render();
+    const device = this.device;
+    const current = () => device === this.device && !this.forgotten;
+    let stage = 'connecting';
     try {
-      const device = this.device;
-      const server = await device.gatt.connect();
-      const service = await server.getPrimaryService(UUID(1));
+      let server, service;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (!current()) throw new Error('Connection cancelled');
+        stage = 'connecting';
+        server = await device.gatt.connect();
+        if (!current()) {
+          if (server.connected) server.disconnect();
+          throw new Error('Connection cancelled');
+        }
+        stage = 'discovering services';
+        try {
+          if (!server.connected) throw new Error('GATT disconnected before service discovery');
+          service = await server.getPrimaryService(UUID(1));
+          break;
+        } catch (e) {
+          if (!current() || server.connected || attempt > 0) throw e;
+          Ui.log('Bluetooth disconnected during service discovery; reconnecting once', e);
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+      }
+      stage = 'discovering characteristics';
       const ctrl = await service.getCharacteristic(UUID(2));
       const image = await service.getCharacteristic(UUID(3));
       const event = await service.getCharacteristic(UUID(4));
+      if (!current()) throw new Error('Connection cancelled');
       if (!this.eventHandler) this.eventHandler = e => this.event(e);
       if (this.eventChar)
         this.eventChar.removeEventListener('characteristicvaluechanged', this.eventHandler);
@@ -544,6 +585,7 @@ const Ble = {
       this.server = server;
       this.ctrl = ctrl;
       this.image = image;
+      stage = 'authenticating (enter the code shown on the orb)';
       const status = await event.readValue();
       try {
         this.setMtu(JSON.parse(dec.decode(new Uint8Array(status.buffer, status.byteOffset, status.byteLength))).mtu);
@@ -551,26 +593,36 @@ const Ble = {
         if (!(e instanceof SyntaxError)) throw e;
         Ui.log('Could not read Bluetooth MTU from the display', e);
       }
+      if (!current()) throw new Error('Connection cancelled');
+      stage = 'subscribing to events';
       await event.startNotifications();
       if (!server.connected || device !== this.device || this.forgotten)
         throw new Error('Connection closed');
       this.ready = true;
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
       this.retry = 0;
       this.generation++;
       Ui.status('display', 'on', 'Connected');
       this.showMtu();
       Coin.render();
+      stage = 'synchronizing';
       await this.send({ type: 'sync' });
       Ui.task(this.send({ type: 'client', name: 'Browser' }), 'Could not identify browser to the display');
       Ui.task(this.time(), 'Time sync failed');
       Spotify.resync();
       M365.evaluate();
     } catch (e) {
-      this.ready = false;
-      if (this.device?.gatt.connected) this.device.gatt.disconnect();
-      Ui.status('display', 'work', 'Connection failed; retrying');
-      this.schedule();
-      throw e;
+      if (current()) {
+        this.disconnected();
+        if (device.gatt.connected) device.gatt.disconnect();
+        Ui.status('display', 'work', `Failed while ${stage}; retrying. Check Bluetooth pairing.`);
+      }
+      throw new Error(`Bluetooth failed while ${stage}: ${e.message || e}. ${
+        current()
+          ? 'On Windows, pair StatusOrb in Bluetooth Settings using the code on the orb, then connect here. If either side forgot the bond, remove the stale pairing before pairing again. The orb allows two connected clients and four saved pairings.'
+          : 'Connection cancelled.'
+      }`, { cause: e });
     } finally {
       this.connecting = false;
       Coin.render();
@@ -790,6 +842,7 @@ const Ble = {
     if (!navigator.bluetooth?.getDevices) return;
     try {
       const devices = await navigator.bluetooth.getDevices();
+      if (this.choosing || this.device) return;
       const saved = storage.get('orbId');
       const candidates = devices.filter(d => d.name === 'StatusOrb' || d.name?.startsWith('StatusOrb - '));
       const device = saved ? devices.find(d => d.id === saved) : candidates.length === 1 ? candidates[0] : null;
@@ -867,11 +920,11 @@ const Coin = {
 
   render() {
     const ready = Ble.ready;
-    $('guideConnect').disabled = ready || Ble.connecting || !navigator.bluetooth;
+    $('guideConnect').disabled = ready || Ble.connecting || Ble.choosing || !navigator.bluetooth;
     $('orbName').disabled = !ready || !!Ble.nameTimer;
     $('saveName').disabled = !ready || !!Ble.nameTimer;
     const connect = $('connect');
-    connect.disabled = ready || Ble.connecting || !navigator.bluetooth;
+    connect.disabled = ready || Ble.connecting || Ble.choosing || !navigator.bluetooth;
     connect.textContent = ready ? 'Orb Connected' : Ble.connecting ? 'Connecting…' : 'Connect Orb';
     connect.classList.toggle('connected', ready);
     const button = $('border');

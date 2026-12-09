@@ -261,6 +261,10 @@ off for ten seconds, then on again (this temporarily disconnects other Bluetooth
 Pair StatusOrb in Windows Settings using the six-digit code displayed on the orb, then return to
 Edge or Chrome and connect from the web page; reload the page if it is stuck reconnecting.
 Once paired, the web page uses the Windows bond and does not need the code again.
+If Windows returns a disconnected GATT server during service discovery, the page reconnects once
+before resuming its normal backoff. The log identifies the failed connection stage and gives pairing
+guidance; this error alone does not distinguish an OS/bond problem from a peripheral disconnect.
+Opening the device picker pauses automatic reconnection until selection or cancellation.
 
 Older firmware remains unsecured until updated. Before distributing an updated client, flash the new
 firmware and verify pairing on the target phone/browser.
@@ -325,7 +329,7 @@ How a cover is transferred:
 
 The self-contained browser page connects to StatusOrb over Web Bluetooth and bridges Spotify playback, controls, covers, Pomodoro and display settings. It can also use Microsoft 365 calendar availability to control the ring. Use Chrome or Edge on a secure origin; OAuth redirects do not work from `file://`.
 
-Use the settings cog at the top of the page to connect the orb and access the setup guide, Spotify and Microsoft 365 sign-in, calendar settings, other settings and log. The miniplayer controls Spotify playback (Premium required). With cycle-capable firmware, the Pomodoro card configures focus, short-break and long-break durations on the orb; older firmware retains the single-duration control.
+Use the settings cog at the top of the page to connect the orb and access the setup guide, Spotify and Microsoft 365 sign-in, calendar settings, other settings and log. The miniplayer controls Spotify playback (Premium required). Sign-in grants OAuth permissions; the page does not check the account subscription, and successful sign-in does not guarantee playback control. Spotify enforces playback eligibility when commands are sent, and the page shows the API's error rather than assuming every rejection means Premium is missing. With cycle-capable firmware, the Pomodoro card configures focus, short-break and long-break durations on the orb; older firmware retains the single-duration control.
 
 If Spotify rejects a playback command, the miniplayer shows Spotify's error when available. A 403 can have causes other than the listener's subscription; an insufficient-scope error can be resolved by signing out and reconnecting Spotify to grant playback-control access.
 

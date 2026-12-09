@@ -144,7 +144,10 @@ test('Spotify reports restriction and non-JSON errors without assuming Premium i
 function harness(mtu, reportedMtu = mtu, subscriptionMtu = null) {
   const messages = [];
   const errors = [];
+  const statuses = [];
   const nodes = new Map();
+  const timers = new Map();
+  let nextTimer = 0;
   let eventHandler;
   const event = {
     addEventListener(_type, handler) { eventHandler = handler; },
@@ -173,7 +176,12 @@ function harness(mtu, reportedMtu = mtu, subscriptionMtu = null) {
       } };
     },
   };
-  const device = { gatt: { connected: true, async connect() { return server; }, disconnect() {} } };
+  const device = {
+    id: 'orb',
+    addEventListener() {},
+    removeEventListener() {},
+    gatt: { connected: true, async connect() { return server; }, disconnect() { this.connected = false; } },
+  };
   const context = vm.createContext({
     UUID: n => n,
     enc: new TextEncoder(),
@@ -185,20 +193,134 @@ function harness(mtu, reportedMtu = mtu, subscriptionMtu = null) {
       return nodes.get(key);
     },
     Ui: {
-      status() {},
+      status(...args) { statuses.push(args); },
       log(message, error) { errors.push([message, error]); },
       task(promise, message) { promise.catch(error => errors.push([message, error])); },
     },
     Coin: { render() {}, disconnected() {}, event() {} },
     Spotify: { resync() {}, disconnected() {} },
     M365: { evaluate() {} },
-    setTimeout,
-    clearTimeout,
+    setTimeout(fn, delay) {
+      const id = ++nextTimer;
+      timers.set(id, { fn, delay });
+      return id;
+    },
+    clearTimeout(id) { timers.delete(id); },
   });
   vm.runInContext(`${source}; globalThis.Ble = Ble;`, context);
   context.Ble.device = device;
-  return { context, messages, errors, nodes };
+  return { context, messages, errors, nodes, device, server, timers, statuses };
 }
+
+test('reconnects before discovering services when Windows returns a disconnected GATT server', async () => {
+  const { context, device, server, timers, errors } = harness(185);
+  let connections = 0;
+  device.gatt.connect = async () => {
+    server.connected = ++connections > 1;
+    return server;
+  };
+  const discover = server.getPrimaryService;
+  server.getPrimaryService = async () => {
+    assert.equal(server.connected, true);
+    return discover();
+  };
+  const connecting = context.Ble.connect();
+  await new Promise(setImmediate);
+  const retry = [...timers.values()].find(timer => timer.delay === 500);
+  assert.ok(retry);
+  retry.fn();
+  await connecting;
+  assert.equal(connections, 2);
+  assert.equal(context.Ble.ready, true);
+  assert.ok(errors.some(([message]) => /reconnecting once/.test(message)));
+  assert.equal([...timers.values()].filter(timer => timer.delay !== 500).length, 0);
+});
+
+test('reports the failing stage and pairing guidance when service discovery keeps disconnecting', async () => {
+  const { context, device, server, timers, statuses } = harness(185);
+  device.gatt.connect = async () => {
+    server.connected = true;
+    return server;
+  };
+  server.getPrimaryService = async () => {
+    server.connected = false;
+    throw new Error('GATT Server is disconnected. Cannot retrieve services.');
+  };
+  const connecting = context.Ble.connect();
+  const rejected = assert.rejects(connecting, /discovering services.*GATT Server is disconnected.*pair StatusOrb in Bluetooth Settings/);
+  await new Promise(setImmediate);
+  [...timers.values()].find(timer => timer.delay === 500).fn();
+  await rejected;
+  assert.equal(context.Ble.ready, false);
+  assert.equal(context.Ble.server, null);
+  assert.match(statuses.at(-1)[2], /discovering services.*Check Bluetooth pairing/);
+  assert.equal([...timers.values()].filter(timer => timer.delay === 1000).length, 1);
+});
+
+test('does not retry discovery errors on a still-connected server', async () => {
+  const { context, server, timers } = harness(185);
+  server.getPrimaryService = async () => { throw new Error('Service not found'); };
+  await assert.rejects(context.Ble.connect(), /Service not found/);
+  assert.equal([...timers.values()].some(timer => timer.delay === 500), false);
+});
+
+test('pauses automatic reconnect while choosing a device and resumes after cancellation', async () => {
+  const { context, timers } = harness(185);
+  let cancel;
+  context.navigator.bluetooth = {
+    requestDevice: () => new Promise((_resolve, reject) => { cancel = reject; }),
+  };
+  context.Ble.schedule();
+  assert.equal(timers.size, 1);
+  const choosing = context.Ble.choose();
+  assert.equal(timers.size, 0);
+  context.Ble.disconnected();
+  assert.equal(timers.size, 0);
+  cancel(new Error('User cancelled'));
+  await assert.rejects(choosing, /User cancelled/);
+  assert.equal(context.Ble.choosing, false);
+  assert.equal(timers.size, 1);
+});
+
+test('selecting a new orb replaces the old link and ignores its delayed disconnect event', async () => {
+  const { context, device, server, timers } = harness(185);
+  const selected = {
+    ...device, id: 'new-orb',
+    gatt: { connected: true, async connect() { return server; } },
+  };
+  const saved = [];
+  context.storage.set = (...args) => saved.push(args);
+  context.navigator.bluetooth = { requestDevice: async () => selected };
+  context.Ble.schedule();
+  await context.Ble.choose();
+  assert.equal(device.gatt.connected, false);
+  assert.equal(context.Ble.device, selected);
+  assert.equal(context.Ble.ready, true);
+  assert.equal(timers.size, 0);
+  assert.deepEqual(saved, [['orbId', 'new-orb']]);
+  context.Ble.disconnected({ target: device });
+  assert.equal(context.Ble.ready, true);
+  assert.equal(timers.size, 0);
+});
+
+test('forgetting an orb during connection does not discover services or reconnect it', async () => {
+  const { context, device, server, timers } = harness(185);
+  let finishConnect;
+  device.gatt.connect = () => new Promise(resolve => { finishConnect = resolve; });
+  let discoveries = 0;
+  server.getPrimaryService = async () => { discoveries++; };
+  let disconnects = 0;
+  server.disconnect = () => { disconnects++; };
+  context.storage.del = () => {};
+  const connecting = context.Ble.connect();
+  await context.Ble.forget();
+  finishConnect(server);
+  await assert.rejects(connecting, /Connection cancelled/);
+  assert.equal(discoveries, 0);
+  assert.equal(disconnects, 1);
+  assert.equal(timers.size, 0);
+  assert.equal(context.Ble.ready, false);
+});
 
 test('identifies the web connection as Browser', async () => {
   const { context, messages } = harness(517);
