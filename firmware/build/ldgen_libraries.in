@@ -85,11 +85,11 @@ $<TARGET_FILE:__idf_spiffs>
 $<TARGET_FILE:__idf_touch_element>
 $<TARGET_FILE:__idf_usb>
 $<TARGET_FILE:__idf_wifi_provisioning>
+$<TARGET_FILE:__idf_espressif__esp_codec_dev>
+$<TARGET_FILE:__idf_espressif__esp_lcd_touch>
 $<TARGET_FILE:__idf_espressif__esp_jpeg>
 $<TARGET_FILE:__idf_lvgl__lvgl>
-$<TARGET_FILE:__idf_espressif__esp_codec_dev>
 $<TARGET_FILE:__idf_espressif__esp_lcd_co5300>
-$<TARGET_FILE:__idf_espressif__esp_lcd_touch>
 $<TARGET_FILE:__idf_kodediy__esp_lcd_touch_cst820>
 $<TARGET_FILE:__idf_waveshare__esp32_s3_touch_amoled_1_32>
 $<TARGET_FILE:__idf_main>

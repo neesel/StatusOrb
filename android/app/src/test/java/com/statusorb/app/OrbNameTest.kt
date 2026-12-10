@@ -3,9 +3,18 @@ package com.statusorb.app
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class OrbNameTest {
+    @Test
+    fun parsesVisualizerFacesAndRejectsUnknownNames() {
+        assertEquals(OrbFace.ORBIT, OrbFace.fromWireName("orbit"))
+        assertNull(OrbFace.fromWireName("waves"))
+        assertEquals(OrbFace.RADIAL, OrbFace.fromWireName("radial"))
+        assertNull(OrbFace.fromWireName("unknown"))
+    }
+
     @Test
     fun acceptsEmptyAndNamesWithinByteLimit() {
         assertTrue(Protocol.validName(""))

@@ -10,7 +10,7 @@ shows what Spotify is playing on your Android phone. The two talk over Bluetooth
 └────────────────────────────────────────┘                       └─────────────────────────┘
 ```
 
-What the display does. It has four screens; **swipe up / down** cycles through them (wrapping): colour → music → pomodoro → clock. The current screen survives reboots.
+What the display does. It has six faces; **swipe up / down** cycles through them (wrapping): colour → music → pomodoro → clock → vertical bars → radial spectrum. The current face survives reboots. You can also select it with **Orb face** in the Android app or browser page (requires updated firmware).
 
 - **Startup:** displays StatusOrb with a soft red-to-green-to-white glow, fading out over a five-second startup. Its optional name and firmware version stay readable. Hold the screen for three seconds during startup to clear Bluetooth pairings.
 - **Colour:** the whole screen in red or green. **Long hold** toggles pulse / static.
@@ -19,6 +19,7 @@ What the display does. It has four screens; **swipe up / down** cycles through t
   - Song title, artist and album sit below the centre; long texts scroll.
   - A progress bar shows elapsed time on the left and remaining time on the right.
   - **Swipe left / right** skips to the next / previous track.
+  - **Tap** plays or pauses after the double-tap window.
   - **Long hold** (~0.7 s, finger still) plays or pauses.
   - **Idle:** when nothing has played for 10 s (paused, or no track at all), the music info is replaced by the full-screen colour. It returns as soon as playback starts; swiping back to Music also shows it for another 10 s.
 - **Pomodoro:** a big mm:ss countdown with a progress arc and focus/break phases.
@@ -26,6 +27,20 @@ What the display does. It has four screens; **swipe up / down** cycles through t
   - The duration (1–180 min, default 25) is set from the app or the browser. Starting it from the app or browser switches to this screen.
   - When time is up, the coin jumps to this screen and shows "Time's up".
 - **Clock:** time and date, set by the phone or browser on connect (the coin has no RTC battery).
+- **Audio visualizers:** the built-in microphone reacts to nearby sound, including room noise and speech.
+  - **Vertical bars:** five white sound-reactive bars on black.
+  - **Radial spectrum:** 48 reactive bars on black.
+  - Both omit title/artist text and retain Music's skip/play/pause gestures.
+    They remain visible when Spotify is paused; the original Music face retains its ten-second idle behaviour.
+  - Like the existing faces, these are shown while a client is connected. The microphone opens only while a
+    visualizer is visible, and closes when switching away, disconnecting, or showing pairing/device info.
+    No audio samples are saved or transmitted. There is no live microphone label; initialization/read
+    failures still show **Microphone unavailable** and are logged; switch away and back to retry.
+  - Local analysis uses 16 kHz mono input, a 512-sample Hann-windowed FFT, 24 frequency bands, a noise gate
+    and smoothed levels. Bars and radial are scheduled every 40 ms (25 fps target).
+    Radial redraws only its animated region.
+    Actual frame rates depend on rendering load and are not yet measured.
+    The vertical-bars face retains the `orbit` protocol identifier for compatibility.
 - **Double tap** (any screen) toggles red ↔ green. The colour shows as the 15px outer ring, or fills the screen on the colour screen and when the music screen is idle.
 - **Pulse / static** (set in the app or browser) applies to both colours:
   - The ring pulses its opacity.
@@ -75,6 +90,8 @@ your setup differs. If you change `sdkconfig.defaults`, delete `firmware\sdkconf
 | `ble.c` | NimBLE peripheral for up to 2 clients: GATT service, cover reassembly with acks, advertising, MTU events |
 | `ui.c` | LVGL screens (colour, music, pomodoro, clock), colour ring/pulse, flip, gesture detection, pomodoro timer |
 | `cover.c` | JPEG → RGB565 decode into PSRAM, centring, readability gradient |
+| `audio.c`, `audio_analysis.c` | Visible-face-only microphone capture and local FFT/smoothed frequency bands |
+| `visualizer.c`, `screens.c` | Two reactive faces and shared face identifiers |
 | `fonts/` | Montserrat Bold 30 / SemiBold 22 / Medium 18, plus SemiBold 100 clock digits; 4bpp (SIL OFL, see `OFL-Montserrat.txt`) |
 
 ## Android app
@@ -181,6 +198,11 @@ If two enabled clients send details, the latest sender controls the displayed bo
 Browser booking selection, refresh/clear behavior and UTF-8 message sizing can be tested with
 `node --test web\booking.test.cjs` from the repository root.
 
+Browser face selection, capability gating, device confirmation, errors and disconnects are covered by
+`node --test web\bluetooth.test.cjs`. Host audio/face tests can be built with a native C compiler:
+`cl /nologo /I firmware\main firmware\tests\audio_analysis_test.c firmware\main\audio_analysis.c firmware\main\screens.c /Fe:audio_analysis_test.exe`
+(run from a Visual Studio developer shell), then run `.\audio_analysis_test.exe`.
+
 Pomodoro runs four focus blocks, with a short break after each of the first three and one long
 break after the fourth. Defaults are 25 / 5 / 15 minutes. Tap the duration buttons in the app to
 configure each (1–180 minutes); these durations are saved on the orb. Phases advance automatically
@@ -241,6 +263,19 @@ authenticated Bluetooth bond. Up to four devices can be newly bonded. Existing b
 firmware are preserved even if there are more than four; new pairings are refused until fewer than
 four remain. Use the Android app to forget other pairings, or clear all pairings on the orb, before
 adding another. `firmware/main/protocol.h` is the full reference.
+
+The orb requests authenticated encryption as soon as a client connects, restoring an existing bond
+or starting code-based pairing. It does not wait for a protected characteristic read: some Bluetooth
+stacks wait for encryption before finishing service discovery, which otherwise leaves both sides
+waiting until the orb's authentication timeout disconnects them.
+Authentication has a 45-second deadline so the Bluetooth stack's own pairing timeout can report
+failures before the application disconnects. If a previously bonded device requests fresh pairing,
+the orb logs the stale-bond conflict rather than silently ignoring it. The existing bond is retained;
+clear the old pairing on both devices before pairing again.
+
+Display startup uses preallocated, internal DMA-capable 20-row draw/rotation buffers. The BSP's
+default PSRAM-backed buffers require a large temporary DMA allocation on each SPI flush; allocation
+failure can otherwise leave LVGL stuck waiting for a completion callback and starve Bluetooth.
 
 The optional name may be empty or contain supported Latin characters (ASCII or Latin-1/Extended-A)
 up to **17 UTF-8 bytes**, not characters. The byte limit lets the full Bluetooth name fit in a scan

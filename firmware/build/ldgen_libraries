@@ -85,11 +85,11 @@ D:/Code/skenmini/firmware/build/esp-idf/spiffs/libspiffs.a
 D:/Code/skenmini/firmware/build/esp-idf/touch_element/libtouch_element.a
 D:/Code/skenmini/firmware/build/esp-idf/usb/libusb.a
 D:/Code/skenmini/firmware/build/esp-idf/wifi_provisioning/libwifi_provisioning.a
+D:/Code/skenmini/firmware/build/esp-idf/espressif__esp_codec_dev/libespressif__esp_codec_dev.a
+D:/Code/skenmini/firmware/build/esp-idf/espressif__esp_lcd_touch/libespressif__esp_lcd_touch.a
 D:/Code/skenmini/firmware/build/esp-idf/espressif__esp_jpeg/libespressif__esp_jpeg.a
 D:/Code/skenmini/firmware/build/esp-idf/lvgl__lvgl/liblvgl__lvgl.a
-D:/Code/skenmini/firmware/build/esp-idf/espressif__esp_codec_dev/libespressif__esp_codec_dev.a
 D:/Code/skenmini/firmware/build/esp-idf/espressif__esp_lcd_co5300/libespressif__esp_lcd_co5300.a
-D:/Code/skenmini/firmware/build/esp-idf/espressif__esp_lcd_touch/libespressif__esp_lcd_touch.a
 D:/Code/skenmini/firmware/build/esp-idf/kodediy__esp_lcd_touch_cst820/libkodediy__esp_lcd_touch_cst820.a
 D:/Code/skenmini/firmware/build/esp-idf/waveshare__esp32_s3_touch_amoled_1_32/libwaveshare__esp32_s3_touch_amoled_1_32.a
 D:/Code/skenmini/firmware/build/esp-idf/main/libmain.a

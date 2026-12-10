@@ -17,6 +17,8 @@ typedef enum {
     UI_SCREEN_MUSIC,     /* Spotify now playing */
     UI_SCREEN_POMO,      /* pomodoro countdown */
     UI_SCREEN_CLOCK,     /* time and date */
+    UI_SCREEN_ORBIT,
+    UI_SCREEN_RADIAL,
     UI_SCREEN_COUNT,
 } ui_screen_t;
 
@@ -39,7 +41,7 @@ typedef enum {
     UI_GESTURE_NEXT,   /* swipe left on the music screen */
     UI_GESTURE_PREV,   /* swipe right on the music screen */
     UI_GESTURE_BORDER, /* double tap, border already toggled */
-    UI_GESTURE_TOGGLE, /* long hold on the music screen: play / pause */
+    UI_GESTURE_TOGGLE, /* tap or long hold on music/visualizer: play / pause */
     UI_GESTURE_SCREEN, /* the visible screen changed (swipe or automatic) */
     UI_GESTURE_POMO,   /* the pomodoro state changed (swipe, long hold or finished) */
     UI_GESTURE_SETTINGS, /* long hold on the colour screen, pulse already toggled */
@@ -68,7 +70,10 @@ typedef struct {
 #define UI_POMO_MAX_MINUTES 180
 #define UI_POMO_DEFAULT_MINUTES 25
 
-/* Builds the screens and applies the rotation. Must be called once after bsp_display_start(). */
+/* Starts the panel and touch input with preallocated DMA-capable draw buffers. */
+void ui_display_start(void);
+
+/* Builds the screens and applies the rotation. Must be called once after ui_display_start(). */
 void ui_init(const ui_config_t *config, ui_gesture_cb_t cb);
 void ui_show_pairing(uint32_t passkey, bool waiting);
 void ui_hide_pairing(void);
@@ -98,6 +103,10 @@ void ui_set_flip(bool flip);
 bool ui_get_pomo_enabled(void);
 void ui_set_pomo_enabled(bool enabled);
 ui_screen_t ui_get_screen(void);
+const char *ui_screen_name(ui_screen_t screen);
+bool ui_screen_parse(const char *name, ui_screen_t *screen);
+ui_screen_t ui_screen_from_stored(uint8_t value);
+bool ui_select_screen(ui_screen_t screen);
 
 /* The system clock must already be set (settimeofday); `offset_min` is the local offset from UTC. */
 void ui_set_time_offset(int32_t offset_min);

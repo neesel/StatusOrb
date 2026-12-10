@@ -4,7 +4,7 @@
 #include <sys/time.h>
 
 #include "ble.h"
-#include "bsp/esp32_s3_touch_amoled_1_32.h"
+#include "audio.h"
 #include "cJSON.h"
 #include "cover.h"
 #include "esp_app_desc.h"
@@ -19,8 +19,6 @@
 #include "ui.h"
 
 static const char *TAG = "statusorb";
-
-#define TOUCH_POLL_MS 15
 
 typedef enum {
     MSG_CONNECTION,
@@ -37,6 +35,7 @@ typedef enum {
     MSG_POMO_CONFIG,
     MSG_NAME,
     MSG_BOOKING,
+    MSG_SCREEN,
 } msg_kind_t;
 
 typedef struct {
@@ -81,6 +80,7 @@ typedef struct {
         } pomo;
         uint16_t pomo_config[3];
         char name[OC_NAME_MAX_BYTES + 1];
+        ui_screen_t screen;
         struct {
             char *title;
             uint32_t remaining;
@@ -174,10 +174,7 @@ static ui_config_t load_config(void)
         c.pulse = load_u8(h, "pulse", 1) != 0;
         c.flip = load_u8(h, "flip", 0) != 0;
         c.pomo_enabled = load_u8(h, "pomo_enabled", 1) != 0;
-        c.screen = (ui_screen_t)load_u8(h, "screen", UI_SCREEN_MUSIC);
-        if (c.screen >= UI_SCREEN_COUNT) {
-            c.screen = UI_SCREEN_MUSIC;
-        }
+        c.screen = ui_screen_from_stored(load_u8(h, "screen", UI_SCREEN_MUSIC));
         c.pomo_minutes = load_pomo_minutes(h, "pomo_min", c.pomo_minutes);
         c.short_break_minutes = load_pomo_minutes(h, "pomo_short", c.short_break_minutes);
         c.long_break_minutes = load_pomo_minutes(h, "pomo_long", c.long_break_minutes);
@@ -232,12 +229,6 @@ static void save_pomo_minutes(const uint16_t minutes[3])
 static const char *border_name(ui_border_t b)
 {
     return b == UI_BORDER_GREEN ? "green" : "red";
-}
-
-static const char *screen_name(ui_screen_t s)
-{
-    static const char *const names[] = {"color", "music", "pomo", "clock"};
-    return s < UI_SCREEN_COUNT ? names[s] : "music";
 }
 
 static const char *bool_str(bool b)
@@ -346,6 +337,15 @@ static void on_ctrl(uint16_t conn, const char *json, size_t len)
         m.kind = MSG_BORDER;
         m.border = str_is(root, "color", "green") ? UI_BORDER_GREEN : UI_BORDER_RED;
         post(&m);
+    } else if (strcmp(t, "screen") == 0) {
+        const cJSON *screen = cJSON_GetObjectItemCaseSensitive(root, "screen");
+        if (cJSON_IsString(screen) && ui_screen_parse(screen->valuestring, &m.screen)) {
+            m.kind = MSG_SCREEN;
+            post(&m);
+        } else {
+            ESP_LOGW(TAG, "invalid screen selection");
+            ble_notify_conn(conn, "{\"type\":\"screen\",\"ok\":false}");
+        }
     } else if (strcmp(t, "settings") == 0) {
         m.kind = MSG_SETTINGS;
         m.settings.pulse = get_opt_bool(root, "pulse");
@@ -508,7 +508,7 @@ static void send_hello(uint16_t conn)
     cJSON_AddBoolToObject(hello, "flip", ui_get_flip());
     cJSON_AddBoolToObject(hello, "pomo_enabled", ui_get_pomo_enabled());
     cJSON_AddBoolToObject(hello, "booking_supported", true);
-    cJSON_AddStringToObject(hello, "screen", screen_name(ui_get_screen()));
+    cJSON_AddStringToObject(hello, "screen", ui_screen_name(ui_get_screen()));
     cJSON_AddNumberToObject(hello, "mtu", ble_mtu(conn));
     char *json = cJSON_PrintUnformatted(hello);
     cJSON_Delete(hello);
@@ -518,6 +518,10 @@ static void send_hello(uint16_t conn)
     }
     ble_notify_conn(conn, json);
     free(json);
+    char faces[64];
+    snprintf(faces, sizeof(faces), "{\"type\":\"faces\",\"supported\":true,\"screen\":\"%s\"}",
+             ui_screen_name(ui_get_screen()));
+    ble_notify_conn(conn, faces);
     send_pomo(conn);
 }
 
@@ -558,7 +562,7 @@ static void handle_gesture(ui_gesture_t g)
     case UI_GESTURE_SCREEN: {
         const ui_screen_t screen = ui_get_screen();
         save_u8("screen", (uint8_t)screen);
-        snprintf(buf, sizeof(buf), "{\"type\":\"screen\",\"screen\":\"%s\"}", screen_name(screen));
+        snprintf(buf, sizeof(buf), "{\"type\":\"screen\",\"screen\":\"%s\"}", ui_screen_name(screen));
         ble_notify(buf);
         break;
     }
@@ -637,6 +641,12 @@ static void handle(msg_t *m)
     }
     case MSG_GESTURE:
         handle_gesture(m->gesture);
+        break;
+    case MSG_SCREEN:
+        if (!ui_select_screen(m->screen)) {
+            ESP_LOGW(TAG, "screen selection unavailable: %s", ui_screen_name(m->screen));
+            ble_notify_conn(m->conn, "{\"type\":\"screen\",\"ok\":false}");
+        }
         break;
     case MSG_BORDER:
         ESP_LOGI(TAG, "client %u set border %s", m->conn, border_name(m->border));
@@ -722,17 +732,11 @@ void app_main(void)
     s_queue = xQueueCreate(16, sizeof(msg_t));
     assert(s_queue);
 
-    lv_display_t *disp = bsp_display_start();
-    assert(disp);
-    bsp_display_lock(0);
-    /* The BSP uses interrupt-driven touch, which misses short taps on the CST820; poll instead. */
-    lv_indev_t *indev = bsp_display_get_input_dev();
-    lv_indev_set_mode(indev, LV_INDEV_MODE_TIMER);
-    lv_timer_set_period(lv_indev_get_read_timer(indev), TOUCH_POLL_MS);
-    bsp_display_unlock();
-    bsp_display_brightness_set(UI_BRIGHTNESS_PCT);
+    ui_display_start();
     const ui_config_t config = load_config();
     strcpy(s_name, config.name);
+    const esp_err_t audio_err = audio_init();
+    if (audio_err != ESP_OK) ESP_LOGE(TAG, "audio visualizers unavailable: %s", esp_err_to_name(audio_err));
     ui_init(&config, on_gesture);
 
     /* JPEG decoding needs a few KB of stack. */

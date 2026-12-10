@@ -6,12 +6,14 @@
 #include <time.h>
 
 #include "bsp/esp32_s3_touch_amoled_1_32.h"
+#include "bsp/touch.h"
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "lvgl.h"
 #include "protocol.h"
+#include "visualizer.h"
 
 LV_FONT_DECLARE(oc_font_title);
 LV_FONT_DECLARE(oc_font_body);
@@ -19,6 +21,7 @@ LV_FONT_DECLARE(oc_font_small);
 LV_FONT_DECLARE(oc_font_clock);
 
 static const char *TAG = "ui";
+static lv_indev_t *s_input;
 
 #define N OC_SCREEN_SIZE
 #define BORDER_WIDTH 15
@@ -29,6 +32,8 @@ static const char *TAG = "ui";
 #define LOGO_GLOW_PAD 16
 #define LOGO_TEXT "STATUSORB"
 #define RESET_PAIRING_HOLD_MS 3000
+#define TOUCH_POLL_MS 15
+#define DISPLAY_BUFFER_ROWS 20
 
 /* Touch gesture thresholds (pixels / milliseconds). */
 #define SWIPE_MIN 70
@@ -146,6 +151,9 @@ static struct {
     bool long_pressed; /* current touch already handled as a long hold */
     uint32_t last_tap_tick;
     lv_point_t last_tap_point;
+    lv_timer_t *tap_timer;
+    bool tap_pending;
+    ui_screen_t tap_screen;
 } s;
 
 /* ---------- helpers ---------- */
@@ -528,10 +536,18 @@ static void update_waiting(void)
     ESP_LOGI(TAG, "Waiting glow %s", waiting ? "started" : "stopped");
 }
 
+static void cancel_pending_tap(void)
+{
+    s.last_tap_tick = 0;
+    s.tap_pending = false;
+    if (s.tap_timer) lv_timer_pause(s.tap_timer);
+}
+
 /* The fill is opaque and above the screen containers, so hidden pages cost nothing to render. */
 static void apply_screen(void)
 {
     const bool ready = !s.startup && s.connected && !s.pairing_visible && !s.info_visible;
+    if (!ready) cancel_pending_tap();
     const bool fill = fill_shown();
     update_waiting();
     set_visible(s.fill, fill);
@@ -539,6 +555,7 @@ static void apply_screen(void)
     set_visible(s.music, ready && s.screen == UI_SCREEN_MUSIC && !s.idle);
     set_visible(s.pomo, ready && s.screen == UI_SCREEN_POMO);
     set_visible(s.clock, ready && s.screen == UI_SCREEN_CLOCK);
+    visualizer_show(s.screen, ready && s.screen >= UI_SCREEN_ORBIT);
     update_icon();
     update_booking();
     update_fill_pulse();
@@ -552,8 +569,8 @@ static void set_screen(ui_screen_t screen)
     if (screen == s.screen) {
         return;
     }
-    static const char *const names[] = {"color", "music", "pomo", "clock"};
-    ESP_LOGI(TAG, "screen %s", names[screen]);
+    cancel_pending_tap();
+    ESP_LOGI(TAG, "screen %s", ui_screen_name(screen));
     s.screen = screen;
     if (screen == UI_SCREEN_MUSIC && s.connected && !s.playing) {
         s.idle = false;
@@ -618,12 +635,33 @@ static void flash_icon(const char *symbol)
     lv_anim_start(&a);
 }
 
+static void toggle_playback(void)
+{
+    flash_icon(s.playing ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY);
+    emit(UI_GESTURE_TOGGLE);
+}
+
+static void finish_pending_tap(void)
+{
+    const bool toggle = s.tap_pending && s.connected && !s.startup && !s.pairing_visible &&
+        !s.info_visible && s.screen == s.tap_screen;
+    cancel_pending_tap();
+    if (toggle) {
+        ESP_LOGI(TAG, "tap -> play/pause");
+        toggle_playback();
+    }
+}
+
+static void tap_timer_cb(lv_timer_t *timer)
+{
+    finish_pending_tap();
+}
+
 static void long_hold(void)
 {
-    if (s.screen == UI_SCREEN_MUSIC) {
+    if (s.screen == UI_SCREEN_MUSIC || s.screen >= UI_SCREEN_ORBIT) {
         ESP_LOGI(TAG, "long hold -> play/pause");
-        flash_icon(s.playing ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY);
-        emit(UI_GESTURE_TOGGLE);
+        toggle_playback();
     } else if (s.screen == UI_SCREEN_POMO && s.pomodoro.state == UI_POMO_RUNNING) {
         pomo_do(UI_POMO_PAUSE, 0);
         flash_icon(LV_SYMBOL_PAUSE);
@@ -690,7 +728,7 @@ static void touch_event_cb(lv_event_t *e)
             } else {
                 s.info_visible = false;
                 set_visible(s.info, false);
-                s.last_tap_tick = 0;
+                cancel_pending_tap();
                 apply_screen();
             }
         }
@@ -710,7 +748,7 @@ static void touch_event_cb(lv_event_t *e)
             s.info_visible = true;
             s.info_tick = lv_tick_get();
             s.long_pressed = true;
-            s.last_tap_tick = 0;
+            cancel_pending_tap();
             set_visible(s.info, true);
             apply_screen();
             return;
@@ -725,7 +763,7 @@ static void touch_event_cb(lv_event_t *e)
             return;
         }
         s.long_pressed = true;
-        s.last_tap_tick = 0;
+        cancel_pending_tap();
         long_hold();
         return;
     }
@@ -744,7 +782,7 @@ static void touch_event_cb(lv_event_t *e)
              (int)p.y, (unsigned)held);
 
     if (LV_ABS(dy) >= SWIPE_MIN && LV_ABS(dy) * 2 > LV_ABS(dx) * 3) {
-        s.last_tap_tick = 0;
+        cancel_pending_tap();
         /* Swipe up (finger moves towards the top) shows the next screen. */
         const int step = dy < 0 ? 1 : UI_SCREEN_COUNT - 1;
         ui_screen_t next = (ui_screen_t)((s.screen + step) % UI_SCREEN_COUNT);
@@ -756,7 +794,7 @@ static void touch_event_cb(lv_event_t *e)
     }
 
     if (LV_ABS(dx) >= SWIPE_MIN && LV_ABS(dx) * 2 > LV_ABS(dy) * 3) {
-        s.last_tap_tick = 0;
+        cancel_pending_tap();
         if (s.screen == UI_SCREEN_POMO && dx < 0 && s.pomodoro.state != UI_POMO_RUNNING) {
             pomo_do(UI_POMO_START, 0);
             flash_icon(LV_SYMBOL_PLAY);
@@ -764,7 +802,7 @@ static void touch_event_cb(lv_event_t *e)
             emit(UI_GESTURE_POMO);
             return;
         }
-        if (s.screen != UI_SCREEN_MUSIC) {
+        if (s.screen != UI_SCREEN_MUSIC && s.screen < UI_SCREEN_ORBIT) {
             return;
         }
         if (dx < 0) {
@@ -780,7 +818,7 @@ static void touch_event_cb(lv_event_t *e)
     }
 
     if (LV_ABS(dx) > TAP_MAX_MOVE || LV_ABS(dy) > TAP_MAX_MOVE || held > TAP_MAX_MS) {
-        s.last_tap_tick = 0;
+        cancel_pending_tap();
         return;
     }
 
@@ -788,14 +826,21 @@ static void touch_event_cb(lv_event_t *e)
     const bool near = LV_ABS(p.x - s.last_tap_point.x) < DOUBLE_TAP_MAX_DIST &&
                       LV_ABS(p.y - s.last_tap_point.y) < DOUBLE_TAP_MAX_DIST;
     if (s.last_tap_tick && now - s.last_tap_tick <= DOUBLE_TAP_MS && near) {
-        s.last_tap_tick = 0;
+        cancel_pending_tap();
         s.border = s.border == UI_BORDER_RED ? UI_BORDER_GREEN : UI_BORDER_RED;
         ESP_LOGI(TAG, "double tap -> border %s", s.border == UI_BORDER_GREEN ? "green" : "red");
         apply_border();
         emit(UI_GESTURE_BORDER);
     } else {
+        if (s.tap_pending) finish_pending_tap();
         s.last_tap_tick = now ? now : 1;
         s.last_tap_point = p;
+        if (s.screen == UI_SCREEN_MUSIC || s.screen >= UI_SCREEN_ORBIT) {
+            s.tap_pending = true;
+            s.tap_screen = s.screen;
+            lv_timer_reset(s.tap_timer);
+            lv_timer_resume(s.tap_timer);
+        }
     }
 }
 
@@ -817,8 +862,8 @@ static void startup_timer_cb(lv_timer_t *t)
     lv_obj_delete(s.startup);
     s.startup = NULL;
     s.startup_hint = NULL;
-    s.last_tap_tick = 0;
-    lv_indev_wait_release(bsp_display_get_input_dev());
+    cancel_pending_tap();
+    lv_indev_wait_release(s_input);
     apply_screen();
 }
 
@@ -827,7 +872,7 @@ static void tick_timer_cb(lv_timer_t *t)
     if (s.info_visible && lv_tick_elaps(s.info_tick) >= 15000) {
         s.info_visible = false;
         set_visible(s.info, false);
-        s.last_tap_tick = 0;
+        cancel_pending_tap();
         apply_screen();
     }
     update_time(false);
@@ -1083,6 +1128,53 @@ static void build_clock(lv_obj_t *page)
     s.clock_date = make_label(page, &oc_font_body, COLOR_DIM, 320, 75);
 }
 
+static void round_display_area(lv_area_t *area)
+{
+    area->x1 &= ~1;
+    area->y1 &= ~1;
+    area->x2 |= 1;
+    area->y2 |= 1;
+}
+
+void ui_display_start(void)
+{
+    const lvgl_port_cfg_t port_config = ESP_LVGL_PORT_INIT_CONFIG();
+    ESP_ERROR_CHECK(lvgl_port_init(&port_config));
+    esp_lcd_panel_handle_t panel;
+    esp_lcd_panel_io_handle_t io;
+    const bsp_display_config_t panel_config = {0};
+    ESP_ERROR_CHECK(bsp_display_new(&panel_config, &panel, &io));
+
+    /* The BSP ignores its buffer flags. PSRAM buffers require fallible DMA bounce
+     * allocations on every flush; a failed transfer leaves LVGL waiting forever. */
+    const lvgl_port_display_cfg_t display_config = {
+        .io_handle = io,
+        .panel_handle = panel,
+        .buffer_size = BSP_LCD_H_RES * DISPLAY_BUFFER_ROWS,
+        .hres = BSP_LCD_H_RES,
+        .vres = BSP_LCD_V_RES,
+        .color_format = LV_COLOR_FORMAT_RGB565,
+        .rounder_cb = round_display_area,
+        .flags = {.buff_dma = true, .sw_rotate = true, .swap_bytes = true},
+    };
+    lv_display_t *display = lvgl_port_add_disp(&display_config);
+    ESP_ERROR_CHECK(display ? ESP_OK : ESP_ERR_NO_MEM);
+
+    esp_lcd_touch_handle_t touch;
+    ESP_ERROR_CHECK(bsp_touch_new(NULL, &touch));
+    const lvgl_port_touch_cfg_t touch_config = {.disp = display, .handle = touch};
+    s_input = lvgl_port_add_touch(&touch_config);
+    ESP_ERROR_CHECK(s_input ? ESP_OK : ESP_ERR_NO_MEM);
+    bsp_display_lock(0);
+    /* Poll the CST820: its interrupt-driven mode misses short taps. */
+    lv_indev_set_mode(s_input, LV_INDEV_MODE_TIMER);
+    lv_timer_set_period(lv_indev_get_read_timer(s_input), TOUCH_POLL_MS);
+    bsp_display_unlock();
+    ESP_ERROR_CHECK(bsp_display_brightness_init());
+    ESP_ERROR_CHECK(bsp_display_brightness_set(UI_BRIGHTNESS_PCT));
+    ESP_LOGI(TAG, "display using %d-row DMA draw and rotation buffers", DISPLAY_BUFFER_ROWS);
+}
+
 void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
 {
     init_cover_buffers();
@@ -1109,7 +1201,7 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     lv_obj_add_event_cb(scr, touch_event_cb, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(scr, touch_event_cb, LV_EVENT_RELEASED, NULL);
     lv_obj_add_event_cb(scr, touch_event_cb, LV_EVENT_LONG_PRESSED, NULL);
-    lv_indev_set_long_press_time(bsp_display_get_input_dev(), LONG_PRESS_MS);
+    lv_indev_set_long_press_time(s_input, LONG_PRESS_MS);
 
     s.music = make_page(scr);
     build_music(s.music);
@@ -1117,6 +1209,7 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     build_pomo(s.pomo);
     s.clock = make_page(scr);
     build_clock(s.clock);
+    visualizer_create(scr);
 
     /* The ring is drawn over the pages; it must not swallow touches. */
     s.ring = lv_obj_create(scr);
@@ -1215,6 +1308,8 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     lv_label_set_text(s.pairing_hint, "Enter this code on your device");
     set_visible(s.pairing, false);
 
+    s.tap_timer = lv_timer_create(tap_timer_cb, DOUBLE_TAP_MS, NULL);
+    lv_timer_pause(s.tap_timer);
     apply_border();
     refresh_texts();
     pomo_show_state();
@@ -1459,6 +1554,18 @@ void ui_set_pomo_enabled(bool enabled)
 ui_screen_t ui_get_screen(void)
 {
     return s.screen;
+}
+
+bool ui_select_screen(ui_screen_t screen)
+{
+    bsp_display_lock(0);
+    const bool valid = (unsigned)screen < UI_SCREEN_COUNT && (screen != UI_SCREEN_POMO || s.pomo_enabled);
+    if (valid) {
+        if (screen == s.screen) emit(UI_GESTURE_SCREEN);
+        else set_screen(screen);
+    }
+    bsp_display_unlock();
+    return valid;
 }
 
 void ui_set_time_offset(int32_t offset_min)

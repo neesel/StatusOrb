@@ -1310,12 +1310,12 @@
             "dir": "D:/Code/skenmini/firmware/main",
             "type": "LIBRARY",
             "lib": "__idf_main",
-            "reqs": [ "bt", "nvs_flash", "esp_timer", "json", "esp_app_format" ],
+            "reqs": [ "bt", "nvs_flash", "esp_timer", "json", "esp_app_format", "espressif__esp_codec_dev", "espressif__esp_lcd_touch" ],
             "priv_reqs": [ "espressif__esp_jpeg", "lvgl__lvgl", "waveshare__esp32_s3_touch_amoled_1_32" ],
             "managed_reqs": [],
             "managed_priv_reqs": [ "espressif__esp_jpeg", "lvgl__lvgl", "waveshare__esp32_s3_touch_amoled_1_32" ],
             "file": "D:/Code/skenmini/firmware/build/esp-idf/main/libmain.a",
-            "sources": [ "D:/Code/skenmini/firmware/main/main.c", "D:/Code/skenmini/firmware/main/ble.c", "D:/Code/skenmini/firmware/main/ui.c", "D:/Code/skenmini/firmware/main/cover.c", "D:/Code/skenmini/firmware/main/pomodoro.c", "D:/Code/skenmini/firmware/main/pairing_window.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_body.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_clock.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_small.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_title.c" ],
+            "sources": [ "D:/Code/skenmini/firmware/main/main.c", "D:/Code/skenmini/firmware/main/ble.c", "D:/Code/skenmini/firmware/main/ui.c", "D:/Code/skenmini/firmware/main/cover.c", "D:/Code/skenmini/firmware/main/pomodoro.c", "D:/Code/skenmini/firmware/main/pairing_window.c", "D:/Code/skenmini/firmware/main/audio.c", "D:/Code/skenmini/firmware/main/audio_analysis.c", "D:/Code/skenmini/firmware/main/visualizer.c", "D:/Code/skenmini/firmware/main/screens.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_body.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_clock.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_small.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_title.c" ],
             "include_dirs": [ "." ]
         },
         "mbedtls": {
@@ -2991,7 +2991,7 @@
             "prefix": "idf",
             "dir": "D:/Code/skenmini/firmware/main",
             "lib": "__idf_main",
-            "reqs": [ "bt", "nvs_flash", "esp_timer", "json", "esp_app_format" ],
+            "reqs": [ "bt", "nvs_flash", "esp_timer", "json", "esp_app_format", "espressif__esp_codec_dev", "espressif__esp_lcd_touch" ],
             "priv_reqs": [ "espressif__esp_jpeg", "lvgl__lvgl", "waveshare__esp32_s3_touch_amoled_1_32" ],
             "managed_reqs": [],
             "managed_priv_reqs": [ "espressif__esp_jpeg", "lvgl__lvgl", "waveshare__esp32_s3_touch_amoled_1_32" ],

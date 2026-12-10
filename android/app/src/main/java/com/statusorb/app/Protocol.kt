@@ -3,6 +3,15 @@ package com.statusorb.app
 import org.json.JSONObject
 import java.util.UUID
 
+enum class OrbFace(val wireName: String) {
+    COLOR("color"), MUSIC("music"), POMO("pomo"), CLOCK("clock"),
+    ORBIT("orbit"), RADIAL("radial");
+
+    companion object {
+        fun fromWireName(name: String): OrbFace? = entries.find { it.wireName == name }
+    }
+}
+
 /** Mirror of firmware/main/protocol.h. */
 object Protocol {
     val SERVICE: UUID = UUID.fromString("4f430001-8d3e-4b6e-9c51-6f6666696365")
@@ -52,6 +61,8 @@ object Protocol {
 
     fun clear(): ByteArray = JSONObject().put("type", "clear").toString().toByteArray()
     fun sync(): ByteArray = JSONObject().put("type", "sync").toString().toByteArray()
+    fun screen(face: OrbFace): ByteArray =
+        JSONObject().put("type", "screen").put("screen", face.wireName).toString().toByteArray()
     fun client(name: String): ByteArray =
         JSONObject().put("type", "client").put("name", clientLabel(name)).toString().toByteArray(Charsets.UTF_8)
 

@@ -26,6 +26,9 @@
  *       pulse: the current colour pulses (ring opacity / full-screen brightness) instead of being static
  *       flip:  rotate the UI 180 degrees from the default orientation
  *       pomo_enabled: show the Pomodoro screen; disabling pauses an active timer
+ *   {"type":"screen","screen":"color|music|pomo|clock|orbit|radial"}
+ *       select and persist a face; requires the "faces" capability event. Disabled Pomodoro is rejected.
+ *       Answered with a "screen" event; invalid/unavailable selections return {"type":"screen","ok":false}.
  *   {"type":"name","name":s}                 optional name, up to 17 UTF-8 bytes of supported Latin
  *       characters; empty removes the name. Answered with {"type":"name","ok":b}.
  *   {"type":"time","epoch":s,"offset":min}    UTC seconds and the local UTC offset in minutes (e.g. 60 for CET);
@@ -49,11 +52,13 @@
  *
  * Display -> clients (EVENT, broadcast to all subscribed clients unless noted):
  *   {"type":"hello","fw":s,"name":s,"border":"red|green","pulse":b,"flip":b,"pomo_enabled":b,"booking_supported":true,"screen":s,"mtu":n}
- *       to a client when it subscribes, followed by a "pomo" event. Clients should keep their writes
+ *       to a client when it subscribes, followed by "faces" and "pomo" events. Clients should keep their writes
  *       (CTRL and IMAGE chunks) within mtu-3 bytes when they cannot negotiate the MTU themselves.
+ *   {"type":"faces","supported":true,"screen":s}  capability/current face, to a subscribing client
+ *       Kept separate so face support does not enlarge hello beyond common MTU 185 notification limits.
  *   {"type":"mtu","mtu":n}                        to one client when its ATT MTU changes
  *       shortened to {"mtu":n} if the full event does not fit; also sent on subscription
- *   {"type":"cmd","cmd":"next|prev|toggle"}       swipe left / swipe right / long hold on the music screen;
+ *   {"type":"cmd","cmd":"next|prev|toggle"}       swipe left / swipe right / tap or long hold on music or visualizer faces;
  *                                                 to the music source only (all clients if there is none)
  *   {"type":"border","color":"red|green","source":"device|remote"}
  *       device = double tap on the display (a manual choice), remote = after a client's "border" command
@@ -62,7 +67,8 @@
  *   {"type":"pomo","state":"idle|running|paused|done","duration":s,"remaining":s,
  *    "phase":"focus|short_break|long_break","round":1-4,"focus":n,"short_break":n,"long_break":n}
  *       on every state change (not every second); clients count down locally while "running"
- *   {"type":"screen","screen":"color|music|pomo|clock"}  after a vertical swipe or an automatic switch
+ *   {"type":"screen","screen":"color|music|pomo|clock|orbit|radial"}
+ *       after a vertical swipe, remote selection or an automatic switch
  *   {"type":"ack","id":n,"received":bytes}        image flow control (to the sender)
  *   {"type":"image","id":n,"ok":b}                cover decoded or failed (to the sender)
  *   {"type":"booking","ok":b}                    booking accepted or rejected (to the sender)
@@ -74,10 +80,13 @@
  *   {"type":"forget_device","id":n,"ok":b}       result, to the sender
  *
  * Gestures on the display:
- *   swipe up / down   next / previous screen: color -> music -> pomo -> clock -> color
+ *   swipe up / down   next / previous screen: color -> music -> pomo -> clock -> orbit -> radial -> color
  *   double tap        toggle red / green (any screen)
- *   long hold         color: toggle pulse/static; music: play/pause; pomo: pause
- *   swipe left/right  music: next / previous track; pomo: swipe left to start / resume / restart
+ *   single tap        music/visualizers: play/pause (after the double-tap window)
+ *   long hold         color: toggle pulse/static; music/visualizers: play/pause; pomo: pause
+ *   swipe left/right  music/visualizers: next / previous track; pomo: swipe left to start / resume / restart
+ *   Visualizers use local microphone frequency bands only while visible, including when Spotify is paused.
+ *       Raw audio is not persisted or sent over BLE. Pairing/info/startup overlays suspend capture.
  *   hold top 25 px for 3 seconds: firmware / connected-device info (after startup).
  *       Tap "Pair new device" when a bond and connection slot are free to display a code for
  *       up to two minutes; tap the code screen to cancel before a pairing request begins.

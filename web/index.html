@@ -254,6 +254,17 @@ input:disabled {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
+.face-picker {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid #424550;
+  border-radius: 8px;
+  background: #111216;
+  color: inherit;
+  font: inherit;
+}
 .pomo-durations label {
   font-size: 12px;
   color: #c5c6cd;
@@ -406,6 +417,7 @@ a {
 <div id="playerError" class="warning" role="status" hidden></div>
 <div class="coin-wrap"><button id="border" class="coin" disabled aria-label="Toggle border colour"><span id="coinLabel" class="coin-label">Disconnected</span></button></div>
 <div class="toggles"><label class="toggle">Pulse <input id="pulse" type="checkbox" disabled></label><label class="toggle">Flip display 180° <input id="flip" type="checkbox" disabled></label></div>
+<section class="card" aria-labelledby="faceHeading"><h2 id="faceHeading">Orb face</h2><label for="orbFace">Choose a face or swipe up/down on the orb</label><select id="orbFace" class="face-picker" disabled><option value="color">Colour</option><option value="music">Music</option><option value="pomo">Pomodoro</option><option value="clock">Clock</option><option value="orbit">Vertical bars</option><option value="radial">Radial spectrum</option></select><p class="muted">Visualizers use the orb's microphone only while visible. Audio stays on the orb and is not saved. Visualizers use black backgrounds and have no scrolling track text.</p><div id="faceStatus" class="muted" role="status">Connect an orb with updated firmware to choose a face.</div></section>
 <section class="card" aria-labelledby="pomoHeading"><div class="card-head"><h2 id="pomoHeading">Pomodoro</h2><span id="pomoStatus" class="muted">Idle</span></div><div id="timer" class="timer">25:00</div><div id="legacyMinutes" class="stepper"><button id="minus" disabled aria-label="Decrease minutes">−</button><input id="minutes" type="number" min="1" max="180" value="25" disabled aria-label="Pomodoro minutes"><span class="muted">min</span><button id="plus" disabled aria-label="Increase minutes">+</button></div><form id="pomoConfig" hidden><div class="pomo-durations"><label>Focus (min)<input id="pomoFocus" type="number" min="1" max="180" step="1" required disabled></label><label>Short break (min)<input id="pomoShort" type="number" min="1" max="180" step="1" required disabled></label><label>Long break (min)<input id="pomoLong" type="number" min="1" max="180" step="1" required disabled></label></div><div class="actions"><button id="pomoSave" type="submit" disabled>Save durations</button></div><div id="pomoConfigStatus" class="muted" role="status"></div></form><div class="actions"><button id="pomoAction" class="primary" disabled>Start</button><button id="pomoReset" disabled>Reset</button></div></section>
 <div class="status-row"><div class="status"><div class="status-title"><i id="displayDot" class="dot"></i>Display</div><div id="displayDetail" class="status-detail">Disconnected</div></div><div class="status"><div class="status-title"><i id="spotifyDot" class="dot"></i>Spotify</div><div id="spotifyDetail" class="status-detail">Not signed in</div></div><div class="status"><div class="status-title"><i id="m365Dot" class="dot"></i>Microsoft 365</div><div id="m365Detail" class="status-detail">Not signed in</div></div></div>
 </main><script>
@@ -861,6 +873,11 @@ const Coin = {
   flip: false,
   pomoEnabled: true,
   bookingSupported: false,
+  facesSupported: false,
+  faces: ['color', 'music', 'pomo', 'clock', 'orbit', 'radial'],
+  screen: null,
+  facePending: false,
+  faceTimer: null,
   pomo: null,
   pomoConfigDirty: false,
   pomoConfigSaving: false,
@@ -874,6 +891,22 @@ const Coin = {
       this.flip = !!e.flip;
       this.pomoEnabled = e.pomo_enabled !== false;
       this.bookingSupported = e.booking_supported === true;
+      this.facesSupported = false;
+      this.screen = this.faces.includes(e.screen) ? e.screen : null;
+    } else if (e.type === 'faces') {
+      this.facesSupported = e.supported === true;
+      if (this.faces.includes(e.screen)) this.screen = e.screen;
+    } else if (e.type === 'screen') {
+      clearTimeout(this.faceTimer);
+      this.faceTimer = null;
+      this.facePending = false;
+      if (e.ok === false || !this.faces.includes(e.screen)) {
+        $('faceStatus').textContent = 'The orb rejected the face selection.';
+        Ui.log('The orb rejected the face selection');
+      } else {
+        this.screen = e.screen;
+        $('faceStatus').textContent = '';
+      }
     } else if (e.type === 'border') {
       this.color = e.color;
       if (e.source === 'device') M365.deviceOverride(e.color);
@@ -914,12 +947,25 @@ const Coin = {
     this.pomoConfigSaving = false;
     $('pomoConfigStatus').textContent = '';
     this.bookingSupported = false;
+    this.facesSupported = false;
+    this.screen = null;
+    this.facePending = false;
+    clearTimeout(this.faceTimer);
+    this.faceTimer = null;
+    $('faceStatus').textContent = '';
     M365.pending = null;
     this.render();
   },
 
   render() {
     const ready = Ble.ready;
+    $('orbFace').disabled = !ready || !this.facesSupported || this.facePending;
+    if (this.screen) $('orbFace').value = this.screen;
+    $('orbFace').querySelector('option[value="pomo"]').disabled = !this.pomoEnabled;
+    if (!ready || !this.facesSupported)
+      $('faceStatus').textContent = 'Connect an orb with updated firmware to choose a face.';
+    else if ($('faceStatus').textContent === 'Connect an orb with updated firmware to choose a face.')
+      $('faceStatus').textContent = '';
     $('guideConnect').disabled = ready || Ble.connecting || Ble.choosing || !navigator.bluetooth;
     $('orbName').disabled = !ready || !!Ble.nameTimer;
     $('saveName').disabled = !ready || !!Ble.nameTimer;
@@ -963,6 +1009,34 @@ const Coin = {
     this.minutes = Math.max(1, Math.min(180, Math.round(Number(value) || 1)));
     storage.set('minutes', this.minutes);
     this.render();
+  },
+
+  async selectFace(screen) {
+    if (!Ble.ready || !this.facesSupported || this.facePending)
+      throw new Error('Face selection is unavailable; connect an orb with updated firmware.');
+    if (!this.faces.includes(screen) ||
+        (screen === 'pomo' && !this.pomoEnabled))
+      throw new Error('That face is unavailable.');
+    this.facePending = true;
+    $('faceStatus').textContent = 'Changing face...';
+    this.render();
+    this.faceTimer = setTimeout(() => {
+      this.facePending = false;
+      this.faceTimer = null;
+      $('faceStatus').textContent = 'No confirmation from the orb. Try again.';
+      Ui.log('No confirmation of face selection from the orb');
+      this.render();
+    }, 10000);
+    try {
+      await Ble.send({ type: 'screen', screen });
+    } catch (e) {
+      clearTimeout(this.faceTimer);
+      this.faceTimer = null;
+      this.facePending = false;
+      $('faceStatus').textContent = `Could not change face: ${e.message}`;
+      this.render();
+      throw e;
+    }
   },
 
   hasPomoConfig() {
@@ -1740,6 +1814,7 @@ $('saveName').addEventListener('click', () => {
   });
 });
 $('forget').addEventListener('click', () => Ui.task(Ble.forget(), 'Could not forget coin'));
+$('orbFace').addEventListener('change', e => Ui.task(Coin.selectFace(e.target.value), 'Could not change orb face'));
 $('border').addEventListener('click', () => Ui.task(Coin.toggleBorder(), 'Border update failed'));
 for (const key of ['pulse', 'flip'])
   $(key).addEventListener('change', () => {

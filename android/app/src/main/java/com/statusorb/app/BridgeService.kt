@@ -70,6 +70,10 @@ data class BridgeStatus(
     val flip: Boolean? = null,
     val pomoEnabled: Boolean? = null,
     val bookingSupported: Boolean = false,
+    val facesSupported: Boolean = false,
+    val face: OrbFace? = null,
+    val facePending: Boolean = false,
+    val faceStatus: String = "",
     val pomo: PomoStatus? = null,
     val track: String = "",
     val cover: Bitmap? = null,
@@ -105,6 +109,7 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
     private var lastBookingAttempt = 0L
     private var pendingName: String? = null
     private var nameJob: Job? = null
+    private var faceJob: Job? = null
     private var forgetJob: Job? = null
     private var forgetRequest = 0L
     private val pendingPairings = mutableListOf<PairedDevice>()
@@ -174,6 +179,22 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
                     flip = if (intent.hasExtra(EXTRA_FLIP)) intent.getBooleanExtra(EXTRA_FLIP, false) else null,
                     pomoEnabled = if (intent.hasExtra(EXTRA_POMO_ENABLED)) intent.getBooleanExtra(EXTRA_POMO_ENABLED, false) else null,
                 ))
+                ACTION_SET_FACE -> {
+                    val face = OrbFace.fromWireName(intent.getStringExtra("screen").orEmpty())
+                    val state = _status.value
+                    if (face == null || !state.facesSupported || (face == OrbFace.POMO && state.pomoEnabled == false)) {
+                        Log.w(TAG, "face selection unavailable")
+                        _status.update { it.copy(faceStatus = getString(R.string.face_unavailable)) }
+                    } else {
+                        _status.update { it.copy(facePending = true, faceStatus = getString(R.string.face_changing)) }
+                        enqueue(Protocol.screen(face))
+                        faceJob?.cancel()
+                        faceJob = lifecycleScope.launch {
+                            delay(10_000)
+                            _status.update { it.copy(facePending = false, faceStatus = getString(R.string.face_timeout)) }
+                        }
+                    }
+                }
                 ACTION_POMO -> intent.getStringExtra(EXTRA_CMD)?.let { cmd ->
                     val minutes = if (intent.hasExtra(EXTRA_MINUTES)) intent.getIntExtra(EXTRA_MINUTES, 25) else null
                     enqueue(Protocol.pomo(cmd, minutes))
@@ -223,6 +244,7 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
         destroyed = true
         timeJob?.cancel()
         nameJob?.cancel()
+        faceJob?.cancel()
         forgetJob?.cancel()
         if (::ble.isInitialized) {
             spotify.stop()
@@ -352,6 +374,7 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
             else it.copy(
                 display = text, displayConnected = false, border = null, firmware = null,
                 pulse = null, flip = null, pomoEnabled = null, bookingSupported = false,
+                facesSupported = false, face = null, facePending = false, faceStatus = "",
                 pomo = null, orbName = null, nameStatus = "",
                 devices = null, pairings = null, forgettingOthers = false,
                 pairingStatus = if (it.forgettingOthers) "Disconnected; the action may have completed." else "",
@@ -363,6 +386,7 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
             bookingSent = false
             pendingName = null
             nameJob?.cancel()
+            faceJob?.cancel()
             forgetRequest++
             forgetJob?.cancel()
             timeJob?.cancel()
@@ -428,7 +452,25 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
                     pulse = event.booleanOrNull("pulse"), flip = event.booleanOrNull("flip"),
                     pomoEnabled = event.booleanOrNull("pomo_enabled"),
                     bookingSupported = event.optBoolean("booking_supported"),
+                    facesSupported = false,
+                    face = OrbFace.fromWireName(event.optString("screen")),
                 )
+            }
+            "faces" -> _status.update {
+                it.copy(
+                    facesSupported = event.optBoolean("supported"),
+                    face = OrbFace.fromWireName(event.optString("screen")) ?: it.face,
+                )
+            }
+            "screen" -> {
+                faceJob?.cancel()
+                val face = OrbFace.fromWireName(event.optString("screen"))
+                if (!event.optBoolean("ok", true) || face == null) {
+                    Log.w(TAG, "orb rejected face selection or sent an invalid face")
+                    _status.update { it.copy(facePending = false, faceStatus = getString(R.string.face_rejected)) }
+                } else {
+                    _status.update { it.copy(face = face, facePending = false, faceStatus = "") }
+                }
             }
             "settings" -> _status.update {
                 it.copy(pulse = event.booleanOrNull("pulse"), flip = event.booleanOrNull("flip"),
@@ -595,6 +637,7 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
         private const val ACTION_POMO = "com.statusorb.app.POMO"
         private const val ACTION_POMO_CONFIG = "com.statusorb.app.POMO_CONFIG"
         private const val ACTION_SET_NAME = "com.statusorb.app.SET_NAME"
+        private const val ACTION_SET_FACE = "com.statusorb.app.SET_FACE"
         private const val ACTION_FORGET_OTHERS = "com.statusorb.app.FORGET_OTHERS"
         private const val ACTION_SWITCH_ORB = "com.statusorb.app.SWITCH_ORB"
         private const val ACTION_SPOTIFY = "com.statusorb.app.SPOTIFY"
@@ -627,6 +670,18 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
         fun setName(context: Context, name: String) {
             if (!_status.value.displayConnected) return
             context.startService(Intent(context, BridgeService::class.java).setAction(ACTION_SET_NAME).putExtra(EXTRA_NAME, name))
+        }
+
+        fun setFace(context: Context, face: OrbFace) {
+            val state = _status.value
+            if (!state.displayConnected || !state.facesSupported || state.facePending ||
+                (face == OrbFace.POMO && state.pomoEnabled == false)) {
+                Log.w(TAG, "cannot select face without an available display face")
+                _status.update { it.copy(faceStatus = context.getString(R.string.face_unavailable)) }
+                return
+            }
+            context.startService(Intent(context, BridgeService::class.java).setAction(ACTION_SET_FACE)
+                .putExtra("screen", face.wireName))
         }
 
         fun forgetOthers(context: Context) {

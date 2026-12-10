@@ -131,6 +131,18 @@ class MainActivity : AppCompatActivity() {
         pomoStart = findViewById(R.id.pomo_start)
         pomoReset = findViewById(R.id.pomo_reset)
         orbName = findViewById(R.id.orb_name)
+        findViewById<MaterialButton>(R.id.choose_face).setOnClickListener {
+            val state = BridgeService.status.value
+            val faces = OrbFace.entries.filter { it != OrbFace.POMO || state.pomoEnabled != false }
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.face_choose)
+                .setSingleChoiceItems(faces.map { faceLabel(it) }.toTypedArray(), faces.indexOf(state.face)) { dialog, index ->
+                    BridgeService.setFace(this, faces[index])
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
         minutes = getPreferences(MODE_PRIVATE).getInt("pomo_minutes", 25).coerceIn(1, 180)
         val orbPrefs = getSharedPreferences("orb", MODE_PRIVATE)
         if (!orbPrefs.contains("spotify_enabled")) {
@@ -299,7 +311,22 @@ class MainActivity : AppCompatActivity() {
         renderSetup()
     }
 
+    private fun faceLabel(face: OrbFace): String = getString(when (face) {
+        OrbFace.COLOR -> R.string.face_color
+        OrbFace.MUSIC -> R.string.face_music
+        OrbFace.POMO -> R.string.pomodoro
+        OrbFace.CLOCK -> R.string.face_clock
+        OrbFace.ORBIT -> R.string.face_orbit
+        OrbFace.RADIAL -> R.string.face_radial
+    })
+
     private fun render(s: BridgeStatus) {
+        findViewById<MaterialButton>(R.id.choose_face).apply {
+            isEnabled = s.displayConnected && s.facesSupported && !s.facePending
+            text = s.face?.let { getString(R.string.face_current, faceLabel(it)) } ?: getString(R.string.face_choose)
+        }
+        findViewById<TextView>(R.id.face_status).text =
+            if (!s.displayConnected || !s.facesSupported) getString(R.string.face_unavailable) else s.faceStatus
         val heading = findViewById<TextView>(R.id.orb_heading)
         TextViewCompat.setCompoundDrawableTintList(
             heading, ContextCompat.getColorStateList(this, if (s.displayConnected) R.color.light_on else R.color.border_red),

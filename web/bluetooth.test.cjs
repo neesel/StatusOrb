@@ -12,20 +12,95 @@ const spotifySource = html.slice(html.indexOf('const Spotify = {'), html.indexOf
 function pomoHarness() {
   const messages = [];
   const nodes = new Map();
+  const timers = new Map();
+  const errors = [];
+  let nextTimer = 0;
   const context = vm.createContext({
     storage: { get: (_key, fallback) => fallback, set() {} },
     performance: { now: () => 0 },
     navigator: { bluetooth: {} },
     $: key => {
-      if (!nodes.has(key)) nodes.set(key, { classList: { toggle() {} } });
+      if (!nodes.has(key)) nodes.set(key, {
+        classList: { toggle() {} },
+        pomoOption: {},
+        querySelector() { return this.pomoOption; },
+      });
       return nodes.get(key);
     },
     Ble: { ready: true, async send(message) { messages.push(JSON.parse(JSON.stringify(message))); } },
     M365: { evaluate() {} },
+    Ui: { log(message) { errors.push(message); } },
+    setTimeout(fn, delay) {
+      const id = ++nextTimer;
+      timers.set(id, { fn, delay });
+      return id;
+    },
+    clearTimeout(id) { timers.delete(id); },
   });
   vm.runInContext(`${coinSource}; globalThis.Coin = Coin;`, context);
-  return { coin: context.Coin, nodes, messages };
+  return { coin: context.Coin, nodes, messages, timers, errors, context };
 }
+
+test('face selector follows device state and waits for confirmation of a new selection', async () => {
+  const { coin, nodes, messages, timers } = pomoHarness();
+  coin.event({ type: 'hello', screen: 'music' });
+  assert.equal(nodes.get('orbFace').disabled, true);
+  coin.event({ type: 'faces', supported: true, screen: 'music' });
+  assert.equal(nodes.get('orbFace').disabled, false);
+  for (const screen of ['orbit', 'radial']) {
+    const previous = nodes.get('orbFace').value;
+    await coin.selectFace(screen);
+    assert.deepEqual(messages.at(-1), { type: 'screen', screen });
+    assert.equal(nodes.get('orbFace').disabled, true);
+    assert.equal(nodes.get('orbFace').value, previous);
+    coin.event({ type: 'screen', screen });
+    assert.equal(nodes.get('orbFace').value, screen);
+    assert.equal(nodes.get('orbFace').disabled, false);
+    assert.equal(timers.size, 0);
+  }
+  coin.event({ type: 'screen', screen: 'clock' });
+  assert.equal(nodes.get('orbFace').value, 'clock');
+});
+
+test('face selection is gated for older firmware, invalid faces, and disabled Pomodoro', async () => {
+  const { coin, nodes, messages } = pomoHarness();
+  coin.event({ type: 'hello', screen: 'music' });
+  assert.equal(nodes.get('orbFace').disabled, true);
+  await assert.rejects(coin.selectFace('orbit'), /updated firmware/);
+  coin.event({ type: 'hello', screen: 'music', pomo_enabled: false });
+  coin.event({ type: 'faces', supported: true, screen: 'music' });
+  assert.equal(nodes.get('orbFace').pomoOption.disabled, true);
+  await assert.rejects(coin.selectFace('unknown'), /unavailable/);
+  await assert.rejects(coin.selectFace('waves'), /unavailable/);
+  await assert.rejects(coin.selectFace('pomo'), /unavailable/);
+  assert.equal(messages.length, 0);
+});
+
+test('face rejection, timeout, write failure, and disconnect do not leave the selector stuck', async () => {
+  const { coin, nodes, timers, errors, context } = pomoHarness();
+  coin.event({ type: 'hello', screen: 'music' });
+  coin.event({ type: 'faces', supported: true, screen: 'music' });
+  await coin.selectFace('orbit');
+  coin.event({ type: 'screen', ok: false });
+  assert.match(nodes.get('faceStatus').textContent, /rejected/);
+  assert.equal(coin.screen, 'music');
+  assert.equal(timers.size, 0);
+  await coin.selectFace('radial');
+  [...timers.values()][0].fn();
+  assert.equal(nodes.get('orbFace').disabled, false);
+  assert.match(nodes.get('faceStatus').textContent, /No confirmation/);
+  assert.ok(errors.some(message => /No confirmation/.test(message)));
+  timers.clear();
+  context.Ble.send = async () => { throw new Error('Write failed'); };
+  await assert.rejects(coin.selectFace('radial'), /Write failed/);
+  assert.equal(timers.size, 0);
+  assert.equal(nodes.get('orbFace').disabled, false);
+  context.Ble.send = async () => {};
+  await coin.selectFace('radial');
+  coin.disconnected();
+  assert.equal(timers.size, 0);
+  assert.equal(nodes.get('orbFace').disabled, true);
+});
 
 test('browser starts the next short and long breaks without replacing them with focus minutes', async () => {
   const { coin, nodes, messages } = pomoHarness();

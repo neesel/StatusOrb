@@ -393,7 +393,7 @@ static void set_client(int i, uint16_t conn, bool subscribed, bool authorized)
     taskENTER_CRITICAL(&s_lock);
     if (s_clients[i].conn != conn) {
         s_clients[i].generation++;
-        s_clients[i].auth_deadline_us = conn == BLE_CONN_NONE ? 0 : esp_timer_get_time() + 15000000;
+        s_clients[i].auth_deadline_us = conn == BLE_CONN_NONE ? 0 : esp_timer_get_time() + 45000000;
         s_clients[i].name[0] = '\0';
     }
     s_clients[i].conn = conn;
@@ -800,6 +800,14 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         ble_gap_set_prefered_le_phy(conn, BLE_GAP_LE_PHY_2M_MASK, BLE_GAP_LE_PHY_2M_MASK, BLE_GAP_LE_PHY_CODED_ANY);
         ble_gap_set_data_len(conn, 251, 2120);
         advertise(); /* stays connectable for a second client */
+        /* Some centrals wait for encryption before completing service discovery. */
+        const int rc = ble_gap_security_initiate(conn);
+        if (rc != 0 && rc != BLE_HS_EALREADY) {
+            ESP_LOGE(TAG, "client %u could not start authentication: %d", conn, rc);
+            ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);
+        } else {
+            ESP_LOGI(TAG, "client %u requested authenticated encryption", conn);
+        }
         break;
     }
 
@@ -851,6 +859,12 @@ static int gap_event(struct ble_gap_event *event, void *arg)
             }
         }
         break;
+
+    case BLE_GAP_EVENT_REPEAT_PAIRING:
+        ESP_LOGW(TAG, "client %u requested new pairing but already has a stored bond; "
+                 "clear the old pairing on both devices before pairing again",
+                 event->repeat_pairing.conn_handle);
+        return BLE_GAP_REPEAT_PAIRING_IGNORE;
 
     case BLE_GAP_EVENT_PASSKEY_ACTION: {
         const uint16_t conn = event->passkey.conn_handle;
@@ -921,6 +935,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         }
         const bool first = !s_clients[i].authorized;
         set_client(i, conn, s_clients[i].subscribed, true);
+        if (first) ESP_LOGI(TAG, "client %u authenticated and bonded", conn);
         peer_label(&desc.peer_id_addr, s_clients[i].name);
         if (first && s_cb.on_connection) s_cb.on_connection(conn, true, authorized_count());
         if (first && s_clients[i].subscribed && s_cb.on_subscribed) s_cb.on_subscribed(conn);

@@ -2,6 +2,19 @@
 <resources>
     <string name="app_name">StatusOrb</string>
     <string name="settings">Settings</string>
+    <string name="orb_face">Orb face</string>
+    <string name="face_current">Face: %1$s</string>
+    <string name="face_choose">Choose an orb face</string>
+    <string name="face_color">Colour</string>
+    <string name="face_music">Music</string>
+    <string name="face_clock">Clock</string>
+    <string name="face_orbit">Vertical bars</string>
+    <string name="face_radial">Radial spectrum</string>
+    <string name="face_hint">Swipe up/down on the orb to change faces. Visualizers use its microphone only while visible; audio stays on the orb and is not saved. Visualizers use black backgrounds and have no scrolling track text.</string>
+    <string name="face_unavailable">Connect an orb with updated firmware to choose a face.</string>
+    <string name="face_changing">Changing face...</string>
+    <string name="face_timeout">No confirmation from the orb. Try again.</string>
+    <string name="face_rejected">The orb rejected the face selection.</string>
     <string name="run_setup">Run setup guide</string>
     <string name="open_bluetooth_settings">Open Bluetooth settings</string>
     <string name="connect_spotify">Connect Spotify</string>

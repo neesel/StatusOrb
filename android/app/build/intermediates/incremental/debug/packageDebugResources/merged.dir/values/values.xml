@@ -37,6 +37,18 @@
     <string name="countdown">%1$02d:%2$02d</string>
     <string name="disconnect_spotify">Disconnect Spotify</string>
     <string name="display">Display</string>
+    <string name="face_changing">Changing face...</string>
+    <string name="face_choose">Choose an orb face</string>
+    <string name="face_clock">Clock</string>
+    <string name="face_color">Colour</string>
+    <string name="face_current">Face: %1$s</string>
+    <string name="face_hint">Swipe up/down on the orb to change faces. Visualizers use its microphone only while visible; audio stays on the orb and is not saved. Visualizers use black backgrounds and have no scrolling track text.</string>
+    <string name="face_music">Music</string>
+    <string name="face_orbit">Vertical bars</string>
+    <string name="face_radial">Radial spectrum</string>
+    <string name="face_rejected">The orb rejected the face selection.</string>
+    <string name="face_timeout">No confirmation from the orb. Try again.</string>
+    <string name="face_unavailable">Connect an orb with updated firmware to choose a face.</string>
     <string name="finish">Finish</string>
     <string name="flip_display">Flip display 180°</string>
     <string name="focus_block">Focus block</string>
@@ -62,6 +74,7 @@
     <string name="open_bluetooth_settings">Open Bluetooth settings</string>
     <string name="orb_connected">StatusOrb, connected</string>
     <string name="orb_disconnected">StatusOrb, disconnected</string>
+    <string name="orb_face">Orb face</string>
     <string name="orb_name">Orb name (optional)</string>
     <string name="orb_name_invalid">Use up to 17 UTF-8 bytes of Latin characters.</string>
     <string name="orb_scan_done">No more results. Choose an orb or try again.</string>
