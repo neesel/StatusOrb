@@ -4,8 +4,12 @@
         "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\mipmap-anydpi-v26\\ic_launcher.xml"
     },
     {
-        "merged": "com.statusorb.app-debug-46:/drawable_face_preview_pomo.xml.flat",
-        "source": "com.statusorb.app-main-48:/drawable/face_preview_pomo.xml"
+        "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\drawable_face_preview_radial.xml.flat",
+        "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\drawable\\face_preview_radial.xml"
+    },
+    {
+        "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\drawable_face_preview_background.xml.flat",
+        "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\drawable\\face_preview_background.xml"
     },
     {
         "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\drawable_status_dot.xml.flat",
@@ -16,12 +20,16 @@
         "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\drawable\\ic_settings.xml"
     },
     {
-        "merged": "com.statusorb.app-debug-46:/drawable_face_preview_radial.xml.flat",
-        "source": "com.statusorb.app-main-48:/drawable/face_preview_radial.xml"
+        "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\drawable_face_preview_pomo.xml.flat",
+        "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\drawable\\face_preview_pomo.xml"
     },
     {
         "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\drawable_ic_coin.xml.flat",
         "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\drawable\\ic_coin.xml"
+    },
+    {
+        "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\drawable_face_preview_bars.xml.flat",
+        "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\drawable\\face_preview_bars.xml"
     },
     {
         "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\raw_msal_config.json.flat",
@@ -32,19 +40,11 @@
         "source": "com.statusorb.app-main-48:/layout/activity_main.xml"
     },
     {
-        "merged": "com.statusorb.app-debug-46:/drawable_face_preview_bars.xml.flat",
-        "source": "com.statusorb.app-main-48:/drawable/face_preview_bars.xml"
-    },
-    {
         "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\layout_activity_main.xml.flat",
         "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\layout\\activity_main.xml"
     },
     {
-        "merged": "com.statusorb.app-debug-46:/drawable_face_preview_clock.xml.flat",
-        "source": "com.statusorb.app-main-48:/drawable/face_preview_clock.xml"
-    },
-    {
-        "merged": "com.statusorb.app-debug-46:/drawable_face_preview_background.xml.flat",
-        "source": "com.statusorb.app-main-48:/drawable/face_preview_background.xml"
+        "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\drawable_face_preview_clock.xml.flat",
+        "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\drawable\\face_preview_clock.xml"
     }
 ]

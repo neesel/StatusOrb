@@ -33,3 +33,9 @@ bool pairing_window_take(pairing_window_t *window, int64_t now_us, uint32_t *pas
     pairing_window_cancel(window);
     return true;
 }
+
+bool pairing_window_allows_repeat(const pairing_window_t *window, int64_t now_us,
+                                  bool authenticated, bool bonding)
+{
+    return window->deadline_us != 0 && now_us < window->deadline_us && authenticated && bonding;
+}

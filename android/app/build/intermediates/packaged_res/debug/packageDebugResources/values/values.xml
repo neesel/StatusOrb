@@ -43,7 +43,6 @@
     <string name="face_clock">Clock</string>
     <string name="face_color">Colour</string>
     <string name="face_current">Face: %1$s</string>
-    <string name="face_hint">Visualizers use the microphone only while visible; audio stays on the orb and is not saved. Visualizers use black backgrounds and have no scrolling track text.</string>
     <string name="face_music">Music</string>
     <string name="face_next">Next face</string>
     <string name="face_orbit">Vertical bars</string>

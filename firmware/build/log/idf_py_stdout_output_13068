@@ -1,0 +1,254 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x400490d5
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2810,len:0x15a0
+load:0x403c8700,len:0x4
+load:0x403c8704,len:0xd20
+load:0x403cb700,len:0x2ee4
+entry 0x403c8928
+[0;32mI (26) boot: ESP-IDF v5.4 2nd stage bootloader[0m
+[0;32mI (27) boot: compile time Dec  5 2026 13:01:09[0m
+[0;32mI (27) boot: Multicore bootloader[0m
+[0;32mI (27) boot: chip revision: v0.2[0m
+[0;32mI (29) boot: efuse block revision: v1.4[0m
+[0;32mI (33) boot.esp32s3: Boot SPI Speed : 80MHz[0m
+[0;32mI (37) boot.esp32s3: SPI Mode       : DIO[0m
+[0;32mI (41) boot.esp32s3: SPI Flash Size : 8MB[0m
+[0;32mI (44) boot: Enabling RNG early entropy source...[0m
+[0;32mI (49) boot: Partition Table:[0m
+[0;32mI (52) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (58) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (64) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (71) boot:  2 factory          factory app      00 00 00010000 00400000[0m
+[0;32mI (77) boot: End of partition table[0m
+[0;32mI (81) esp_image: segment 0: paddr=00010020 vaddr=3c0c0020 size=60f7ch (397180) map[0m
+[0;32mI (158) esp_image: segment 1: paddr=00070fa4 vaddr=3fc9ce00 size=04a48h ( 19016) load[0m
+[0;32mI (162) esp_image: segment 2: paddr=000759f4 vaddr=40374000 size=0a624h ( 42532) load[0m
+[0;32mI (172) esp_image: segment 3: paddr=00080020 vaddr=42000020 size=b20b4h (729268) map[0m
+[0;32mI (301) esp_image: segment 4: paddr=001320dc vaddr=4037e624 size=0e720h ( 59168) load[0m
+[0;32mI (314) esp_image: segment 5: paddr=00140804 vaddr=600fe100 size=0001ch (    28) load[0m
+[0;32mI (324) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (324) boot: Disabling RNG early entropy source...[0m
+[0;32mI (334) octal_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (335) octal_psram: dev id       : 0x02 (generation 3)[0m
+[0;32mI (335) octal_psram: density      : 0x03 (64 Mbit)[0m
+[0;32mI (337) octal_psram: good-die     : 0x01 (Pass)[0m
+[0;32mI (341) octal_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (345) octal_psram: VCC          : 0x01 (3V)[0m
+[0;32mI (349) octal_psram: SRF          : 0x01 (Fast Refresh)[0m
+[0;32mI (354) octal_psram: BurstType    : 0x01 (Hybrid Wrap)[0m
+[0;32mI (359) octal_psram: BurstLen     : 0x01 (32 Byte)[0m
+[0;32mI (364) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)[0m
+[0;32mI (369) octal_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (374) MSPI Timing: PSRAM timing tuning index: 4[0m
+[0;32mI (378) esp_psram: Found 8MB PSRAM device[0m
+[0;32mI (381) esp_psram: Speed: 80MHz[0m
+[0;32mI (384) cpu_start: Multicore app[0m
+[0;32mI (794) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (802) cpu_start: Pro cpu start user code[0m
+[0;32mI (803) cpu_start: cpu freq: 240000000 Hz[0m
+[0;32mI (803) app_init: Application information:[0m
+[0;32mI (803) app_init: Project name:     statusorb[0m
+[0;32mI (807) app_init: App version:      1.1.6[0m
+[0;32mI (810) app_init: Compile time:     Dec  8 2026 10:42:54[0m
+[0;32mI (815) app_init: ELF file SHA256:  5572f798f...[0m
+[0;32mI (820) app_init: ESP-IDF:          v5.4[0m
+[0;32mI (823) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (827) efuse_init: Max chip rev:     v0.99 [0m
+[0;32mI (831) efuse_init: Chip rev:         v0.2[0m
+[0;32mI (835) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (841) heap_init: At 3FCA90E8 len 00040628 (257 KiB): RAM[0m
+[0;32mI (847) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM[0m
+[0;32mI (852) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM[0m
+[0;32mI (857) heap_init: At 600FE11C len 00001ECC (7 KiB): RTCRAM[0m
+[0;32mI (862) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator[0m
+[0;32mI (869) spi_flash: detected chip: generic[0m
+[0;32mI (872) spi_flash: flash io: dio[0m
+[0;32mI (876) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (882) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (888) coexist: coex firmware version: 49a8cdc[0m
+[0;32mI (893) coexist: coexist rom version e7ae62f[0m
+[0;32mI (897) main_task: Started on CPU0[0m
+[0;32mI (907) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations[0m
+[0;32mI (907) main_task: Calling app_main()[0m
+[0;32mI (927) LVGL: Starting LVGL task[0m
+[0;32mI (927) ESP32-S3-Touch-AMOLED-1.32: Initialize SPI bus[0m
+[0;32mI (927) co5300: version: 2.2.0[0m
+[0;32mI (927) gpio: GPIO[8]| InputEn: 0| OutputEn: 1| OpenDrain: 0| Pullup: 0| Pulldown: 0| Intr:0 [0m
+[0;32mI (937) co5300_spi: LCD panel create success, version: 2.2.0[0m
+[0;33mW (1097) co5300_spi: The 3Ah command has been used and will be overwritten by external initialization sequence[0m
+[0;33mW (1197) i2c.master: Please check pull-up resistances whether be connected properly. Otherwise unexpected behavior would happen. For more detailed information, please read docs[0m
+[0;32mI (1197) gpio: GPIO[6]| InputEn: 1| OutputEn: 0| OpenDrain: 0| Pullup: 0| Pulldown: 0| Intr:2 [0m
+[0;32mI (1207) gpio: GPIO[7]| InputEn: 0| OutputEn: 1| OpenDrain: 0| Pullup: 0| Pulldown: 0| Intr:0 [0m
+[0;32mI (1657) CST820 Driver: IC id: 183[0m
+[0;32mI (1657) CST820 Driver: LCD panel create success, version: 1.0.1[0m
+[0;32mI (1657) ui: display using 20-row DMA draw and rotation buffers[0m
+[0;32mI (1727) ui: Startup glow ready (225 x 71)[0m
+[0;32mI (1827) BLE_INIT: BT controller compile version [d752dea][0m
+[0;32mI (1827) BLE_INIT: Bluetooth MAC: 7c:e8:b1:e0:72:de[0m
+[0;32mI (1827) phy_init: phy_version 680,a6008b2,Jun  4 2024,16:41:10[0m
+[0;32mI (2027) statusorb: StatusOrb 1.1.6 ready[0m
+[0;32mI (2027) main_task: Returned from app_main()[0m
+[0;32mI (2037) ble: advertising as StatusOrb[0m
+[0;32mI (6767) ui: Waiting glow started[0m
+[0;32mI (7597) ble: client 1 connected (1/2)[0m
+[0;32mI (7597) ble: client 1 requested authenticated encryption[0m
+[0;32mI (7657) ble: client 1 MTU 517[0m
+[0;32mI (8237) ble: client 1 authenticated and bonded[0m
+[0;32mI (8237) statusorb: client 1 connected, 1 connected[0m
+[0;32mI (8247) ui: Waiting glow stopped[0m
+[0;32mI (8727) statusorb: time set to 1796896605 (UTC+60 min)[0m
+[0;32mI (11227) statusorb: cover 5 (41932 bytes) shown in 262 ms[0m
+[0;32mI (18707) ble: client 2 connected (2/2)[0m
+[0;32mI (18707) ble: client 2 requested authenticated encryption[0m
+[0;33mW (18797) ble: client 2 requested new pairing but already has a stored bond; clear the old pairing on both devices before pairing again[0m
+[0;32mI (19577) ble: client 2 MTU 517[0m
+[0;32mI (23597) ble: client 2 disconnected (reason 0x213)[0m
+[0;32mI (40667) ble: client 2 connected (2/2)[0m
+[0;32mI (40667) ble: client 2 requested authenticated encryption[0m
+[0;32mI (40667) ble: client 2 MTU 517[0m
+[0;33mW (40897) ble: client 2 requested new pairing but already has a stored bond; clear the old pairing on both devices before pairing again[0m
+[0;32mI (42637) ble: client 2 disconnected (reason 0x213)[0m
+[0;32mI (72727) ble: client 2 connected (2/2)[0m
+[0;32mI (72727) ble: client 2 requested authenticated encryption[0m
+[0;32mI (72737) ble: client 2 MTU 517[0m
+[0;33mW (72857) ble: client 2 requested new pairing but already has a stored bond; clear the old pairing on both devices before pairing again[0m
+[0;32mI (74547) ble: client 2 disconnected (reason 0x213)[0m
+[0;32mI (300057) ble: client 2 connected (2/2)[0m
+[0;32mI (300057) ble: client 2 requested authenticated encryption[0m
+[0;33mW (300137) ble: client 2 requested new pairing but already has a stored bond; clear the old pairing on both devices before pairing again[0m
+[0;32mI (300977) ble: client 2 MTU 517[0m
+[0;32mI (303437) ble: client 2 disconnected (reason 0x213)[0m
+[0;32mI (314957) ble: client 2 connected (2/2)[0m
+[0;32mI (314957) ble: client 2 requested authenticated encryption[0m
+[0;32mI (314987) ble: client 2 MTU 517[0m
+[0;33mW (315107) ble: client 2 requested new pairing but already has a stored bond; clear the old pairing on both devices before pairing again[0m
+[0;32mI (316807) ble: client 2 disconnected (reason 0x213)[0m
+[1;31mE (326137) NimBLE: Error while removing IRK , rc = 20c[0m
+
+[0;32mI (346267) ble: client 2 connected (2/2)[0m
+[0;32mI (346267) ble: client 2 requested authenticated encryption[0m
+[0;32mI (347197) ble: client 2 MTU 517[0m
+[0;32mI (347377) ble: pairing action 3 for client 2[0m
+[0;32mI (360857) ble: client 2 authenticated and bonded[0m
+[0;32mI (360857) statusorb: client 2 connected, 2 connected[0m
+[0;32mI (364557) ble: client 2 disconnected (reason 0x213)[0m
+[0;32mI (364557) statusorb: client 2 disconnected, 1 connected[0m
+[0;32mI (379327) ble: client 2 connected (2/2)[0m
+[0;32mI (379327) ble: client 2 requested authenticated encryption[0m
+[0;32mI (379567) ble: client 2 authenticated and bonded[0m
+[0;32mI (379567) statusorb: client 2 connected, 2 connected[0m
+[0;32mI (379627) ble: client 2 MTU 517[0m
+[0;32mI (380657) statusorb: time set to 1796896977 (UTC+60 min)[0m
+[0;32mI (381037) statusorb: time set to 1796896977 (UTC+60 min)[0m
+[0;32mI (381277) statusorb: time set to 1796896977 (UTC+60 min)[0m
+[0;32mI (381507) statusorb: time set to 1796896977 (UTC+60 min)[0m
+[0;32mI (384097) ui: screen orbit[0m
+[0;32mI (384117) gpio: GPIO[46]| InputEn: 0| OutputEn: 1| OpenDrain: 0| Pullup: 0| Pulldown: 0| Intr:0 [0m
+[0;32mI (384127) ES8311: Work in Slave mode[0m
+[0;32mI (384137) I2S_IF: Paired data: 0x3fcac024, current mode: record, paired in_enable: 0, paired out_enable: 0[0m
+[0;32mI (384137) I2S_IF: STD: RX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: MONO, slot_mask: 0x1[0m
+[0;32mI (384137) I2S_IF: STD: RX, sample_rate_hz: 16000, mclk_multiple: 256, clk_src: 6[0m
+[0;32mI (384147) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: MONO, slot_mask: 0x1[0m
+[0;32mI (384157) I2S_IF: STD: TX, sample_rate_hz: 16000, mclk_multiple: 256, clk_src: 6[0m
+[0;32mI (384177) Adev_Codec: Open codec device OK[0m
+[0;32mI (386707) ui: screen radial[0m
+[0;32mI (389597) ui: screen color[0m
+[0;32mI (390967) statusorb: client 2 set border green[0m
+[0;32mI (391507) statusorb: client 2 set border red[0m
+[0;32mI (392407) ui: screen clock[0m
+[0;32mI (393307) statusorb: client 2 set border green[0m
+[0;32mI (394207) statusorb: client 2 set border red[0m
+[0;32mI (395347) ui: screen pomo[0m
+[0;32mI (396247) statusorb: client 2 set border green[0m
+[0;32mI (396847) statusorb: client 2 set border red[0m
+[0;32mI (397867) ui: screen music[0m
+[0;32mI (398887) statusorb: client 2 set border green[0m
+[0;32mI (399487) statusorb: client 2 set border red[0m
+[0;32mI (400587) ui: screen orbit[0m
+[1;31mE (400617) i2s_common: i2s_channel_disable(1187): the channel has not been enabled yet[0m
+[0;32mI (400617) I2S_IF: Paired data: 0x3fcac024, current mode: record, paired in_enable: 0, paired out_enable: 0[0m
+[0;32mI (400627) I2S_IF: STD: RX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: MONO, slot_mask: 0x1[0m
+[0;32mI (400637) I2S_IF: STD: RX, sample_rate_hz: 16000, mclk_multiple: 256, clk_src: 6[0m
+[0;32mI (400637) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: MONO, slot_mask: 0x1[0m
+[0;32mI (400647) I2S_IF: STD: TX, sample_rate_hz: 16000, mclk_multiple: 256, clk_src: 6[0m
+[0;32mI (400677) Adev_Codec: Open codec device OK[0m
+[0;32mI (402247) statusorb: client 2 set border green[0m
+[0;32mI (403207) statusorb: client 2 set border red[0m
+[0;32mI (408807) ui: touch (221,243)->(221,243) held 100 ms[0m
+[0;32mI (409407) ui: tap -> play/pause[0m
+[0;32mI (413107) ui: touch (179,231)->(179,231) held 100 ms[0m
+[0;32mI (413707) ui: tap -> play/pause[0m
+[0;32mI (451807) ui: touch (240,19)->(247,400) held 400 ms[0m
+[0;32mI (451807) ui: screen music[0m
+[0;32mI (453527) ui: touch (207,25)->(247,229) held 200 ms[0m
+[0;32mI (453527) ui: screen pomo[0m
+[0;32mI (454617) ui: touch (209,22)->(271,393) held 270 ms[0m
+[0;32mI (454617) ui: screen clock[0m
+[0;32mI (455667) ui: touch (209,21)->(276,362) held 220 ms[0m
+[0;32mI (455667) ui: screen color[0m
+[0;32mI (456697) ui: touch (214,22)->(288,362) held 225 ms[0m
+[0;32mI (456697) ui: screen radial[0m
+[1;31mE (456737) i2s_common: i2s_channel_disable(1187): the channel has not been enabled yet[0m
+[0;32mI (456737) I2S_IF: Paired data: 0x3fcac024, current mode: record, paired in_enable: 0, paired out_enable: 0[0m
+[0;32mI (456747) I2S_IF: STD: RX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: MONO, slot_mask: 0x1[0m
+[0;32mI (456757) I2S_IF: STD: RX, sample_rate_hz: 16000, mclk_multiple: 256, clk_src: 6[0m
+[0;32mI (456757) I2S_IF: STD: TX, data_bit: 16, slot_bit: 16, ws_width: 16, slot_mode: MONO, slot_mask: 0x1[0m
+[0;32mI (456767) I2S_IF: STD: TX, sample_rate_hz: 16000, mclk_multiple: 256, clk_src: 6[0m
+[0;32mI (456797) Adev_Codec: Open codec device OK[0m
+[0;32mI (541637) ui: entering idle[0m
+[0;32mI (570917) ui: leaving idle[0m
+[0;32mI (637747) ble: client 2 disconnected (reason 0x213)[0m
+[0;32mI (637757) statusorb: client 2 disconnected, 1 connected[0m
+[0;32mI (640417) ble: client 2 connected (2/2)[0m
+[0;32mI (640427) ble: client 2 requested authenticated encryption[0m
+[0;32mI (640737) ble: client 2 authenticated and bonded[0m
+[0;32mI (640737) statusorb: client 2 connected, 2 connected[0m
+[0;32mI (640827) ble: client 2 MTU 517[0m
+[0;32mI (642767) statusorb: time set to 1796897239 (UTC+60 min)[0m
+[0;32mI (643167) statusorb: time set to 1796897239 (UTC+60 min)[0m
+[0;32mI (643847) statusorb: time set to 1796897239 (UTC+60 min)[0m
+[0;32mI (644117) statusorb: time set to 1796897239 (UTC+60 min)[0m
+[0;32mI (644397) statusorb: time set to 1796897239 (UTC+60 min)[0m
+[0;32mI (644677) statusorb: time set to 1796897239 (UTC+60 min)[0m
+[0;32mI (661447) statusorb: cover 6 (29661 bytes) shown in 255 ms[0m
+[0;32mI (677577) ui: touch (450,261)->(222,226) held 520 ms[0m
+[0;32mI (677577) ui: swipe left -> next[0m
+[0;32mI (685577) ui: touch (459,250)->(387,240) held 260 ms[0m
+[0;32mI (685577) ui: swipe left -> next[0m
+[0;32mI (688367) ui: touch (453,257)->(86,255) held 650 ms[0m
+[0;32mI (688367) ui: swipe left -> next[0m
+[0;32mI (691287) ui: touch (459,246)->(233,270) held 260 ms[0m
+[0;32mI (691287) ui: swipe left -> next[0m
+[0;32mI (692647) ui: touch (215,224)->(215,224) held 130 ms[0m
+[0;32mI (693297) ui: tap -> play/pause[0m
+[0;32mI (699337) ui: touch (199,215)->(199,215) held 130 ms[0m
+[0;32mI (699987) ui: tap -> play/pause[0m
+[0;32mI (704857) ui: entering idle[0m
+[0;32mI (708137) ui: touch (213,228)->(213,228) held 130 ms[0m
+[0;32mI (708787) ui: tap -> play/pause[0m
+[0;32mI (715607) ui: touch (190,274)->(190,274) held 130 ms[0m
+[0;32mI (716257) ui: tap -> play/pause[0m
+[0;32mI (727227) ui: leaving idle[0m
+[0;32mI (764267) ui: touch (451,252)->(399,250) held 260 ms[0m
+[0;32mI (768167) ui: touch (449,255)->(276,261) held 260 ms[0m
+[0;32mI (768167) ui: swipe left -> next[0m
+[0;32mI (779667) ui: touch (413,281)->(135,307) held 260 ms[0m
+[0;32mI (779667) ui: swipe left -> next[0m
+[0;32mI (782987) ui: touch (451,293)->(331,264) held 260 ms[0m
+[0;32mI (782987) ui: swipe left -> next[0m
+[0;32mI (784707) ui: touch (389,292)->(389,292) held 140 ms[0m
+[0;32mI (785367) ui: tap -> play/pause[0m
+[0;32mI (790277) ui: touch (227,218)->(227,218) held 140 ms[0m
+[0;32mI (790927) ui: tap -> play/pause[0m
+[0;32mI (806927) ui: touch (236,228)->(236,228) held 130 ms[0m
+[0;32mI (807577) ui: tap -> play/pause[0m
+[0;32mI (809177) ui: touch (254,193)->(254,193) held 130 ms[0m
+[0;32mI (809827) ui: tap -> play/pause[0m
+[0;32mI (812187) ui: touch (449,282)->(319,263) held 260 ms[0m
+[0;32mI (812187) ui: swipe left -> next[0m
+[0;32mI (840627) ui: touch (447,272)->(260,284) held 260 ms[0m
+[0;32mI (840627) ui: swipe left -> next[0m

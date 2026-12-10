@@ -270,8 +270,11 @@ stacks wait for encryption before finishing service discovery, which otherwise l
 waiting until the orb's authentication timeout disconnects them.
 Authentication has a 45-second deadline so the Bluetooth stack's own pairing timeout can report
 failures before the application disconnects. If a previously bonded device requests fresh pairing,
-the orb logs the stale-bond conflict rather than silently ignoring it. The existing bond is retained;
-clear the old pairing on both devices before pairing again.
+the orb normally retains the old bond and logs the conflict. To recover a stale bond, tap **Pair new
+device** on the orb before connecting. During that pairing window, an authenticated bonding request
+can replace the conflicting bond for its Bluetooth identity; the displayed code is still required.
+The old bond is removed even if the new pairing subsequently fails. Bluetooth identities can be
+spoofed, so open this window only when you are ready to pair. Other device bonds are not removed.
 
 Display startup uses preallocated, internal DMA-capable 20-row draw/rotation buffers. The BSP's
 default PSRAM-backed buffers require a large temporary DMA allocation on each SPI flush; allocation

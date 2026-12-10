@@ -10,7 +10,6 @@
     <string name="face_clock">Clock</string>
     <string name="face_orbit">Vertical bars</string>
     <string name="face_radial">Radial spectrum</string>
-    <string name="face_hint">Visualizers use the microphone only while visible; audio stays on the orb and is not saved. Visualizers use black backgrounds and have no scrolling track text.</string>
     <string name="face_unavailable">Connect an orb with updated firmware to choose a face.</string>
     <string name="face_unknown">Current face unavailable</string>
     <string name="face_previous">Previous face</string>

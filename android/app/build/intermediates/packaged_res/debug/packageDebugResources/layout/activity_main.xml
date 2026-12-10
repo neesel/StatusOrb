@@ -176,12 +176,6 @@
                             android:minHeight="48dp"
                             android:text="@string/flip_display" />
                     </LinearLayout>
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:text="@string/face_hint"
-                        android:textAppearance="?attr/textAppearanceBodyMedium" />
                     <LinearLayout
                         android:id="@+id/pomo_controls"
                         android:layout_width="match_parent"

@@ -715,6 +715,7 @@ static void touch_event_cb(lv_event_t *e)
         if (code == LV_EVENT_RELEASED && !s.long_pressed) {
             lv_area_t area;
             lv_obj_get_coords(s.info_pair, &area);
+            lv_area_increase(&area, 12, 12);
             const bool pair_tap = s.pairing_available && lv_tick_elaps(s.press_tick) <= TAP_MAX_MS &&
                 s.press_point.x >= area.x1 && s.press_point.x <= area.x2 &&
                 s.press_point.y >= area.y1 && s.press_point.y <= area.y2 &&
@@ -1240,7 +1241,7 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     s.icon = lv_label_create(scr);
     lv_obj_set_style_text_font(s.icon, &lv_font_montserrat_48, 0);
     lv_obj_set_style_text_color(s.icon, lv_color_white(), 0);
-    lv_obj_align(s.icon, LV_ALIGN_CENTER, 0, -40);
+    lv_obj_center(s.icon);
     lv_obj_remove_flag(s.icon, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(s.icon, LV_OBJ_FLAG_HIDDEN);
 
@@ -1282,13 +1283,13 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     lv_label_set_text(s.info_devices, "CONNECTED DEVICES\nNone");
     s.info_pair = lv_obj_create(s.info);
     lv_obj_remove_style_all(s.info_pair);
-    lv_obj_set_size(s.info_pair, 270, 48);
-    lv_obj_align(s.info_pair, LV_ALIGN_CENTER, 0, 85);
-    lv_obj_set_style_radius(s.info_pair, 12, 0);
+    lv_obj_set_size(s.info_pair, 320, 68);
+    lv_obj_align(s.info_pair, LV_ALIGN_CENTER, 0, 90);
+    lv_obj_set_style_radius(s.info_pair, 16, 0);
     lv_obj_set_style_bg_color(s.info_pair, lv_color_hex(0x30333C), 0);
     lv_obj_set_style_bg_opa(s.info_pair, LV_OPA_COVER, 0);
     lv_obj_remove_flag(s.info_pair, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_t *pair_label = make_label(s.info_pair, &oc_font_small, lv_color_white(), 260, 0);
+    lv_obj_t *pair_label = make_label(s.info_pair, &oc_font_body, lv_color_white(), 300, 0);
     lv_label_set_text(pair_label, "Pair new device");
     set_visible(s.info_pair, false);
     s.info_pair_notice = make_label(s.info, &oc_font_small, COLOR_DIM, 300, 85);

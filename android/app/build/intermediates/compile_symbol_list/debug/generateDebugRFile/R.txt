@@ -107,7 +107,6 @@ int string face_choose 0x0
 int string face_clock 0x0
 int string face_color 0x0
 int string face_current 0x0
-int string face_hint 0x0
 int string face_music 0x0
 int string face_next 0x0
 int string face_orbit 0x0

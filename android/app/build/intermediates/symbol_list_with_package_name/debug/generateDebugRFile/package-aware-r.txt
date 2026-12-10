@@ -108,7 +108,6 @@ string face_choose
 string face_clock
 string face_color
 string face_current
-string face_hint
 string face_music
 string face_next
 string face_orbit

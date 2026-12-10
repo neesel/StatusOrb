@@ -820,6 +820,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         }
         if (s_pairing_conn == conn) {
             s_pairing_conn = BLE_CONN_NONE;
+            pairing_window_cancel(&s_pairing_window);
             ui_hide_pairing();
         }
         if (s_img.conn == conn) {
@@ -860,11 +861,52 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         }
         break;
 
-    case BLE_GAP_EVENT_REPEAT_PAIRING:
-        ESP_LOGW(TAG, "client %u requested new pairing but already has a stored bond; "
-                 "clear the old pairing on both devices before pairing again",
-                 event->repeat_pairing.conn_handle);
-        return BLE_GAP_REPEAT_PAIRING_IGNORE;
+    case BLE_GAP_EVENT_REPEAT_PAIRING: {
+        const struct ble_gap_repeat_pairing *repeat = &event->repeat_pairing;
+        const uint16_t conn = repeat->conn_handle;
+        const int client = client_index(conn);
+        if (s_recovering || s_pairing_conn != BLE_CONN_NONE || client < 0 || s_clients[client].authorized ||
+            !pairing_window_allows_repeat(&s_pairing_window, esp_timer_get_time(),
+                                          repeat->new_authenticated, repeat->new_bonding)) {
+            ESP_LOGW(TAG, "client %u requested repeat pairing; use Pair new device on the orb "
+                     "to replace its stale bond with an authenticated pairing", conn);
+            return BLE_GAP_REPEAT_PAIRING_IGNORE;
+        }
+        struct ble_gap_conn_desc desc;
+        int rc = ble_gap_conn_find(conn, &desc);
+        for (int i = 0; rc == 0 && i < OC_MAX_CLIENTS; i++) {
+            if (i == client || !s_clients[i].authorized) continue;
+            struct ble_gap_conn_desc other;
+            rc = ble_gap_conn_find(s_clients[i].conn, &other);
+            if (rc == 0 && ble_addr_cmp(&desc.peer_id_addr, &other.peer_id_addr) == 0) {
+                ESP_LOGW(TAG, "cannot replace a bond used by another connected client");
+                return BLE_GAP_REPEAT_PAIRING_IGNORE;
+            }
+        }
+        if (rc != 0) {
+            ESP_LOGE(TAG, "cannot identify clients for repeat pairing: %d", rc);
+            return BLE_GAP_REPEAT_PAIRING_IGNORE;
+        }
+        s_bond_delete_failed = false;
+        rc = ble_store_util_delete_peer(&desc.peer_id_addr);
+        struct ble_store_key_sec key = {.peer_addr = desc.peer_id_addr};
+        struct ble_store_value_sec value;
+        const int own_rc = ble_store_read_our_sec(&key, &value);
+        const int peer_rc = ble_store_read_peer_sec(&key, &value);
+        if (rc != 0 || s_bond_delete_failed || own_rc != BLE_HS_ENOENT || peer_rc != BLE_HS_ENOENT) {
+            ESP_LOGE(TAG, "could not replace stale bond for client %u: delete %d, own %d, peer %d",
+                     conn, rc, own_rc, peer_rc);
+            pairing_window_cancel(&s_pairing_window);
+            ui_hide_pairing();
+            update_pairing_availability();
+            ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);
+            return BLE_GAP_REPEAT_PAIRING_IGNORE;
+        }
+        s_pairing_conn = conn;
+        ESP_LOGI(TAG, "removed stale bond for client %u; retrying authenticated pairing", conn);
+        send_clients();
+        return BLE_GAP_REPEAT_PAIRING_RETRY;
+    }
 
     case BLE_GAP_EVENT_PASSKEY_ACTION: {
         const uint16_t conn = event->passkey.conn_handle;
@@ -913,6 +955,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         const bool was_pairing = s_pairing_conn == conn;
         if (s_pairing_conn == conn) {
             s_pairing_conn = BLE_CONN_NONE;
+            pairing_window_cancel(&s_pairing_window);
             ui_hide_pairing();
         }
         struct ble_gap_conn_desc desc;
