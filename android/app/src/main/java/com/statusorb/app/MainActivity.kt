@@ -131,17 +131,13 @@ class MainActivity : AppCompatActivity() {
         pomoStart = findViewById(R.id.pomo_start)
         pomoReset = findViewById(R.id.pomo_reset)
         orbName = findViewById(R.id.orb_name)
-        findViewById<MaterialButton>(R.id.choose_face).setOnClickListener {
-            val state = BridgeService.status.value
-            val faces = OrbFace.entries.filter { it != OrbFace.POMO || state.pomoEnabled != false }
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.face_choose)
-                .setSingleChoiceItems(faces.map { faceLabel(it) }.toTypedArray(), faces.indexOf(state.face)) { dialog, index ->
-                    BridgeService.setFace(this, faces[index])
-                    dialog.dismiss()
+        listOf(R.id.face_previous to -1, R.id.face_next to 1).forEach { (id, direction) ->
+            findViewById<MaterialButton>(id).setOnClickListener {
+                val state = BridgeService.status.value
+                state.face?.let { face ->
+                    BridgeService.setFace(this, OrbFace.adjacent(face, direction, state.pomoEnabled != false))
                 }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            }
         }
         minutes = getPreferences(MODE_PRIVATE).getInt("pomo_minutes", 25).coerceIn(1, 180)
         val orbPrefs = getSharedPreferences("orb", MODE_PRIVATE)
@@ -321,12 +317,36 @@ class MainActivity : AppCompatActivity() {
     })
 
     private fun render(s: BridgeStatus) {
-        findViewById<MaterialButton>(R.id.choose_face).apply {
-            isEnabled = s.displayConnected && s.facesSupported && !s.facePending
-            text = s.face?.let { getString(R.string.face_current, faceLabel(it)) } ?: getString(R.string.face_choose)
+        val face = s.face?.takeIf { s.displayConnected }
+        listOf(R.id.face_previous, R.id.face_next).forEach { id ->
+            findViewById<MaterialButton>(id).isEnabled =
+                s.displayConnected && s.facesSupported && !s.facePending && face != null
         }
-        findViewById<TextView>(R.id.face_status).text =
-            if (!s.displayConnected || !s.facesSupported) getString(R.string.face_unavailable) else s.faceStatus
+        val label = face?.let(::faceLabel) ?: getString(
+            if (s.displayConnected) R.string.face_unknown else R.string.border_unknown,
+        )
+        findViewById<TextView>(R.id.face_label).text = label
+        findViewById<ImageView>(R.id.face_preview).apply {
+            val background = if (face == OrbFace.COLOR) when (s.border) {
+                "red" -> R.color.border_red
+                "green" -> R.color.border_green
+                else -> R.color.coin_face
+            } else R.color.coin_face
+            backgroundTintList = ContextCompat.getColorStateList(this@MainActivity, background)
+            when (face) {
+                OrbFace.MUSIC -> setImageBitmap(s.cover)
+                OrbFace.POMO -> setImageResource(R.drawable.face_preview_pomo)
+                OrbFace.CLOCK -> setImageResource(R.drawable.face_preview_clock)
+                OrbFace.ORBIT -> setImageResource(R.drawable.face_preview_bars)
+                OrbFace.RADIAL -> setImageResource(R.drawable.face_preview_radial)
+                else -> setImageDrawable(null)
+            }
+        }
+        findViewById<TextView>(R.id.face_status).text = when {
+            !s.displayConnected || !s.facesSupported -> getString(R.string.face_unavailable)
+            face == null -> getString(R.string.face_unknown)
+            else -> s.faceStatus
+        }
         val heading = findViewById<TextView>(R.id.orb_heading)
         TextViewCompat.setCompoundDrawableTintList(
             heading, ContextCompat.getColorStateList(this, if (s.displayConnected) R.color.light_on else R.color.border_red),
@@ -362,6 +382,7 @@ class MainActivity : AppCompatActivity() {
         if (s.cover != null) cover.setImageBitmap(s.cover) else cover.setImageDrawable(null)
 
         renderBorder(s.border?.takeIf { s.displayConnected }, s.pulse == true)
+        border.contentDescription = getString(R.string.face_border_description, label, border.contentDescription)
         pulseSwitch.isEnabled = s.displayConnected && s.pulse != null
         pulseSwitch.isChecked = s.pulse == true
         flipSwitch.isEnabled = s.displayConnected && s.flip != null
@@ -458,8 +479,7 @@ class MainActivity : AppCompatActivity() {
             else -> R.color.border_unknown to R.string.border_unknown
         }
         border.isEnabled = color != null
-        border.text = getString(label)
-        border.setTextColor(ContextCompat.getColor(this, ring))
+        border.text = ""
         border.contentDescription = getString(R.string.border_toggle_description, getString(label))
         ringColor = ring
         if (color != null && pulsing) {

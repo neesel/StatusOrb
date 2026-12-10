@@ -22,8 +22,8 @@ function pomoHarness() {
     $: key => {
       if (!nodes.has(key)) nodes.set(key, {
         classList: { toggle() {} },
-        pomoOption: {},
-        querySelector() { return this.pomoOption; },
+        dataset: {},
+        setAttribute(name, value) { this[name] = value; },
       });
       return nodes.get(key);
     },
@@ -44,32 +44,68 @@ function pomoHarness() {
 test('face selector follows device state and waits for confirmation of a new selection', async () => {
   const { coin, nodes, messages, timers } = pomoHarness();
   coin.event({ type: 'hello', screen: 'music' });
-  assert.equal(nodes.get('orbFace').disabled, true);
+  assert.equal(nodes.get('faceNext').disabled, true);
   coin.event({ type: 'faces', supported: true, screen: 'music' });
-  assert.equal(nodes.get('orbFace').disabled, false);
+  assert.equal(nodes.get('faceNext').disabled, false);
   for (const screen of ['orbit', 'radial']) {
-    const previous = nodes.get('orbFace').value;
+    const previous = nodes.get('border').dataset.face;
     await coin.selectFace(screen);
     assert.deepEqual(messages.at(-1), { type: 'screen', screen });
-    assert.equal(nodes.get('orbFace').disabled, true);
-    assert.equal(nodes.get('orbFace').value, previous);
+    assert.equal(nodes.get('faceNext').disabled, true);
+    assert.equal(nodes.get('border').dataset.face, previous);
     coin.event({ type: 'screen', screen });
-    assert.equal(nodes.get('orbFace').value, screen);
-    assert.equal(nodes.get('orbFace').disabled, false);
+    assert.equal(nodes.get('border').dataset.face, screen);
+    assert.equal(nodes.get('faceNext').disabled, false);
     assert.equal(timers.size, 0);
   }
   coin.event({ type: 'screen', screen: 'clock' });
-  assert.equal(nodes.get('orbFace').value, 'clock');
+  assert.equal(nodes.get('border').dataset.face, 'clock');
+  assert.equal(nodes.get('coinLabel').textContent, 'Clock');
+});
+
+test('face arrows follow the display order in both directions', async () => {
+  const { coin, messages } = pomoHarness();
+  const order = ['color', 'clock', 'pomo', 'music', 'orbit', 'radial'];
+  coin.event({ type: 'hello', screen: 'color' });
+  coin.event({ type: 'faces', supported: true, screen: 'color' });
+  for (const direction of [1, -1]) {
+    for (let i = 0; i < order.length; i++) {
+      const current = coin.screen;
+      const index = order.indexOf(current);
+      const next = order[(index + direction + order.length) % order.length];
+      await coin.cycleFace(direction);
+      assert.deepEqual(messages.at(-1), { type: 'screen', screen: next });
+      assert.equal(coin.screen, current);
+      coin.event({ type: 'screen', screen: next });
+    }
+  }
+});
+
+test('face arrows skip disabled Pomodoro while awaiting device confirmation', async () => {
+  const { coin, nodes, messages } = pomoHarness();
+  coin.event({ type: 'hello', screen: 'clock', pomo_enabled: false });
+  coin.event({ type: 'faces', supported: true, screen: 'clock' });
+  await coin.cycleFace(1);
+  assert.deepEqual(messages.at(-1), { type: 'screen', screen: 'music' });
+  assert.equal(nodes.get('coinLabel').textContent, 'Clock');
+  coin.event({ type: 'screen', screen: 'music' });
+  await coin.cycleFace(-1);
+  assert.deepEqual(messages.at(-1), { type: 'screen', screen: 'clock' });
+  coin.event({ type: 'screen', screen: 'radial' });
+  await coin.cycleFace(1);
+  assert.deepEqual(messages.at(-1), { type: 'screen', screen: 'color' });
+  coin.event({ type: 'screen', screen: 'color' });
+  await coin.cycleFace(-1);
+  assert.deepEqual(messages.at(-1), { type: 'screen', screen: 'radial' });
 });
 
 test('face selection is gated for older firmware, invalid faces, and disabled Pomodoro', async () => {
   const { coin, nodes, messages } = pomoHarness();
   coin.event({ type: 'hello', screen: 'music' });
-  assert.equal(nodes.get('orbFace').disabled, true);
+  assert.equal(nodes.get('faceNext').disabled, true);
   await assert.rejects(coin.selectFace('orbit'), /updated firmware/);
   coin.event({ type: 'hello', screen: 'music', pomo_enabled: false });
   coin.event({ type: 'faces', supported: true, screen: 'music' });
-  assert.equal(nodes.get('orbFace').pomoOption.disabled, true);
   await assert.rejects(coin.selectFace('unknown'), /unavailable/);
   await assert.rejects(coin.selectFace('waves'), /unavailable/);
   await assert.rejects(coin.selectFace('pomo'), /unavailable/);
@@ -87,19 +123,19 @@ test('face rejection, timeout, write failure, and disconnect do not leave the se
   assert.equal(timers.size, 0);
   await coin.selectFace('radial');
   [...timers.values()][0].fn();
-  assert.equal(nodes.get('orbFace').disabled, false);
+  assert.equal(nodes.get('faceNext').disabled, false);
   assert.match(nodes.get('faceStatus').textContent, /No confirmation/);
   assert.ok(errors.some(message => /No confirmation/.test(message)));
   timers.clear();
   context.Ble.send = async () => { throw new Error('Write failed'); };
   await assert.rejects(coin.selectFace('radial'), /Write failed/);
   assert.equal(timers.size, 0);
-  assert.equal(nodes.get('orbFace').disabled, false);
+  assert.equal(nodes.get('faceNext').disabled, false);
   context.Ble.send = async () => {};
   await coin.selectFace('radial');
   coin.disconnected();
   assert.equal(timers.size, 0);
-  assert.equal(nodes.get('orbFace').disabled, true);
+  assert.equal(nodes.get('faceNext').disabled, true);
 });
 
 test('browser starts the next short and long breaks without replacing them with focus minutes', async () => {
@@ -157,13 +193,18 @@ test('browser duration edits and older firmware retain their existing start beha
 function spotifyHarness(fetch) {
   const nodes = new Map();
   const statuses = [];
+  const revoked = [];
   const context = vm.createContext({
     storage: { get: () => ({}) },
     Ble: { ready: true },
+    URL: { revokeObjectURL(url) { revoked.push(url); } },
     Ui: { status(...args) { statuses.push(args); } },
     OAuth: { fetch },
     $: key => {
-      if (!nodes.has(key)) nodes.set(key, { setAttribute(name, value) { this[name] = value; } });
+      if (!nodes.has(key)) nodes.set(key, {
+        setAttribute(name, value) { this[name] = value; },
+        removeAttribute(name) { delete this[name]; },
+      });
       return nodes.get(key);
     },
   });
@@ -173,8 +214,19 @@ function spotifyHarness(fetch) {
   spotify.hasPlayback = true;
   spotify.playing = true;
   spotify.renderControls();
-  return { spotify, nodes, statuses };
+  return { spotify, nodes, statuses, revoked };
 }
+
+test('music face artwork follows and clears the current cover', () => {
+  const { spotify, nodes, revoked } = spotifyHarness(async () => {});
+  spotify.showCover('blob:cover');
+  assert.equal(nodes.get('faceCover').src, 'blob:cover');
+  assert.equal(nodes.get('faceCover').hidden, false);
+  spotify.showCover(null);
+  assert.equal(nodes.get('faceCover').hidden, true);
+  assert.equal(nodes.get('faceCover').src, undefined);
+  assert.deepEqual(revoked, ['blob:cover']);
+});
 
 test('miniplayer sends pause and next commands and reflects playback availability', async () => {
   const requests = [];

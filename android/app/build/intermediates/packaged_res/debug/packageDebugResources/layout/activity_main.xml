@@ -68,19 +68,85 @@
                     android:maxLines="3"
                     android:textAppearance="?attr/textAppearanceTitleMedium" />
             </LinearLayout>
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/border"
-                android:layout_width="170dp"
-                android:layout_height="170dp"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:padding="0dp"
-                android:textAppearance="?attr/textAppearanceTitleLarge"
-                app:backgroundTint="@color/coin_face"
-                app:cornerRadius="85dp"
-                app:strokeColor="@color/border_unknown"
-                app:strokeWidth="14dp" />
+                android:gravity="center"
+                android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/face_previous"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:contentDescription="@string/face_previous"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:padding="0dp"
+                    android:text="‹" />
+                <FrameLayout
+                    android:layout_width="170dp"
+                    android:layout_height="170dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="8dp">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/border"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        app:backgroundTint="@color/coin_face"
+                        app:cornerRadius="85dp"
+                        app:strokeColor="@color/border_unknown"
+                        app:strokeWidth="14dp" />
+                    <ImageView
+                        android:id="@+id/face_preview"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_margin="14dp"
+                        android:background="@drawable/face_preview_background"
+                        android:clipToOutline="true"
+                        android:importantForAccessibility="no"
+                        android:scaleType="centerCrop" />
+                    <TextView
+                        android:id="@+id/face_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:background="#CC000000"
+                        android:importantForAccessibility="no"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
+                        android:textColor="#FFFFFF"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" />
+                </FrameLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/face_next"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:contentDescription="@string/face_next"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:padding="0dp"
+                    android:text="›" />
+            </LinearLayout>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/face_swipe_hint"
+                android:textAppearance="?attr/textAppearanceBodyMedium" />
+            <TextView
+                android:id="@+id/face_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:gravity="center"
+                android:textAppearance="?attr/textAppearanceBodyMedium" />
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -110,19 +176,6 @@
                             android:minHeight="48dp"
                             android:text="@string/flip_display" />
                     </LinearLayout>
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/choose_face"
-                        style="?attr/materialButtonOutlinedStyle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:text="@string/face_choose" />
-                    <TextView
-                        android:id="@+id/face_status"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:accessibilityLiveRegion="polite"
-                        android:textAppearance="?attr/textAppearanceBodyMedium" />
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

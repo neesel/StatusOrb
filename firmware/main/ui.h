@@ -11,7 +11,7 @@ typedef enum {
     UI_BORDER_GREEN = 1,
 } ui_border_t;
 
-/* Swipe up = next, swipe down = previous (wrapping). */
+/* Values are persisted; swipe order is defined separately. */
 typedef enum {
     UI_SCREEN_COLOR = 0, /* full-screen red / green */
     UI_SCREEN_MUSIC,     /* Spotify now playing */
@@ -106,6 +106,7 @@ ui_screen_t ui_get_screen(void);
 const char *ui_screen_name(ui_screen_t screen);
 bool ui_screen_parse(const char *name, ui_screen_t *screen);
 ui_screen_t ui_screen_from_stored(uint8_t value);
+bool ui_screen_step(ui_screen_t current, bool forward, bool pomo_enabled, ui_screen_t *next);
 bool ui_select_screen(ui_screen_t screen);
 
 /* The system clock must already be set (settimeofday); `offset_min` is the local offset from UTC. */

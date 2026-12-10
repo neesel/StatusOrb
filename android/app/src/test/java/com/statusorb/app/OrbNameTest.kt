@@ -16,6 +16,19 @@ class OrbNameTest {
     }
 
     @Test
+    fun cyclesFacesAndSkipsDisabledPomodoro() {
+        val order = listOf(OrbFace.COLOR, OrbFace.CLOCK, OrbFace.POMO, OrbFace.MUSIC, OrbFace.ORBIT, OrbFace.RADIAL)
+        order.forEachIndexed { index, face ->
+            assertEquals(order[(index + 1) % order.size], OrbFace.adjacent(face, 1, true))
+            assertEquals(order[(index + order.size - 1) % order.size], OrbFace.adjacent(face, -1, true))
+        }
+        assertEquals(OrbFace.MUSIC, OrbFace.adjacent(OrbFace.CLOCK, 1, false))
+        assertEquals(OrbFace.CLOCK, OrbFace.adjacent(OrbFace.MUSIC, -1, false))
+        assertEquals(OrbFace.MUSIC, OrbFace.adjacent(OrbFace.POMO, 1, false))
+        assertEquals(OrbFace.CLOCK, OrbFace.adjacent(OrbFace.POMO, -1, false))
+    }
+
+    @Test
     fun acceptsEmptyAndNamesWithinByteLimit() {
         assertTrue(Protocol.validName(""))
         assertTrue(Protocol.validName("12345678901234567"))

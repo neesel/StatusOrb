@@ -80,7 +80,7 @@
  *   {"type":"forget_device","id":n,"ok":b}       result, to the sender
  *
  * Gestures on the display:
- *   swipe up / down   next / previous screen: color -> music -> pomo -> clock -> orbit -> radial -> color
+ *   swipe up / down   next / previous screen: color -> clock -> pomo -> music -> orbit -> radial -> color
  *   double tap        toggle red / green (any screen)
  *   single tap        music/visualizers: play/pause (after the double-tap window)
  *   long hold         color: toggle pulse/static; music/visualizers: play/pause; pomo: pause

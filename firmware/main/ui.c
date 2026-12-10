@@ -784,10 +784,10 @@ static void touch_event_cb(lv_event_t *e)
     if (LV_ABS(dy) >= SWIPE_MIN && LV_ABS(dy) * 2 > LV_ABS(dx) * 3) {
         cancel_pending_tap();
         /* Swipe up (finger moves towards the top) shows the next screen. */
-        const int step = dy < 0 ? 1 : UI_SCREEN_COUNT - 1;
-        ui_screen_t next = (ui_screen_t)((s.screen + step) % UI_SCREEN_COUNT);
-        if (!s.pomo_enabled && next == UI_SCREEN_POMO) {
-            next = (ui_screen_t)((next + step) % UI_SCREEN_COUNT);
+        ui_screen_t next;
+        if (!ui_screen_step(s.screen, dy < 0, s.pomo_enabled, &next)) {
+            ESP_LOGE(TAG, "cannot swipe from invalid screen %d", (int)s.screen);
+            return;
         }
         set_screen(next);
         return;

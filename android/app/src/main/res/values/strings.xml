@@ -10,8 +10,13 @@
     <string name="face_clock">Clock</string>
     <string name="face_orbit">Vertical bars</string>
     <string name="face_radial">Radial spectrum</string>
-    <string name="face_hint">Swipe up/down on the orb to change faces. Visualizers use its microphone only while visible; audio stays on the orb and is not saved. Visualizers use black backgrounds and have no scrolling track text.</string>
+    <string name="face_hint">Visualizers use the microphone only while visible; audio stays on the orb and is not saved. Visualizers use black backgrounds and have no scrolling track text.</string>
     <string name="face_unavailable">Connect an orb with updated firmware to choose a face.</string>
+    <string name="face_unknown">Current face unavailable</string>
+    <string name="face_previous">Previous face</string>
+    <string name="face_next">Next face</string>
+    <string name="face_swipe_hint">Swipe up/down on the orb to change faces.</string>
+    <string name="face_border_description">%1$s. %2$s</string>
     <string name="face_changing">Changing face...</string>
     <string name="face_timeout">No confirmation from the orb. Try again.</string>
     <string name="face_rejected">The orb rejected the face selection.</string>

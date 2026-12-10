@@ -67,6 +67,19 @@ int main(void)
     assert(ui_screen_from_stored(5) == UI_SCREEN_RADIAL);
     assert(ui_screen_from_stored(6) == UI_SCREEN_RADIAL);
     assert(ui_screen_from_stored(7) == UI_SCREEN_MUSIC);
+    const ui_screen_t order[] = {
+        UI_SCREEN_COLOR, UI_SCREEN_CLOCK, UI_SCREEN_POMO, UI_SCREEN_MUSIC, UI_SCREEN_ORBIT, UI_SCREEN_RADIAL,
+    };
+    for (int i = 0; i < UI_SCREEN_COUNT; i++) {
+        ui_screen_t next;
+        assert(ui_screen_step(order[i], true, true, &next) && next == order[(i + 1) % UI_SCREEN_COUNT]);
+        assert(ui_screen_step(order[i], false, true, &next) &&
+               next == order[(i + UI_SCREEN_COUNT - 1) % UI_SCREEN_COUNT]);
+    }
+    ui_screen_t next;
+    assert(ui_screen_step(UI_SCREEN_CLOCK, true, false, &next) && next == UI_SCREEN_MUSIC);
+    assert(ui_screen_step(UI_SCREEN_MUSIC, false, false, &next) && next == UI_SCREEN_CLOCK);
+    assert(!ui_screen_step(UI_SCREEN_COUNT, true, true, &next));
     puts("Audio analysis and face selection tests passed");
     return 0;
 }

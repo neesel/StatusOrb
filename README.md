@@ -10,7 +10,7 @@ shows what Spotify is playing on your Android phone. The two talk over Bluetooth
 └────────────────────────────────────────┘                       └─────────────────────────┘
 ```
 
-What the display does. It has six faces; **swipe up / down** cycles through them (wrapping): colour → music → pomodoro → clock → vertical bars → radial spectrum. The current face survives reboots. You can also select it with **Orb face** in the Android app or browser page (requires updated firmware).
+What the display does. It has six faces; **swipe up / down** cycles through them (wrapping): colour → clock → pomodoro → music → vertical bars → radial spectrum. The current face survives reboots. The Android app and browser show the current face in the circle; use the arrows to change it (requires updated firmware). Tap the circle to change the border colour.
 
 - **Startup:** displays StatusOrb with a soft red-to-green-to-white glow, fading out over a five-second startup. Its optional name and firmware version stay readable. Hold the screen for three seconds during startup to clear Bluetooth pairings.
 - **Colour:** the whole screen in red or green. **Long hold** toggles pulse / static.

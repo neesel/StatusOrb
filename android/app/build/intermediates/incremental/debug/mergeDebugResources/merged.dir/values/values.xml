@@ -2009,18 +2009,23 @@
     <string name="exposed_dropdown_menu_content_description">Show dropdown menu</string>
     <string name="fab_transformation_scrim_behavior" translatable="false">com.google.android.material.transformation.FabTransformationScrimBehavior</string>
     <string name="fab_transformation_sheet_behavior" translatable="false">com.google.android.material.transformation.FabTransformationSheetBehavior</string>
+    <string name="face_border_description">%1$s. %2$s</string>
     <string name="face_changing">Changing face...</string>
     <string name="face_choose">Choose an orb face</string>
     <string name="face_clock">Clock</string>
     <string name="face_color">Colour</string>
     <string name="face_current">Face: %1$s</string>
-    <string name="face_hint">Swipe up/down on the orb to change faces. Visualizers use its microphone only while visible; audio stays on the orb and is not saved. Visualizers use black backgrounds and have no scrolling track text.</string>
+    <string name="face_hint">Visualizers use the microphone only while visible; audio stays on the orb and is not saved. Visualizers use black backgrounds and have no scrolling track text.</string>
     <string name="face_music">Music</string>
+    <string name="face_next">Next face</string>
     <string name="face_orbit">Vertical bars</string>
+    <string name="face_previous">Previous face</string>
     <string name="face_radial">Radial spectrum</string>
     <string name="face_rejected">The orb rejected the face selection.</string>
+    <string name="face_swipe_hint">Swipe up/down on the orb to change faces.</string>
     <string name="face_timeout">No confirmation from the orb. Try again.</string>
     <string name="face_unavailable">Connect an orb with updated firmware to choose a face.</string>
+    <string name="face_unknown">Current face unavailable</string>
     <string name="fallback_menu_item_copy_link">Copy link</string>
     <string name="fallback_menu_item_open_in_browser">Open in browser</string>
     <string name="fallback_menu_item_share_link">Share link</string>

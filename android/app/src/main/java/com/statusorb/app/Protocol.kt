@@ -4,11 +4,19 @@ import org.json.JSONObject
 import java.util.UUID
 
 enum class OrbFace(val wireName: String) {
-    COLOR("color"), MUSIC("music"), POMO("pomo"), CLOCK("clock"),
+    COLOR("color"), CLOCK("clock"), POMO("pomo"), MUSIC("music"),
     ORBIT("orbit"), RADIAL("radial");
 
     companion object {
         fun fromWireName(name: String): OrbFace? = entries.find { it.wireName == name }
+
+        fun adjacent(current: OrbFace, direction: Int, pomoEnabled: Boolean): OrbFace {
+            var index = entries.indexOf(current)
+            do {
+                index = Math.floorMod(index + direction, entries.size)
+            } while (entries[index] == POMO && !pomoEnabled)
+            return entries[index]
+        }
     }
 }
 
