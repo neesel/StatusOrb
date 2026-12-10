@@ -2,7 +2,7 @@
 2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
 3    package="com.statusorb.app"
 4    android:versionCode="10107"
-5    android:versionName="1.1.7" >
+5    android:versionName="1.1.8" >
 6
 7    <uses-sdk
 7-->INJECTED

@@ -3,24 +3,24 @@
 3    package="com.statusorb.app.test" >
 4
 5    <uses-sdk
-5-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest14191441060150958928.xml:5:5-74
+5-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest2369136270287725795.xml:5:5-74
 6        android:minSdkVersion="26"
-6-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest14191441060150958928.xml:5:15-41
+6-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest2369136270287725795.xml:5:15-41
 7        android:targetSdkVersion="35" />
-7-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest14191441060150958928.xml:5:42-71
+7-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest2369136270287725795.xml:5:42-71
 8
 9    <instrumentation
-9-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest14191441060150958928.xml:7:5-11:67
+9-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest2369136270287725795.xml:7:5-11:67
 10        android:name="androidx.test.runner.AndroidJUnitRunner"
-10-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest14191441060150958928.xml:7:22-76
+10-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest2369136270287725795.xml:7:22-76
 11        android:functionalTest="false"
-11-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest14191441060150958928.xml:10:22-52
+11-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest2369136270287725795.xml:10:22-52
 12        android:handleProfiling="false"
-12-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest14191441060150958928.xml:9:22-53
+12-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest2369136270287725795.xml:9:22-53
 13        android:label="Tests for com.statusorb.app"
-13-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest14191441060150958928.xml:11:22-65
+13-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest2369136270287725795.xml:11:22-65
 14        android:targetPackage="com.statusorb.app" />
-14-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest14191441060150958928.xml:8:22-63
+14-->D:\Code\skenmini\android\app\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest2369136270287725795.xml:8:22-63
 15
 16    <application
 16-->INJECTED

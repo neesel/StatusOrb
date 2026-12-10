@@ -1,4 +1,4 @@
-#Thu Dec 10 14:10:48 CET 2026
+#Thu Dec 10 14:26:05 CET 2026
 base.0=D\:\\Code\\skenmini\\android\\app\\build\\intermediates\\dex\\debugAndroidTest\\mergeProjectDexDebugAndroidTest\\0\\classes.dex
 base.1=D\:\\Code\\skenmini\\android\\app\\build\\intermediates\\dex\\debugAndroidTest\\mergeProjectDexDebugAndroidTest\\14\\classes.dex
 base.2=D\:\\Code\\skenmini\\android\\app\\build\\intermediates\\global_synthetics_dex\\debugAndroidTest\\generateDebugAndroidTestGlobalSynthetics\\classes.dex

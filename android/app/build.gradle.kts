@@ -23,11 +23,12 @@ android {
     compileSdk = 35
 
     defaultConfig {
+        manifestPlaceholders += mapOf()
         applicationId = "com.statusorb.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 10107
-        versionName = "1.1.7"
+        versionName = "1.1.8"
 
         buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"$spotifyClientId\"")
         buildConfigField("String", "SPOTIFY_REDIRECT_URI", "\"$redirectScheme://$redirectHost\"")
