@@ -102,6 +102,9 @@ static struct {
     lv_obj_t *clock_date;
 
     lv_obj_t *icon; /* pause / gesture feedback, top-most */
+    lv_obj_t *ota;
+    lv_obj_t *ota_progress;
+    bool ota_visible;
     lv_obj_t *ring;
     lv_obj_t *fill; /* full-screen colour */
     lv_obj_t *booking;
@@ -231,7 +234,7 @@ static void update_time(bool force)
 static void update_icon(void)
 {
     lv_anim_delete(s.icon, NULL);
-    const bool paused = s.screen == UI_SCREEN_MUSIC && s.has_track && !s.playing && !s.idle;
+    const bool paused = !s.ota_visible && s.screen == UI_SCREEN_MUSIC && s.has_track && !s.playing && !s.idle;
     lv_label_set_text(s.icon, LV_SYMBOL_PAUSE);
     lv_obj_set_style_opa(s.icon, LV_OPA_70, 0);
     set_visible(s.icon, paused);
@@ -393,7 +396,7 @@ static void update_clock(bool force)
 
 static bool fill_shown(void)
 {
-    return s.connected && !s.startup && !s.pairing_visible && !s.info_visible &&
+    return s.connected && !s.startup && !s.pairing_visible && !s.info_visible && !s.ota_visible &&
            (s.screen == UI_SCREEN_COLOR || (s.screen == UI_SCREEN_MUSIC && s.idle));
 }
 
@@ -528,7 +531,7 @@ static void start_logo_anim(lv_obj_t *page, bool repeat)
 
 static void update_waiting(void)
 {
-    const bool waiting = !s.startup && !s.connected && !s.pairing_visible && !s.info_visible;
+    const bool waiting = !s.startup && !s.connected && !s.pairing_visible && !s.info_visible && !s.ota_visible;
     if (waiting == !lv_obj_has_flag(s.waiting, LV_OBJ_FLAG_HIDDEN)) return;
     set_visible(s.waiting, waiting);
     lv_anim_delete(s.waiting, logo_anim_cb);
@@ -546,7 +549,7 @@ static void cancel_pending_tap(void)
 /* The fill is opaque and above the screen containers, so hidden pages cost nothing to render. */
 static void apply_screen(void)
 {
-    const bool ready = !s.startup && s.connected && !s.pairing_visible && !s.info_visible;
+    const bool ready = !s.startup && s.connected && !s.pairing_visible && !s.info_visible && !s.ota_visible;
     if (!ready) cancel_pending_tap();
     const bool fill = fill_shown();
     update_waiting();
@@ -677,6 +680,7 @@ static void long_hold(void)
 
 static void touch_event_cb(lv_event_t *e)
 {
+    if (s.ota_visible) return;
     const lv_event_code_t code = lv_event_get_code(e);
     if (s.startup) {
         if (code == LV_EVENT_PRESSED) {
@@ -1309,6 +1313,14 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
     lv_label_set_text(s.pairing_hint, "Enter this code on your device");
     set_visible(s.pairing, false);
 
+    s.ota = make_page(scr);
+    lv_obj_set_style_bg_color(s.ota, COLOR_BG, 0);
+    lv_obj_set_style_bg_opa(s.ota, LV_OPA_COVER, 0);
+    lv_label_set_text(make_label(s.ota, &oc_font_body, lv_color_white(), 340, -65), "Updating firmware");
+    s.ota_progress = make_label(s.ota, &lv_font_montserrat_48, lv_color_white(), 340, 0);
+    lv_label_set_text(make_label(s.ota, &oc_font_small, COLOR_DIM, 340, 75), "Keep power connected");
+    set_visible(s.ota, false);
+
     s.tap_timer = lv_timer_create(tap_timer_cb, DOUBLE_TAP_MS, NULL);
     lv_timer_pause(s.tap_timer);
     apply_border();
@@ -1323,6 +1335,19 @@ void ui_init(const ui_config_t *config, ui_gesture_cb_t cb)
 }
 
 /* ---------- public API ---------- */
+
+void ui_show_ota(int percent)
+{
+    bsp_display_lock(0);
+    s.ota_visible = percent >= 0;
+    if (s.ota_visible) {
+        lv_label_set_text_fmt(s.ota_progress, "%d%%", percent);
+        lv_obj_move_foreground(s.ota);
+    }
+    set_visible(s.ota, s.ota_visible);
+    apply_screen();
+    bsp_display_unlock();
+}
 
 void ui_show_pairing(uint32_t passkey, bool waiting)
 {

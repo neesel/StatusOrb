@@ -8,6 +8,7 @@
  *   CTRL  4f430002-...  write            UTF-8 JSON message from a client (max 512 bytes)
  *   IMAGE 4f430003-...  write w/o resp   raw JPEG bytes of the cover announced by an "image" message
  *   EVENT 4f430004-...  notify, read     UTF-8 JSON message from the display
+ *   OTA   4f430005-...  write with response, authenticated signed firmware transfer
  *       read returns {"mtu":n}, short enough for the default ATT MTU
  *
  * Client -> display (CTRL):
@@ -56,6 +57,21 @@
  *       (CTRL and IMAGE chunks) within mtu-3 bytes when they cannot negotiate the MTU themselves.
  *   {"type":"faces","supported":true,"screen":s}  capability/current face, to a subscribing client
  *       Kept separate so face support does not enlarge hello beyond common MTU 185 notification limits.
+ *   {"type":"ota_info","protocol":1,"hardware":"waveshare-esp32s3-touch-amoled-1.32"}
+ *       signed OTA capability, separate from hello. Android only; no web or Wi-Fi updater.
+ *   {"type":"ota","id":n,"state":"ready|data|verified|error","received":n,"error":s}
+ *       acknowledgement after processing each OTA frame; "verified" precedes reboot.
+ *
+ * OTA frames on OTA (all integers uint32 little-endian):
+ *   byte 0: opcode; bytes 1..4: nonzero session ID; bytes 5..8: value; bytes 9..: data.
+ *   1 begin: value=total signed image bytes, no data.
+ *   2 data: value=exact next byte offset, data=next firmware bytes.
+ *   3 finish: value=total bytes, no data; verifies signature, project and newer version.
+ *   4 abort: no data. One connection/generation owns the update; interruption discards it.
+ *   Frame length <= min(512, mtu-3). Wait for the matching notification before the next frame.
+ *   Android verifies a signed release manifest and image hash before transfer. Firmware independently
+ *   verifies the ESP-IDF RSA signature, accepting only a newer numeric major.minor.patch version.
+ *
  *   {"type":"mtu","mtu":n}                        to one client when its ATT MTU changes
  *       shortened to {"mtu":n} if the full event does not fit; also sent on subscription
  *   {"type":"cmd","cmd":"next|prev|toggle"}       swipe left / swipe right / tap or long hold on music or visualizer faces;
@@ -110,6 +126,7 @@
 #define OC_CTRL_UUID OC_UUID128(0x02)
 #define OC_IMAGE_UUID OC_UUID128(0x03)
 #define OC_EVENT_UUID OC_UUID128(0x04)
+#define OC_OTA_UUID OC_UUID128(0x05)
 
 #define OC_CTRL_MAX_LEN 512
 #define OC_IMAGE_MAX_BYTES (256 * 1024)

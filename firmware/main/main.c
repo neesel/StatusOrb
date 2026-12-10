@@ -16,6 +16,7 @@
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "protocol.h"
+#include "ota.h"
 #include "ui.h"
 
 static const char *TAG = "statusorb";
@@ -522,6 +523,7 @@ static void send_hello(uint16_t conn)
     snprintf(faces, sizeof(faces), "{\"type\":\"faces\",\"supported\":true,\"screen\":\"%s\"}",
              ui_screen_name(ui_get_screen()));
     ble_notify_conn(conn, faces);
+    ble_notify_conn(conn, "{\"type\":\"ota_info\",\"protocol\":1,\"hardware\":\"waveshare-esp32s3-touch-amoled-1.32\"}");
     send_pomo(conn);
 }
 
@@ -748,6 +750,7 @@ void app_main(void)
         .on_ctrl = on_ctrl,
         .on_image = on_image,
     };
+    ota_init();
     ble_init(&callbacks, config.name);
     ESP_LOGI(TAG, "StatusOrb %s ready", esp_app_get_description()->version);
 }

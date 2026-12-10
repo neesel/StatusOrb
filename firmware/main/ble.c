@@ -17,6 +17,7 @@
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
 #include "nvs.h"
+#include "ota.h"
 #include "pairing_window.h"
 #include "protocol.h"
 #include "services/gap/ble_svc_gap.h"
@@ -34,6 +35,7 @@ static const ble_uuid128_t s_svc_uuid = OC_SVC_UUID;
 static const ble_uuid128_t s_ctrl_uuid = OC_CTRL_UUID;
 static const ble_uuid128_t s_image_uuid = OC_IMAGE_UUID;
 static const ble_uuid128_t s_event_uuid = OC_EVENT_UUID;
+static const ble_uuid128_t s_ota_uuid = OC_OTA_UUID;
 
 static ble_callbacks_t s_cb;
 static uint8_t s_own_addr_type;
@@ -115,6 +117,17 @@ static int client_index(uint16_t conn)
         }
     }
     return -1;
+}
+
+uint32_t ble_client_generation(uint16_t conn)
+{
+    uint32_t generation = 0;
+    portENTER_CRITICAL(&s_lock);
+    for (int i = 0; i < OC_MAX_CLIENTS; i++) {
+        if (s_clients[i].conn == conn && s_clients[i].authorized) generation = s_clients[i].generation;
+    }
+    portEXIT_CRITICAL(&s_lock);
+    return generation;
 }
 
 static int client_count(void)
@@ -240,6 +253,18 @@ static int gatt_access(uint16_t conn_handle, uint16_t attr_handle, struct ble_ga
         return BLE_ATT_ERR_UNLIKELY;
     }
 
+    if (ble_uuid_cmp(uuid, &s_ota_uuid.u) == 0) {
+        const uint16_t len = OS_MBUF_PKTLEN(ctxt->om);
+        if (len < 9 || len > 512) return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+        uint8_t frame[512];
+        uint16_t copied = 0;
+        if (ble_hs_mbuf_to_flat(ctxt->om, frame, sizeof(frame), &copied) != 0 ||
+            !ota_enqueue(conn_handle, ble_client_generation(conn_handle), frame, copied)) {
+            return BLE_ATT_ERR_INSUFFICIENT_RES;
+        }
+        return 0;
+    }
+
     if (ble_uuid_cmp(uuid, &s_image_uuid.u) == 0) {
         return on_image_write(conn_handle, ctxt->om);
     }
@@ -276,6 +301,11 @@ static const struct ble_gatt_svc_def s_services[] = {
                     .uuid = &s_image_uuid.u,
                     .access_cb = gatt_access,
                     .flags = BLE_GATT_CHR_F_WRITE_NO_RSP | BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_WRITE_AUTHEN,
+                },
+                {
+                    .uuid = &s_ota_uuid.u,
+                    .access_cb = gatt_access,
+                    .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_WRITE_AUTHEN,
                 },
                 {
                     .uuid = &s_event_uuid.u,
@@ -1055,7 +1085,7 @@ static void on_sync(void)
     s_auth_timer_running = rc == 0;
     if (rc != 0) ESP_LOGE(TAG, "authentication timer failed: %d", rc);
     update_pairing_availability();
-    advertise();
+    if (advertise() && s_auth_timer_running) ota_confirm_boot();
     ESP_LOGI(TAG, "advertising as %s", ble_svc_gap_device_name());
 }
 

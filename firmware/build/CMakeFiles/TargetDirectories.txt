@@ -1,6 +1,7 @@
 D:/Code/skenmini/firmware/build/CMakeFiles/menuconfig.dir
 D:/Code/skenmini/firmware/build/CMakeFiles/confserver.dir
 D:/Code/skenmini/firmware/build/CMakeFiles/save-defconfig.dir
+D:/Code/skenmini/firmware/build/CMakeFiles/gen_secure_boot_keys.dir
 D:/Code/skenmini/firmware/build/CMakeFiles/bootloader.dir
 D:/Code/skenmini/firmware/build/CMakeFiles/gen_project_binary.dir
 D:/Code/skenmini/firmware/build/CMakeFiles/app.dir
@@ -153,6 +154,13 @@ D:/Code/skenmini/firmware/build/esp-idf/esp_bootloader_format/CMakeFiles/install
 D:/Code/skenmini/firmware/build/esp-idf/esp_bootloader_format/CMakeFiles/install/local.dir
 D:/Code/skenmini/firmware/build/esp-idf/esp_bootloader_format/CMakeFiles/install/strip.dir
 D:/Code/skenmini/firmware/build/esp-idf/app_update/CMakeFiles/__idf_app_update.dir
+D:/Code/skenmini/firmware/build/esp-idf/app_update/CMakeFiles/blank_ota_data.dir
+D:/Code/skenmini/firmware/build/esp-idf/app_update/CMakeFiles/read-otadata.dir
+D:/Code/skenmini/firmware/build/esp-idf/app_update/CMakeFiles/read_otadata.dir
+D:/Code/skenmini/firmware/build/esp-idf/app_update/CMakeFiles/erase-otadata.dir
+D:/Code/skenmini/firmware/build/esp-idf/app_update/CMakeFiles/erase_otadata.dir
+D:/Code/skenmini/firmware/build/esp-idf/app_update/CMakeFiles/otadata-flash.dir
+D:/Code/skenmini/firmware/build/esp-idf/app_update/CMakeFiles/encrypted-otadata-flash.dir
 D:/Code/skenmini/firmware/build/esp-idf/app_update/CMakeFiles/edit_cache.dir
 D:/Code/skenmini/firmware/build/esp-idf/app_update/CMakeFiles/rebuild_cache.dir
 D:/Code/skenmini/firmware/build/esp-idf/app_update/CMakeFiles/list_install_components.dir

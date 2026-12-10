@@ -32,6 +32,10 @@
         "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\drawable\\face_preview_bars.xml"
     },
     {
+        "merged": "com.statusorb.app-debug-46:/raw_firmware_release_public.der.flat",
+        "source": "com.statusorb.app-main-48:/raw/firmware_release_public.der"
+    },
+    {
         "merged": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-debug-46:\\raw_msal_config.json.flat",
         "source": "C:\\Users\\joach\\.gradle\\daemon\\9.4.1\\com.statusorb.app-main-48:\\raw\\msal_config.json"
     },

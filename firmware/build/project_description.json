@@ -1,7 +1,7 @@
 {
     "version":            "1.1",
     "project_name":       "statusorb",
-    "project_version":    "1.1.6",
+    "project_version":    "1.1.7",
     "project_path":       "D:/Code/skenmini/firmware",
     "idf_path":           "C:/Users/joach/esp/v5.4/esp-idf",
     "build_dir":          "D:/Code/skenmini/firmware/build",
@@ -85,7 +85,7 @@
             "managed_reqs": [],
             "managed_priv_reqs": [],
             "file": "D:/Code/skenmini/firmware/build/esp-idf/bootloader_support/libbootloader_support.a",
-            "sources": [ "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_common.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_common_loader.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_clock_init.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_mem.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_random.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_efuse.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/flash_encrypt.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/secure_boot.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_random_esp32s3.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/bootloader_flash/src/bootloader_flash.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/bootloader_flash/src/flash_qio_mode.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/bootloader_flash/src/bootloader_flash_config_esp32s3.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_utility.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/flash_partitions.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/esp_image_format.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/idf/bootloader_sha.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/esp32s3/secure_boot_secure_features.c" ],
+            "sources": [ "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_common.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_common_loader.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_clock_init.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_mem.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_random.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_efuse.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/flash_encrypt.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/secure_boot.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_random_esp32s3.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/bootloader_flash/src/bootloader_flash.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/bootloader_flash/src/flash_qio_mode.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/bootloader_flash/src/bootloader_flash_config_esp32s3.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/bootloader_utility.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/flash_partitions.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/esp_image_format.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/idf/bootloader_sha.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/esp32s3/secure_boot_secure_features.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/secure_boot_v2/secure_boot_signatures_app.c", "C:/Users/joach/esp/v5.4/esp-idf/components/bootloader_support/src/secure_boot_v2/secure_boot_rsa_signature.c" ],
             "include_dirs": [ "include", "bootloader_flash/include" ]
         },
         "bt": {
@@ -1310,12 +1310,12 @@
             "dir": "D:/Code/skenmini/firmware/main",
             "type": "LIBRARY",
             "lib": "__idf_main",
-            "reqs": [ "bt", "nvs_flash", "esp_timer", "json", "esp_app_format", "espressif__esp_codec_dev", "espressif__esp_lcd_touch" ],
+            "reqs": [ "bt", "nvs_flash", "esp_timer", "json", "esp_app_format", "app_update", "espressif__esp_codec_dev", "espressif__esp_lcd_touch" ],
             "priv_reqs": [ "espressif__esp_jpeg", "lvgl__lvgl", "waveshare__esp32_s3_touch_amoled_1_32" ],
             "managed_reqs": [],
             "managed_priv_reqs": [ "espressif__esp_jpeg", "lvgl__lvgl", "waveshare__esp32_s3_touch_amoled_1_32" ],
             "file": "D:/Code/skenmini/firmware/build/esp-idf/main/libmain.a",
-            "sources": [ "D:/Code/skenmini/firmware/main/main.c", "D:/Code/skenmini/firmware/main/ble.c", "D:/Code/skenmini/firmware/main/ui.c", "D:/Code/skenmini/firmware/main/cover.c", "D:/Code/skenmini/firmware/main/pomodoro.c", "D:/Code/skenmini/firmware/main/pairing_window.c", "D:/Code/skenmini/firmware/main/audio.c", "D:/Code/skenmini/firmware/main/audio_analysis.c", "D:/Code/skenmini/firmware/main/visualizer.c", "D:/Code/skenmini/firmware/main/screens.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_body.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_clock.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_small.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_title.c" ],
+            "sources": [ "D:/Code/skenmini/firmware/main/main.c", "D:/Code/skenmini/firmware/main/ble.c", "D:/Code/skenmini/firmware/main/ui.c", "D:/Code/skenmini/firmware/main/cover.c", "D:/Code/skenmini/firmware/main/pomodoro.c", "D:/Code/skenmini/firmware/main/pairing_window.c", "D:/Code/skenmini/firmware/main/audio.c", "D:/Code/skenmini/firmware/main/audio_analysis.c", "D:/Code/skenmini/firmware/main/visualizer.c", "D:/Code/skenmini/firmware/main/screens.c", "D:/Code/skenmini/firmware/main/ota.c", "D:/Code/skenmini/firmware/main/ota_version.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_body.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_clock.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_small.c", "D:/Code/skenmini/firmware/main/fonts/oc_font_title.c" ],
             "include_dirs": [ "." ]
         },
         "mbedtls": {
@@ -2991,7 +2991,7 @@
             "prefix": "idf",
             "dir": "D:/Code/skenmini/firmware/main",
             "lib": "__idf_main",
-            "reqs": [ "bt", "nvs_flash", "esp_timer", "json", "esp_app_format", "espressif__esp_codec_dev", "espressif__esp_lcd_touch" ],
+            "reqs": [ "bt", "nvs_flash", "esp_timer", "json", "esp_app_format", "app_update", "espressif__esp_codec_dev", "espressif__esp_lcd_touch" ],
             "priv_reqs": [ "espressif__esp_jpeg", "lvgl__lvgl", "waveshare__esp32_s3_touch_amoled_1_32" ],
             "managed_reqs": [],
             "managed_priv_reqs": [ "espressif__esp_jpeg", "lvgl__lvgl", "waveshare__esp32_s3_touch_amoled_1_32" ],

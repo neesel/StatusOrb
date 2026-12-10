@@ -76,8 +76,19 @@ Requirements: ESP-IDF **v5.4**. Its components (LVGL, the BSP and esp_jpeg) are 
 . .\tools\idf-env.ps1          # or: your own ESP-IDF 5.4 export script
 cd firmware
 idf.py build
-idf.py -p COM5 flash monitor   # replace COM5 with the board's port
+cd ..
+python tools\firmware_release.py bundle --key "$env:USERPROFILE\.statusorb-signing\firmware.pem" --output firmware\build\release
+.\tools\flash-signed.ps1 -Port COM5 -Bundle firmware\build\release
 ```
+
+**Do not run `idf.py flash` or flash `firmware\build\statusorb.bin`: it is unsigned.**
+The first USB installation must use the signed release bundle, including the new partition table.
+The release command requires the original private release-signing key, stored outside the repository.
+The flash helper resets only OTA boot-selection metadata and preserves NVS (bonds/settings); do not
+erase the whole device. It is an initial-install/recovery tool, not the normal update path.
+
+For detailed key creation, Android APK signing, release publishing, and USB flashing instructions,
+see [Signing and flashing on Windows](#signing-and-flashing-on-windows).
 
 `tools\idf-env.ps1` points at this machine's IDF install (`IDF_TOOLS_PATH=D:\NowPlaying\ESP`). Adjust it if
 your setup differs. If you change `sdkconfig.defaults`, delete `firmware\sdkconfig` before rebuilding.
@@ -355,6 +366,309 @@ How a cover is transferred:
 3. The display acks every 4096 bytes and at the end. The phone never has more than 16384 unacknowledged bytes in flight.
 4. Covers must be baseline JPEGs of at most 466×466 pixels and 256 KB. Smaller images are centred.
 5. Announcing a new image cancels any transfer still in progress.
+
+## Signed Android-to-orb firmware updates
+
+Version **1.1.7** is the signed OTA foundation; Android is also **1.1.7** (`versionCode` 10107).
+Existing devices need the one-time USB installation above. An orb already running 1.1.7 will not
+reinstall 1.1.7 over OTA; subsequent releases use higher versions, for example 1.1.8.
+No browser updater, Wi-Fi provisioning, hardware Secure Boot, or irreversible eFuse changes are used.
+
+In Android **Settings → Orb firmware**, check public stable GitHub Releases in `neesel/skenmini`
+and explicitly confirm installation. The app also checks once when an OTA-capable orb first reports
+its capabilities during a bridge-service session. Checks do not install anything automatically.
+Android and firmware versions must match for an offered installation; otherwise install the matching
+Android app first. Existing version mismatches are displayed in Settings without disabling legacy
+controls. APK installation itself is not automated.
+
+### Trust and recovery
+
+- The APK pins the public key in `android/app/src/main/res/raw/firmware_release_public.der`.
+  It verifies the signature over the exact manifest bytes before using its hardware/version/hash
+  fields, then verifies the complete firmware download against the signed SHA-256 hash and size,
+  ESP32-S3 image header, and embedded project/version.
+- GitHub release tags must be `v<version>` and match the signed manifest. Draft/prerelease releases
+  are not accepted. HTTPS downloads are limited to GitHub and its asset hosts, with bounded sizes.
+  The app remembers the highest verified release to detect a stale release listing.
+- The orb independently uses ESP-IDF RSA-3072/PSS signed-update verification. It trusts the signing
+  key of its initially USB-installed, signed application, not a key supplied by the phone. A modified
+  APK or replaced GitHub asset cannot install an unsigned or differently signed image.
+- Transfers use an authenticated bonded BLE connection, a dedicated OTA characteristic, exact byte
+  offsets and per-frame acknowledgements. One connection owns the transfer. Flash writes run off the
+  Bluetooth host task, into the inactive 3 MiB slot. Covers and normal Android writes pause during OTA.
+  Disconnect, offset/size errors or a 30-second inactivity timeout discard the in-progress update.
+  Failed downloads/transfers must be restarted; there is no cross-connection resume.
+- The orb verifies the completed image and its project identity, and rejects same/older or malformed
+  firmware versions before changing the boot partition. This is a software downgrade policy, not
+  eFuse anti-rollback. Keep versions strictly increasing and do not republish a version with new bytes.
+- Bootloader rollback is enabled. After an update, successful display/app startup and BLE advertising
+  confirm the new image. A failed, unconfirmed boot rolls back on the next reset; a permanently hung
+  application still requires watchdog/reset recovery. Android reports success only after reconnecting
+  and receiving the expected firmware version. Keep power connected and the phone nearby.
+
+Signed OTA without hardware Secure Boot does **not** prevent physical reflashing, flash modification,
+or compromise of running firmware from bypassing the software verifier. HTTPS and BLE pairing are
+transport protections, not substitutes for signatures. A valid signature means release approval,
+not that the firmware is bug-free.
+
+### Signing and flashing on Windows
+
+These instructions use PowerShell and start in the repository root (`D:\Code\skenmini` in the
+example). Commands that set environment variables apply only to the current PowerShell window.
+Requirements are ESP-IDF 5.4, JDK 17 or newer, and, for Android releases, the Android SDK build-tools.
+The example `tools\idf-env.ps1` contains machine-specific IDF paths; adjust them on another computer.
+
+**Two different keys are involved:**
+
+| Key | Purpose | Where it belongs |
+|---|---|---|
+| Firmware RSA-3072 private key | Signs the orb image and release manifest | Outside the repository; this setup generated `%USERPROFILE%\.statusorb-signing\firmware.pem` |
+| Android app-signing key | Signs the APK so Android can verify its publisher and updates | A separate password-protected keystore outside the repository |
+
+The firmware public key in `android/app/src/main/res/raw/firmware_release_public.der` is safe to
+include in the app. **Never commit or publish either private key, the Android keystore passwords, or
+an unencrypted backup.** Keep separate protected offline backups; losing the firmware key prevents
+normal OTA updates to existing orbs. Losing the Android signing key prevents signing compatible
+updates to a directly distributed APK. The firmware PEM generated by the helper is **not encrypted**:
+protect its directory and backups accordingly.
+
+#### 1. Firmware key: use the existing key or create a new trust domain
+
+For this project, **reuse the existing firmware key** at the location above; do not generate a
+replacement for a normal release. Check only whether the key and pinned public key exist:
+
+```powershell
+Set-Location D:\Code\skenmini
+Test-Path -LiteralPath "$env:USERPROFILE\.statusorb-signing\firmware.pem"
+Test-Path -LiteralPath ".\android\app\src\main\res\raw\firmware_release_public.der"
+```
+
+Both should report `True`. Do not print the private key. The bundle command below verifies that it
+matches the Android public key. If the private key is missing, restore the original from a protected
+backup; do not create a replacement and expect existing devices to accept it over OTA.
+
+To establish a **new, separate trust domain** instead:
+
+1. Use a separate working copy for the new domain. The key generator refuses to overwrite an existing
+   private key **or** the existing public anchor. In that separate copy only, deliberately remove
+   its copied `android\app\src\main\res\raw\firmware_release_public.der` before generating a new one.
+   Do not remove the original project's trust anchor.
+2. Create a new, empty private directory outside the repository and restrict its Windows ACL before
+   generating the key. For example, choose a directory name that does not already exist:
+
+   ```powershell
+   Set-Location D:\Code\your-separate-copy
+   . .\tools\idf-env.ps1
+   $privateDir = Join-Path $env:USERPROFILE ".statusorb-new-domain"
+   New-Item -ItemType Directory -Path $privateDir
+   $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+   icacls $privateDir /inheritance:r /grant:r "${identity}:(OI)(CI)F"
+   if ($LASTEXITCODE -ne 0) { throw "Could not restrict the private directory; stop." }
+   python .\tools\firmware_release.py keygen --key "$privateDir\firmware.pem"
+   ```
+
+3. This creates the unencrypted private PEM outside the repository and a new public DER anchor in
+   the **separate copy**. Preserve both. Build an APK using that new public anchor, and install a
+   firmware image signed by the new key over USB to establish the orb's initial trust.
+
+Changing the key is not a routine OTA rotation: existing orbs trust the old key and existing APKs
+pin its public key. A new domain requires a matching APK and USB reprovisioning of each orb.
+
+#### 2. Build and sign firmware
+
+1. Choose a version. The first signed firmware and matching Android app are **1.1.7**. For a later
+   release, edit `firmware/version.txt` and `versionName` in `android/app/build.gradle.kts` to
+   the same numeric `major.minor.patch` (for example `1.1.8`) and increase Android `versionCode`.
+   The orb only accepts a newer firmware version over OTA. Do not republish a version with different
+   bytes, and never replace an existing trusted release key.
+2. In a fresh PowerShell window, activate IDF, build and sign using the existing firmware key:
+
+   ```powershell
+   Set-Location D:\Code\skenmini
+   . .\tools\idf-env.ps1
+   Set-Location .\firmware
+   idf.py build
+   if ($LASTEXITCODE -ne 0) { throw "Firmware build failed" }
+   Set-Location ..
+   python .\tools\firmware_release.py bundle `
+       --key "$env:USERPROFILE\.statusorb-signing\firmware.pem" `
+       --output .\firmware\build\release
+   if ($LASTEXITCODE -ne 0) { throw "Firmware signing failed" }
+   python .\tools\firmware_release.py verify --bundle .\firmware\build\release
+   if ($LASTEXITCODE -ne 0) { throw "Signed bundle verification failed" }
+   ```
+
+   The build produces an **unsigned** `firmware\build\statusorb.bin`. The bundle command signs that
+   image using ESP-IDF RSA-PSS/SHA-256, signs the manifest using RSA/SHA-256 (PKCS#1 v1.5), and checks
+   the key, version and build configuration. The verification command checks the signatures, image,
+   and that the bundled bootloader and partition table match the current local build.
+3. For version 1.1.7, `firmware\build\release` contains:
+
+   - `statusorb-1.1.7.bin`: **signed** firmware used for both OTA and the first USB installation.
+   - `firmware.json` and `firmware.sig`: signed release metadata for the app.
+   - `bootloader.bin` and `partition-table.bin`: initial USB installation/recovery only, not OTA.
+
+   Keep the private key elsewhere. Never use `idf.py flash` with this build: it would select the
+   unsigned image, which cannot establish the signed-OTA trust chain.
+
+#### 3. Build a signed debug APK in Android Studio
+
+The debug APK is **automatically signed** with Android Studio's debug key. You do not need to
+generate a key, run the signed-release wizard, or use the firmware signing PEM. This APK is for
+development and testing, not production distribution.
+
+1. In Android Studio, choose **File → Open** and select the **repository root**
+   (`D:\Code\skenmini`), which contains `settings.gradle.kts` and `gradlew.bat`. Do not open only
+   the `android` subfolder. Trust the project if prompted, allow Gradle sync to finish, and install
+   any requested Android SDK components. Use JDK 17 or newer for Gradle.
+2. Ensure `android/local.properties` contains the Spotify client ID as described in
+   [Configure and build](#2-configure-and-build). The SDK location must also be configured in
+   Android Studio. Check `versionName` in `android/app/build.gradle.kts`: for the first signed OTA
+   firmware it is `1.1.7`, matching the orb firmware.
+3. Open **View → Tool Windows → Build Variants** and select **debug** for the `app` module.
+4. Choose **Build → Generate Bundle(s) / APK(s) → Generate APK(s)**. Some Android Studio versions
+   label this **Build → Build Bundle(s) / APK(s) → Build APK(s)**. Wait for the build to succeed,
+   then use the notification's link to locate the APK. The normal output is
+   `android\app\build\outputs\apk\debug\app-debug.apk`.
+5. To install on a phone, transfer and open that APK, allowing installation from the chosen source
+   if Android prompts you. Alternatively, connect the phone with USB debugging enabled and use
+   Android Studio's **Run** button for direct installation. The Run-generated APK may be marked
+   `testOnly`; use the APK generated in step 4 when installing without `adb`.
+6. In the app, connect the orb and check **Settings** for the app and firmware versions. The debug
+   APK contains the same pinned firmware public key and can check signed releases and perform OTA;
+   the Android debug signing key is separate from the firmware-signing key.
+
+Android Studio normally creates and stores its debug keystore at
+`%USERPROFILE%\.android\debug.keystore`. Debug keys can differ between computers; Android requires
+the same APK signing certificate for an in-place update. If installation reports a signature
+conflict, back up anything needed and uninstall the existing app first; uninstalling removes its
+local data. Register the debug certificate's SHA-1 fingerprint in Spotify as described in
+[Register the app with Spotify](#1-register-the-app-with-spotify). Use the release instructions below
+when a consistently signed production APK is needed.
+
+#### 3a. Generate an Android release signing key and sign an APK
+
+An Android APK needs its **own** signing key; the firmware PEM cannot be used as an Android keystore.
+The project currently has no release signing configuration in Gradle, so `assembleRelease` produces
+an unsigned APK. The following signs it locally without putting passwords into source files or shell
+commands. If you already distribute this app, use its existing app-signing keystore and alias instead
+of generating a new one.
+
+1. Set your JDK and Android SDK paths. This example uses the JDK and build-tools installed on the
+   original Windows machine; change them to your installed paths. Android Studio's SDK Manager shows
+   the SDK location and installed build-tools version.
+
+   ```powershell
+   Set-Location D:\Code\skenmini
+   $env:JAVA_HOME = "$env:USERPROFILE\.jdks\jdk-21.0.13.1+2"
+   $buildTools = "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0"
+   Test-Path "$env:JAVA_HOME\bin\keytool.exe"
+   Test-Path "$buildTools\zipalign.exe"
+   Test-Path "$buildTools\apksigner.bat"
+   ```
+
+   All three paths must exist. `android/local.properties` must also contain the appropriate SDK and
+   Spotify configuration described in [Configure and build](#2-configure-and-build).
+2. **Only for a new Android signing identity**, create a separate private directory and keystore.
+   Choose strong passwords when prompted and record them in a secure password manager. The directory
+   must be new and outside the repository:
+
+   ```powershell
+   $androidKeyDir = Join-Path $env:USERPROFILE ".statusorb-android-signing"
+   New-Item -ItemType Directory -Path $androidKeyDir
+   $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+   icacls $androidKeyDir /inheritance:r /grant:r "${identity}:(OI)(CI)F"
+   if ($LASTEXITCODE -ne 0) { throw "Could not restrict the private directory; stop." }
+   & "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -v `
+       -keystore "$androidKeyDir\statusorb-release.jks" `
+       -alias statusorb -keyalg RSA -keysize 3072 -validity 10000
+   if ($LASTEXITCODE -ne 0) { throw "Android keystore creation failed" }
+   ```
+
+   `keytool` prompts for the keystore password and certificate details. Keep a protected backup of
+   the keystore **and** passwords. An existing keystore may use a different path and alias; substitute
+   those in all commands below. Never share the keystore or private key.
+3. Build the unsigned release APK, align it, then sign and verify it. `apksigner` prompts for
+   passwords; do not paste them into the command line:
+
+   ```powershell
+   .\gradlew.bat :app:assembleRelease
+   if ($LASTEXITCODE -ne 0) { throw "Android release build failed" }
+   $apkDir = ".\android\app\build\outputs\apk\release"
+   & "$buildTools\zipalign.exe" -f -P 16 -v 4 `
+       "$apkDir\app-release-unsigned.apk" "$apkDir\app-release-aligned.apk"
+   if ($LASTEXITCODE -ne 0) { throw "APK alignment failed" }
+   & "$buildTools\apksigner.bat" sign `
+       --ks "$androidKeyDir\statusorb-release.jks" --ks-key-alias statusorb `
+       --out "$apkDir\app-release-signed.apk" "$apkDir\app-release-aligned.apk"
+   if ($LASTEXITCODE -ne 0) { throw "APK signing failed" }
+   & "$buildTools\apksigner.bat" verify --verbose --print-certs "$apkDir\app-release-signed.apk"
+   if ($LASTEXITCODE -ne 0) { throw "APK verification failed" }
+   ```
+
+   Distribute `app-release-signed.apk`, not the unsigned or merely aligned APK. Do not modify the
+   APK after signing. For development, `.\gradlew.bat :app:assembleDebug` instead creates an
+   automatically debug-signed APK; it is not signed with your release key.
+4. Android requires the same package and signing certificate for an in-place update. A release APK
+   signed with a new key normally cannot update the existing debug APK: back up anything needed and
+   uninstall the old app before installing it; uninstalling removes the app's local data. If using
+   Google Play App Signing, follow Play's upload/app-signing key workflow instead of assuming this
+   locally signed APK has the Play-distributed certificate.
+5. Spotify needs the **release certificate's** SHA-1 fingerprint registered for
+   `com.statusorb.app`, separately from the debug fingerprint. Show the certificate fingerprint,
+   not the private key, with:
+
+   ```powershell
+   & "$env:JAVA_HOME\bin\keytool.exe" -list -v `
+       -keystore "$androidKeyDir\statusorb-release.jks" -alias statusorb
+   ```
+
+   Enter the keystore password when prompted and register the displayed SHA-1 in the Spotify
+   Developer Dashboard. If Microsoft sign-in or a broker requires a certificate-specific redirect,
+   configure it for the actual signing certificate as required by the Entra/MSAL setup.
+
+#### 4. Flash the orb once over USB
+
+**Hardware OTA, rollback, and the USB migration have not yet been verified on the orb.** First test
+on a device you can physically recover. Keep power connected. The helper is intended to preserve NVS
+(settings and bonds), but verify that on hardware; do not use full-chip erase.
+
+1. Connect the orb using a USB data cable. Identify its actual COM port in Windows Device Manager
+   under **Ports (COM & LPT)**. Close serial monitors or other programs using that port.
+2. In the **same IDF-activated PowerShell window**, from the repository root, run the signed flash
+   helper, replacing `COM5` with the orb's port:
+
+   ```powershell
+   Set-Location D:\Code\skenmini
+   . .\tools\idf-env.ps1
+   .\tools\flash-signed.ps1 -Port COM5 -Bundle .\firmware\build\release
+   ```
+
+   It verifies the bundle before changing the device, resets the OTA boot-selection metadata, and
+   writes the bootloader, partition table, and **signed** application. It does not erase NVS. A power
+   interruption during this one-time partition/bootloader migration can require USB recovery. If
+   flashing fails, resolve the port/cable problem and repeat the signed flash; do not use `idf.py flash`.
+3. Reboot if needed. Confirm the orb displays version `1.1.7`, reconnect the phone, and check the app
+   Settings version display, Bluetooth bonds, and settings. This verifies initial installation, not
+   the end-to-end OTA path.
+
+#### 5. Publish and install later OTA releases
+
+1. Build, sign and verify a higher-version firmware bundle and the **matching-version** Android app.
+2. Publish a **stable** GitHub Release in `neesel/skenmini`, tagged `v1.1.8` for version `1.1.8`, for
+   example. Attach exactly the matching `statusorb-1.1.8.bin`, `firmware.json`, and `firmware.sig`.
+   Do not upload the firmware private key; bootloader and partition files are not OTA assets.
+3. Install the matching Android app, connect the orb, then use **Settings → Orb firmware → Check
+   for firmware updates → Install signed firmware**. Confirm and keep the orb powered and the phone
+   nearby until it reconnects and reports the new version. Version 1.1.7 cannot OTA-install itself;
+   the first actual OTA test needs a later signed version.
+4. Before broader distribution, test interruption, power loss, wrong-key/unsigned/tampered image
+   rejection, successful boot and reconnect, rollback, and retained bonds/settings on real hardware.
+
+The app only checks releases; it does not publish them or update itself. GitHub availability, API
+rate limits, or release removal can prevent checks/downloads, but cannot create a valid release
+signature. No GitHub token is embedded in the app. Use a protected release-signing machine/step;
+the existing Pages workflow does not sign or publish firmware.
 
 ## Notes
 

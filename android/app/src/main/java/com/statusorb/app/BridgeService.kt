@@ -21,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import com.spotify.protocol.types.ImageUri
 import com.spotify.protocol.types.PlayerState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -31,10 +32,16 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import com.google.gson.JsonParseException
 import org.json.JSONObject
 import java.io.IOException
+import java.security.GeneralSecurityException
 import java.util.TimeZone
 
 data class PomoStatus(
@@ -60,6 +67,12 @@ data class BridgeStatus(
     val displayConnected: Boolean = false,
     val border: String? = null,
     val firmware: String? = null,
+    val otaSupported: Boolean = false,
+    val updateBusy: Boolean = false,
+    val updateVersion: String? = null,
+    val updateInstallable: Boolean = false,
+    val updateProgress: Int = 0,
+    val updateStatus: String = "",
     val orbName: String? = null,
     val nameStatus: String = "",
     val devices: List<ConnectedDevice>? = null,
@@ -114,6 +127,11 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
     private var forgetRequest = 0L
     private val pendingPairings = mutableListOf<PairedDevice>()
     private var pairingTotal = 0
+    private val transportMutex = Mutex()
+    private var firmwareJob: Job? = null
+    private var firmwareRelease: FirmwareRepository.Download? = null
+    private var otaTransferActive = false
+    private var checkedFirmware = false
 
     override fun onCreate() {
         super.onCreate()
@@ -151,6 +169,11 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
+        if (::ble.isInitialized && intent?.action in listOf(ACTION_CHECK_FIRMWARE, ACTION_INSTALL_FIRMWARE)) {
+            firmwareTask(intent?.action == ACTION_INSTALL_FIRMWARE)
+            return START_STICKY
+        }
+        if (otaTransferActive) return START_STICKY
         if (::ble.isInitialized && intent?.action == ACTION_SWITCH_ORB) {
             lifecycleScope.launch { ble.restart() }
             return START_STICKY
@@ -226,6 +249,7 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
                     _status.update { it.copy(forgettingOthers = true, pairingStatus = "Removing pairings…") }
                     outbox.trySend(Out.ForgetOthers(request, key))
                     forgetJob?.cancel()
+                    firmwareJob?.cancel()
                     forgetJob = lifecycleScope.launch {
                         delay(10_000)
                         if (request == forgetRequest) {
@@ -320,31 +344,34 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
     }
 
     private fun sendCover(key: String, jpeg: ByteArray) {
-        if (!ble.isReady || key == sentCoverKey) return
+        if (!ble.isReady || otaTransferActive || key == sentCoverKey) return
         val id = ++imageSeq
         latestImageId = id
         outbox.trySend(Out.Image(id, jpeg, key))
     }
 
     private fun enqueue(bytes: ByteArray) {
-        if (ble.isReady) outbox.trySend(Out.Ctrl(bytes))
+        if (ble.isReady && !otaTransferActive) outbox.trySend(Out.Ctrl(bytes))
     }
 
     private suspend fun senderLoop() {
         for (m in outbox) {
-            if (!ble.isReady) continue
+            if (!ble.isReady || otaTransferActive) continue
             try {
-                when (m) {
-                    is Out.Ctrl -> ble.sendCtrl(m.bytes)
-                    is Out.ForgetOthers -> if (m.request == forgetRequest) {
-                        ble.sendCtrl(if (m.key == null) Protocol.forgetOthers(m.request)
-                            else Protocol.forgetDevice(m.request, m.key))
-                    }
-                    is Out.Image -> if (m.id == latestImageId) {
-                        val t0 = SystemClock.elapsedRealtime()
-                        if (ble.sendImage(m.id, m.jpeg) { m.id != latestImageId }) {
-                            sentCoverKey = m.key
-                            Log.i(TAG, "image ${m.id} sent in ${SystemClock.elapsedRealtime() - t0} ms")
+                transportMutex.withLock {
+                    if (!ble.isReady || otaTransferActive) return@withLock
+                    when (m) {
+                        is Out.Ctrl -> ble.sendCtrl(m.bytes)
+                        is Out.ForgetOthers -> if (m.request == forgetRequest) {
+                            ble.sendCtrl(if (m.key == null) Protocol.forgetOthers(m.request)
+                                else Protocol.forgetDevice(m.request, m.key))
+                        }
+                        is Out.Image -> if (m.id == latestImageId) {
+                            val t0 = SystemClock.elapsedRealtime()
+                            if (ble.sendImage(m.id, m.jpeg) { m.id != latestImageId || otaTransferActive }) {
+                                sentCoverKey = m.key
+                                Log.i(TAG, "image ${m.id} sent in ${SystemClock.elapsedRealtime() - t0} ms")
+                            }
                         }
                     }
                 }
@@ -372,7 +399,7 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
         _status.update {
             if (state == BleLink.State.READY) it.copy(display = text, displayConnected = true)
             else it.copy(
-                display = text, displayConnected = false, border = null, firmware = null,
+                display = text, displayConnected = false, border = null, firmware = null, otaSupported = false,
                 pulse = null, flip = null, pomoEnabled = null, bookingSupported = false,
                 facesSupported = false, face = null, facePending = false, faceStatus = "",
                 pomo = null, orbName = null, nameStatus = "",
@@ -435,6 +462,14 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
 
     override fun onDeviceEvent(event: JSONObject) {
         when (event.optString("type")) {
+            "ota_info" -> {
+                _status.update { it.copy(otaSupported = event.optInt("protocol") == 1 &&
+                    event.optString("hardware") == FirmwareRelease.HARDWARE) }
+                if (!checkedFirmware && !otaTransferActive && firmwareJob?.isActive != true) {
+                    checkedFirmware = true
+                    firmwareTask(false)
+                }
+            }
             "cmd" -> when (event.optString("cmd")) {
                 "next" -> spotify.next()
                 "prev" -> spotify.previous()
@@ -589,6 +624,102 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
 
     // ---------------------------------------------------------------- notification
 
+    private fun firmwareTask(install: Boolean) {
+        if (firmwareJob?.isActive == true) return
+        firmwareJob = lifecycleScope.launch {
+            _status.update { it.copy(updateBusy = true, updateProgress = 0,
+                updateStatus = getString(if (install) R.string.firmware_downloading else R.string.firmware_checking)) }
+            try {
+                val repository = FirmwareRepository(resources.openRawResource(R.raw.firmware_release_public).use { it.readBytes() })
+                if (!install) {
+                    val latest = withContext(Dispatchers.IO) { repository.latest() }
+                    val prefs = getSharedPreferences("firmware", MODE_PRIVATE)
+                    val highest = prefs.getString("highest_release", null)
+                    require(highest == null || FirmwareVersion.parse(latest.release.version) >= FirmwareVersion.parse(highest)) {
+                        "GitHub returned an older release than previously verified"
+                    }
+                    prefs.edit().putString("highest_release", latest.release.version).apply()
+                    firmwareRelease = latest
+                    val release = latest.release
+                    val state = _status.value
+                    val sameApp = release.appVersion == BuildConfig.VERSION_NAME
+                    val installable = state.firmware?.let { release.canInstall(BuildConfig.VERSION_NAME, it) } ?: false
+                    _status.update { it.copy(updateVersion = release.version,
+                        updateInstallable = installable,
+                        updateStatus = when {
+                            !sameApp -> getString(R.string.firmware_app_required, release.appVersion)
+                            !state.otaSupported -> getString(R.string.firmware_usb_required)
+                            !installable -> getString(R.string.firmware_current)
+                            else -> getString(R.string.firmware_available, release.version)
+                        }) }
+                } else {
+                    val download = firmwareRelease ?: throw IOException("Check for firmware updates first")
+                    val state = _status.value
+                    val running = state.firmware ?: throw IOException("Connect an orb first")
+                    require(state.otaSupported && state.displayConnected) { getString(R.string.firmware_usb_required) }
+                    require(download.release.canInstall(BuildConfig.VERSION_NAME, running)) {
+                        "Firmware is incompatible or not newer than the orb"
+                    }
+                    val address = ble.connectedAddress ?: throw IOException("Orb disconnected")
+                    otaTransferActive = true
+                    latestImageId++
+                    val image = withContext(Dispatchers.IO) { repository.download(download) }
+                    require(getSharedPreferences("orb", MODE_PRIVATE).getString("address", null) == address &&
+                        ble.connectedAddress == address && _status.value.firmware == running && ble.isReady) {
+                        "Connected orb changed; check again"
+                    }
+                    transportMutex.withLock {
+                        ble.sendFirmware(image) { percent ->
+                            _status.update { it.copy(updateProgress = percent,
+                                updateStatus = getString(R.string.firmware_sending, percent)) }
+                        }
+                    }
+                    otaTransferActive = false
+                    _status.update { it.copy(updateStatus = getString(R.string.firmware_restarting)) }
+                    withTimeout(120_000) {
+                        status.first { !it.displayConnected }
+                        val connected = status.first { it.displayConnected && it.firmware != null }
+                        require(ble.connectedAddress == address && connected.firmware == download.release.version) {
+                            "Orb booted ${connected.firmware}; expected ${download.release.version}. Update may have rolled back."
+                        }
+                    }
+                    _status.update { it.copy(updateInstallable = false,
+                        updateStatus = getString(R.string.firmware_installed, download.release.version)) }
+                }
+            } catch (e: CancellationException) {
+                if (isActive) firmwareFailure(IOException("Orb did not reconnect in time; verify its firmware before retrying", e))
+                else throw e
+            } catch (e: IOException) {
+                firmwareFailure(e)
+            } catch (e: GeneralSecurityException) {
+                firmwareFailure(e)
+            } catch (e: IllegalArgumentException) {
+                firmwareFailure(e)
+            } catch (e: IllegalStateException) {
+                firmwareFailure(e)
+            } catch (e: JsonParseException) {
+                firmwareFailure(e)
+            } finally {
+                otaTransferActive = false
+                _status.update { it.copy(updateBusy = false) }
+                if (ble.isReady) {
+                    bookingSent = false
+                    sentCoverKey = null
+                    enqueue(Protocol.sync())
+                    lastState?.takeIf { it.track != null }?.let { enqueue(trackMessage(it)) }
+                    val key = coverKey
+                    val jpeg = coverJpeg
+                    if (key != null && jpeg != null) sendCover(key, jpeg)
+                }
+            }
+        }
+    }
+
+    private fun firmwareFailure(error: Exception) {
+        Log.e(TAG, "Firmware update failed", error)
+        _status.update { it.copy(updateStatus = getString(R.string.firmware_failed, error.message ?: error.javaClass.simpleName)) }
+    }
+
     private fun goForeground(): Boolean {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
@@ -641,6 +772,8 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
         private const val ACTION_FORGET_OTHERS = "com.statusorb.app.FORGET_OTHERS"
         private const val ACTION_SWITCH_ORB = "com.statusorb.app.SWITCH_ORB"
         private const val ACTION_SPOTIFY = "com.statusorb.app.SPOTIFY"
+        private const val ACTION_CHECK_FIRMWARE = "com.statusorb.app.CHECK_FIRMWARE"
+        private const val ACTION_INSTALL_FIRMWARE = "com.statusorb.app.INSTALL_FIRMWARE"
         private const val EXTRA_PULSE = "pulse"
         private const val EXTRA_FLIP = "flip"
         private const val EXTRA_POMO_ENABLED = "pomo_enabled"
@@ -657,6 +790,14 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
 
         fun stop(context: Context) {
             context.stopService(Intent(context, BridgeService::class.java))
+        }
+
+        fun checkFirmware(context: Context) {
+            context.startService(Intent(context, BridgeService::class.java).setAction(ACTION_CHECK_FIRMWARE))
+        }
+
+        fun installFirmware(context: Context) {
+            context.startService(Intent(context, BridgeService::class.java).setAction(ACTION_INSTALL_FIRMWARE))
         }
 
         fun switchOrb(context: Context) {

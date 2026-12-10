@@ -21,6 +21,7 @@ import android.widget.TextView
 import android.widget.Toast
 import android.widget.LinearLayout
 import android.widget.NumberPicker
+import android.widget.ProgressBar
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -131,6 +132,18 @@ class MainActivity : AppCompatActivity() {
         pomoStart = findViewById(R.id.pomo_start)
         pomoReset = findViewById(R.id.pomo_reset)
         orbName = findViewById(R.id.orb_name)
+        findViewById<MaterialButton>(R.id.check_firmware).setOnClickListener {
+            BridgeService.checkFirmware(this)
+        }
+        findViewById<MaterialButton>(R.id.install_firmware).setOnClickListener {
+            val version = BridgeService.status.value.updateVersion ?: return@setOnClickListener
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.firmware_install)
+                .setMessage(getString(R.string.firmware_confirm, version))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.firmware_install) { _, _ -> BridgeService.installFirmware(this) }
+                .show()
+        }
         listOf(R.id.face_previous to -1, R.id.face_next to 1).forEach { (id, direction) ->
             findViewById<MaterialButton>(id).setOnClickListener {
                 val state = BridgeService.status.value
@@ -356,7 +369,18 @@ class MainActivity : AppCompatActivity() {
             if (BridgeService.spotifyEnabled(this)) R.string.disconnect_spotify else R.string.connect_spotify,
         )
         findViewById<TextView>(R.id.settings_versions).text =
-            getString(R.string.versions, BuildConfig.VERSION_NAME, s.firmware ?: getString(R.string.version_unknown))
+            if (s.firmware != null && s.firmware != BuildConfig.VERSION_NAME)
+                getString(R.string.firmware_mismatch, BuildConfig.VERSION_NAME, s.firmware)
+            else getString(R.string.versions, BuildConfig.VERSION_NAME, s.firmware ?: getString(R.string.version_unknown))
+        findViewById<TextView>(R.id.firmware_status).text = s.updateStatus.ifEmpty { getString(R.string.firmware_hint) }
+        findViewById<MaterialButton>(R.id.check_firmware).isEnabled = s.running && !s.updateBusy
+        findViewById<MaterialButton>(R.id.install_firmware).isEnabled =
+            s.displayConnected && s.otaSupported && s.updateInstallable && !s.updateBusy
+        findViewById<ProgressBar>(R.id.firmware_progress).apply {
+            visibility = if (s.updateBusy) View.VISIBLE else View.GONE
+            isIndeterminate = s.updateProgress == 0
+            progress = s.updateProgress
+        }
         findViewById<View>(R.id.pomo_controls).visibility = if (s.pomoEnabled == false) View.GONE else View.VISIBLE
         listOf(R.id.pomo_enabled, R.id.setup_pomo).forEach { id ->
             findViewById<MaterialSwitch>(id).apply {
@@ -378,6 +402,8 @@ class MainActivity : AppCompatActivity() {
             orbName.setText(s.orbName)
         }
         toggle.setText(if (s.running) R.string.stop_bridge else R.string.start_bridge)
+        toggle.isEnabled = !s.updateBusy
+        findViewById<MaterialButton>(R.id.choose_orb).isEnabled = !s.updateBusy
         track.text = s.track.ifEmpty { "—" }
         if (s.cover != null) cover.setImageBitmap(s.cover) else cover.setImageDrawable(null)
 
@@ -642,6 +668,10 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("MissingPermission")
     private fun selectPairedOrb() {
+        if (BridgeService.status.value.updateBusy) {
+            Toast.makeText(this, R.string.firmware_wait, Toast.LENGTH_LONG).show()
+            return
+        }
         if (!requiredPermissions().all(::isGranted)) return
         val adapter = getSystemService(BluetoothManager::class.java)?.adapter ?: return
         val devices = adapter.bondedDevices

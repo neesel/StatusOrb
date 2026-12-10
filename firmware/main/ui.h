@@ -79,6 +79,8 @@ void ui_show_pairing(uint32_t passkey, bool waiting);
 void ui_hide_pairing(void);
 void ui_pairing_reset_result(bool success);
 void ui_pairing_unavailable(void);
+/* percent < 0 closes the updater overlay. */
+void ui_show_ota(int percent);
 
 /* All functions below take the LVGL lock themselves; call them from any task except LVGL callbacks. */
 void ui_set_connected(bool connected);

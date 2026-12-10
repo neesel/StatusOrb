@@ -26,6 +26,7 @@ object Protocol {
     val CTRL: UUID = UUID.fromString("4f430002-8d3e-4b6e-9c51-6f6666696365")
     val IMAGE: UUID = UUID.fromString("4f430003-8d3e-4b6e-9c51-6f6666696365")
     val EVENT: UUID = UUID.fromString("4f430004-8d3e-4b6e-9c51-6f6666696365")
+    val OTA: UUID = UUID.fromString("4f430005-8d3e-4b6e-9c51-6f6666696365")
     val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
     const val CTRL_MAX_LEN = 512

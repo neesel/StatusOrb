@@ -39,3 +39,4 @@ void ble_notify_conn(uint16_t conn, const char *msg);
 
 /* ATT MTU of a connection (23 when unknown). */
 uint16_t ble_mtu(uint16_t conn);
+uint32_t ble_client_generation(uint16_t conn);
