@@ -788,10 +788,6 @@ class BridgeService : LifecycleService(), BleLink.Listener, SpotifyController.Li
             ContextCompat.startForegroundService(context, Intent(context, BridgeService::class.java))
         }
 
-        fun stop(context: Context) {
-            context.stopService(Intent(context, BridgeService::class.java))
-        }
-
         fun checkFirmware(context: Context) {
             context.startService(Intent(context, BridgeService::class.java).setAction(ACTION_CHECK_FIRMWARE))
         }

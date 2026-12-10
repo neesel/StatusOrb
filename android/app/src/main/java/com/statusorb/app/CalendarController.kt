@@ -102,7 +102,7 @@ object CalendarController {
             it.copy(
                 initialized = true, signedIn = account != null, account = account?.username.orEmpty(),
                 busy = null, nextChange = null, bookingTitle = null, bookingEnd = null, override = overrideStatus != null,
-                info = if (account == null) "Sign in to sync your availability." else "Start the bridge to sync your calendar.",
+                info = if (account == null) "Sign in to sync your availability." else "Waiting for calendar sync.",
             )
         }
     }
@@ -185,7 +185,7 @@ object CalendarController {
         _status.update {
             it.copy(
                 busy = null, nextChange = null, bookingTitle = null, bookingEnd = null,
-                info = if (it.signedIn) "Start the bridge to sync your calendar." else it.info,
+                info = if (it.signedIn) "Open StatusOrb to resume calendar sync." else it.info,
             )
         }
     }

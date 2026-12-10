@@ -12,6 +12,7 @@
     <string name="app_name">StatusOrb</string>
     <string name="authorize">Authorize Spotify</string>
     <string name="back">Back</string>
+    <string name="bluetooth_needed_for_bridge">Turn on Bluetooth to connect your orb.</string>
     <string name="bluetooth_unavailable">Turn on Bluetooth to choose an orb.</string>
     <string name="border_green">Green</string>
     <string name="border_red">Red</string>
@@ -139,8 +140,6 @@
     <string name="spotify">Spotify</string>
     <string name="spotify_enabled">Spotify enabled</string>
     <string name="spotify_missing">Spotify is not installed on this device.</string>
-    <string name="start_bridge">Start bridge</string>
-    <string name="stop_bridge">Stop bridge</string>
     <string name="version_unknown">Not connected</string>
     <string name="versions">App %1$s\nFirmware %2$s</string>
     <style name="Theme.StatusOrb" parent="Theme.Material3.Dark.NoActionBar">

@@ -216,8 +216,11 @@ class BleLink(
         setState(State.SCANNING)
         val address = context.getSharedPreferences("orb", Context.MODE_PRIVATE).getString("address", null)
             ?: throw IOException("Choose a StatusOrb in the app first")
-        val scanner = adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner
-            ?: throw IOException("Bluetooth is off")
+        val bluetooth = adapter?.takeIf { it.isEnabled } ?: throw IOException("Bluetooth is off")
+        if (bluetooth.bondedDevices.none { it.address == address }) {
+            throw IOException("Choose a paired StatusOrb in the app first")
+        }
+        val scanner = bluetooth.bluetoothLeScanner ?: throw IOException("Bluetooth scanner is unavailable")
         return suspendCancellableCoroutine { cont ->
             val callback = object : ScanCallback() {
                 override fun onScanResult(callbackType: Int, result: ScanResult) {

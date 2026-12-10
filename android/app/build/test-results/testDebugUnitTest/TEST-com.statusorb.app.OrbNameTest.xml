@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.statusorb.app.OrbNameTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-10T13:57:11.986Z" hostname="DT2021" time="0.003">
+  <properties/>
+  <testcase name="clientLabelRespectsUtf8BoundariesAndFallsBack" classname="com.statusorb.app.OrbNameTest" time="0.001"/>
+  <testcase name="rejectsOversizeAndUnsupportedCharacters" classname="com.statusorb.app.OrbNameTest" time="0.001"/>
+  <testcase name="cyclesFacesAndSkipsDisabledPomodoro" classname="com.statusorb.app.OrbNameTest" time="0.0"/>
+  <testcase name="parsesVisualizerFacesAndRejectsUnknownNames" classname="com.statusorb.app.OrbNameTest" time="0.001"/>
+  <testcase name="acceptsEmptyAndNamesWithinByteLimit" classname="com.statusorb.app.OrbNameTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

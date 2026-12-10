@@ -86,12 +86,15 @@ data class FirmwareRelease(
     }
 }
 
-class FirmwareRepository(private val publicKey: ByteArray) {
+class FirmwareRepository(
+    private val publicKey: ByteArray,
+    private val fetchOverride: ((String, Int) -> ByteArray)? = null,
+) {
     data class Download(val release: FirmwareRelease, val url: String)
 
     fun latest(): Download {
         val parsed = JsonParser.parseString(get(
-            "https://api.github.com/repos/neesel/skenmini/releases/latest", 256 * 1024,
+            "https://api.github.com/repos/neesel/StatusOrb/releases/tags/StatusOrb-mini", 256 * 1024,
         ).toString(Charsets.UTF_8))
         require(parsed.isJsonObject) { "Invalid GitHub release response" }
         val json = parsed.asJsonObject
@@ -101,6 +104,7 @@ class FirmwareRepository(private val publicKey: ByteArray) {
             "Invalid GitHub release fields"
         }
         require(!json.get("draft").asBoolean && !json.get("prerelease").asBoolean) { "Not a stable release" }
+        require(json.get("tag_name").asString == "StatusOrb-mini") { "Unexpected release tag" }
         val assets = json.getAsJsonArray("assets").map { it.asJsonObject }
         fun asset(name: String): String {
             val matches = assets.filter { it.has("name") && it.get("name").isJsonPrimitive && it.get("name").asString == name }
@@ -109,13 +113,12 @@ class FirmwareRepository(private val publicKey: ByteArray) {
                 "Release asset is missing its download URL"
             }
             val url = matches.single().get("browser_download_url").asString
-            require(url.startsWith("https://github.com/neesel/skenmini/releases/download/")) {
+            require(url == "https://github.com/neesel/StatusOrb/releases/download/StatusOrb-mini/$name") {
                 "Unexpected release download location"
             }
             return url
         }
         val release = FirmwareRelease.verify(get(asset("firmware.json"), 8192), get(asset("firmware.sig"), 1024), publicKey)
-        require(json.get("tag_name").asString == "v${release.version}") { "Release tag does not match signed version" }
         return Download(release, asset(release.asset))
     }
 
@@ -123,6 +126,7 @@ class FirmwareRepository(private val publicKey: ByteArray) {
         get(value.url, value.release.size).also { value.release.verifyImage(it) }
 
     private fun get(address: String, limit: Int): ByteArray {
+        fetchOverride?.let { return it(address, limit) }
         var uri = URI.create(address)
         repeat(6) {
             val host = uri.host.orEmpty()

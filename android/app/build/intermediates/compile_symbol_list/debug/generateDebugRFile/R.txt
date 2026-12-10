@@ -72,7 +72,6 @@ int id setup_pomo 0x0
 int id setup_status 0x0
 int id setup_title 0x0
 int id short_duration 0x0
-int id toggle 0x0
 int id track 0x0
 int layout activity_main 0x0
 int mipmap ic_launcher 0x0
@@ -81,6 +80,7 @@ int raw msal_config 0x0
 int string app_name 0x0
 int string authorize 0x0
 int string back 0x0
+int string bluetooth_needed_for_bridge 0x0
 int string bluetooth_unavailable 0x0
 int string border_green 0x0
 int string border_red 0x0
@@ -208,8 +208,6 @@ int string short_minutes 0x0
 int string spotify 0x0
 int string spotify_enabled 0x0
 int string spotify_missing 0x0
-int string start_bridge 0x0
-int string stop_bridge 0x0
 int string version_unknown 0x0
 int string versions 0x0
 int style Theme_StatusOrb 0x0

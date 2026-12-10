@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.statusorb.app.FirmwareReleaseTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-10T13:57:06.234Z" hostname="DT2021" time="5.75">
+  <properties/>
+  <testcase name="changed and truncated firmware are rejected" classname="com.statusorb.app.FirmwareReleaseTest" time="0.753"/>
+  <testcase name="trusted release verifies bytes and enforces matching app and newer firmware" classname="com.statusorb.app.FirmwareReleaseTest" time="1.107"/>
+  <testcase name="modified manifest and untrusted key are rejected" classname="com.statusorb.app.FirmwareReleaseTest" time="0.967"/>
+  <testcase name="signed incompatible or malformed metadata is rejected" classname="com.statusorb.app.FirmwareReleaseTest" time="0.356"/>
+  <testcase name="assets must belong to the exact repository and tag" classname="com.statusorb.app.FirmwareReleaseTest" time="0.42"/>
+  <testcase name="different tag or unstable release is rejected" classname="com.statusorb.app.FirmwareReleaseTest" time="1.752"/>
+  <testcase name="fixed tagged release uses signed version and downloads verified image" classname="com.statusorb.app.FirmwareReleaseTest" time="0.395"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

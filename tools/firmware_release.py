@@ -83,7 +83,7 @@ def bundle(path, output):
     (output / "firmware.sig").write_bytes(key.sign(manifest, padding.PKCS1v15(), hashes.SHA256()))
     shutil.copyfile(build / "bootloader/bootloader.bin", output / "bootloader.bin")
     shutil.copyfile(build / "partition_table/partition-table.bin", output / "partition-table.bin")
-    print(f"Release v{version}: upload {name}, firmware.json and firmware.sig.")
+    print(f"StatusOrb-mini release {version}: upload {name}, firmware.json and firmware.sig.")
     print("The bootloader and partition table are for the initial USB installation only.")
 
 def verify(output):

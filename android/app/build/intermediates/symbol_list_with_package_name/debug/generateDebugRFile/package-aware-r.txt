@@ -73,7 +73,6 @@ id setup_pomo
 id setup_status
 id setup_title
 id short_duration
-id toggle
 id track
 layout activity_main
 mipmap ic_launcher
@@ -82,6 +81,7 @@ raw msal_config
 string app_name
 string authorize
 string back
+string bluetooth_needed_for_bridge
 string bluetooth_unavailable
 string border_green
 string border_red
@@ -209,8 +209,6 @@ string short_minutes
 string spotify
 string spotify_enabled
 string spotify_missing
-string start_bridge
-string stop_bridge
 string version_unknown
 string versions
 style Theme_StatusOrb

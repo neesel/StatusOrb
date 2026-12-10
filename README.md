@@ -161,7 +161,9 @@ see the browser setup below for the account types and permissions. This is a pub
    the Spotify app shows the consent screen for the `app-remote-control` scope, and no browser is involved.
 4. Choose whether to enable Pomodoro, then finish the guide. Completion is remembered; the guide
    disappears and can be re-run through the settings cog in the top-right corner.
-5. The foreground bridge service:
+5. The foreground bridge service starts automatically when the app opens, once required Bluetooth
+   permissions are granted. It can continue in the foreground while the app is in the background,
+   subject to Android's service and notification settings, and:
    - connects to Spotify through App Remote and follows the player state;
    - scans for the StatusOrb service UUID, connects, and reconnects automatically;
    - sends the track metadata and position, plus the cover. The cover is centre-cropped to 466×466 and sent as a baseline JPEG of about 40–70 KB.
@@ -169,8 +171,8 @@ see the browser setup below for the account types and permissions. This is a pub
 6. In Settings, enable **Calendar controls colour**.
    While the bridge is running it refreshes the default calendar every minute: busy and out-of-office events
    are red, other events are green. A manual colour change on the phone or orb overrides automatic control
-   until the next availability change; **Resume auto** clears it. Stop the bridge to stop calendar syncing,
-   or use Settings to sign out. If the browser and Android automatic modes both run, they can
+   until the next availability change; **Resume auto** clears it. Use Settings to sign out to stop
+   calendar syncing. If the browser and Android automatic modes both run, they can
    both send colour changes to the orb.
 
 The main screen shows the cover and track above a round button that mirrors and switches the display
@@ -374,7 +376,8 @@ Existing devices need the one-time USB installation above. An orb already runnin
 reinstall 1.1.7 over OTA; subsequent releases use higher versions, for example 1.1.8.
 No browser updater, Wi-Fi provisioning, hardware Secure Boot, or irreversible eFuse changes are used.
 
-In Android **Settings → Orb firmware**, check public stable GitHub Releases in `neesel/skenmini`
+In Android **Settings → Orb firmware**, check the public stable
+[`StatusOrb-mini` release](https://github.com/neesel/StatusOrb/releases/tag/StatusOrb-mini)
 and explicitly confirm installation. The app also checks once when an OTA-capable orb first reports
 its capabilities during a bridge-service session. Checks do not install anything automatically.
 Android and firmware versions must match for an offered installation; otherwise install the matching
@@ -387,8 +390,8 @@ controls. APK installation itself is not automated.
   It verifies the signature over the exact manifest bytes before using its hardware/version/hash
   fields, then verifies the complete firmware download against the signed SHA-256 hash and size,
   ESP32-S3 image header, and embedded project/version.
-- GitHub release tags must be `v<version>` and match the signed manifest. Draft/prerelease releases
-  are not accepted. HTTPS downloads are limited to GitHub and its asset hosts, with bounded sizes.
+- The GitHub release tag must be `StatusOrb-mini`; the verified manifest supplies the firmware version.
+  Draft/prerelease releases are not accepted. HTTPS downloads are limited to GitHub and its asset hosts, with bounded sizes.
   The app remembers the highest verified release to detect a stale release listing.
 - The orb independently uses ESP-IDF RSA-3072/PSS signed-update verification. It trusts the signing
   key of its initially USB-installed, signed application, not a key supplied by the phone. A modified
@@ -655,8 +658,10 @@ on a device you can physically recover. Keep power connected. The helper is inte
 #### 5. Publish and install later OTA releases
 
 1. Build, sign and verify a higher-version firmware bundle and the **matching-version** Android app.
-2. Publish a **stable** GitHub Release in `neesel/skenmini`, tagged `v1.1.8` for version `1.1.8`, for
-   example. Attach exactly the matching `statusorb-1.1.8.bin`, `firmware.json`, and `firmware.sig`.
+2. Publish or update the **stable** `StatusOrb-mini` tagged release in `neesel/StatusOrb`.
+   Attach exactly the matching `statusorb-1.1.8.bin`, `firmware.json`, and `firmware.sig` for version
+   1.1.8, for example. Replace the old manifest and signature when publishing a newer version and
+   remove obsolete firmware assets; the manifest's signed version is authoritative.
    Do not upload the firmware private key; bootloader and partition files are not OTA assets.
 3. Install the matching Android app, connect the orb, then use **Settings → Orb firmware → Check
    for firmware updates → Install signed firmware**. Confirm and keep the orb powered and the phone

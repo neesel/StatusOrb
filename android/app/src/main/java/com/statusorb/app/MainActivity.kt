@@ -48,7 +48,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var cover: ImageView
     private lateinit var track: TextView
     private lateinit var border: MaterialButton
-    private lateinit var toggle: MaterialButton
     private lateinit var pulseSwitch: MaterialSwitch
     private lateinit var flipSwitch: MaterialSwitch
     private lateinit var minus: MaterialButton
@@ -121,7 +120,6 @@ class MainActivity : AppCompatActivity() {
         cover = findViewById(R.id.cover)
         track = findViewById(R.id.track)
         border = findViewById(R.id.border)
-        toggle = findViewById(R.id.toggle)
         pulseSwitch = findViewById(R.id.pulse_switch)
         flipSwitch = findViewById(R.id.flip_switch)
         minus = findViewById(R.id.minus)
@@ -246,12 +244,6 @@ class MainActivity : AppCompatActivity() {
             CalendarController.setShowBooking((it as MaterialSwitch).isChecked)
         }
         findViewById<MaterialButton>(R.id.calendar_resume).setOnClickListener { CalendarController.resume() }
-        toggle.setOnClickListener {
-            if (BridgeService.status.value.running) BridgeService.stop(this) else {
-                selectingOrb = false
-                requestPermissionsAndStart()
-            }
-        }
         border.setOnClickListener {
             val next = if (BridgeService.status.value.border == "green") "red" else "green"
             BridgeService.setBorder(this, next)
@@ -282,6 +274,7 @@ class MainActivity : AppCompatActivity() {
         }
         pomoReset.setOnClickListener { BridgeService.pomo(this, "reset") }
         showPage(page)
+        if (!BridgeService.status.value.running) requestPermissionsAndStart()
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -401,8 +394,6 @@ class MainActivity : AppCompatActivity() {
         if (!orbName.hasFocus() && s.orbName != null && orbName.text.toString() != s.orbName) {
             orbName.setText(s.orbName)
         }
-        toggle.setText(if (s.running) R.string.stop_bridge else R.string.start_bridge)
-        toggle.isEnabled = !s.updateBusy
         findViewById<MaterialButton>(R.id.choose_orb).isEnabled = !s.updateBusy
         track.text = s.track.ifEmpty { "—" }
         if (s.cover != null) cover.setImageBitmap(s.cover) else cover.setImageDrawable(null)
@@ -644,7 +635,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun startBridge() {
         if (!requiredPermissions().all(::isGranted)) return
+        BridgeService.start(this)
         val adapter = getSystemService(BluetoothManager::class.java)?.adapter
+        if (!selectingOrb) {
+            if (adapter?.isEnabled != true) {
+                Toast.makeText(this, R.string.bluetooth_needed_for_bridge, Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         if (adapter == null) {
             Toast.makeText(this, R.string.bluetooth_unavailable, Toast.LENGTH_LONG).show()
             return
@@ -653,18 +651,9 @@ class MainActivity : AppCompatActivity() {
             enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
             return
         }
-        val saved = getSharedPreferences("orb", MODE_PRIVATE).getString("address", null)
-        if (selectingOrb || saved == null || !isBonded(adapter, saved)) {
-            selectingOrb = false
-            bluetoothSettingsLauncher.launch(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-            return
-        }
-        BridgeService.start(this)
+        selectingOrb = false
+        bluetoothSettingsLauncher.launch(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
     }
-
-    @SuppressLint("MissingPermission")
-    private fun isBonded(adapter: BluetoothAdapter, address: String): Boolean =
-        adapter.bondedDevices.any { it.address == address }
 
     @SuppressLint("MissingPermission")
     private fun selectPairedOrb() {
