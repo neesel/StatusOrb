@@ -53,10 +53,16 @@ esp_err_t cover_decode(const uint8_t *jpeg, size_t len, uint16_t *out)
         .flags.swap_color_bytes = 0,
     };
     esp_jpeg_image_output_t info;
-    esp_err_t err = esp_jpeg_get_image_info(&cfg, &info);
-    if (err != ESP_OK) {
-        ESP_LOGW(TAG, "not a decodable JPEG (%s)", esp_err_to_name(err));
-        return err;
+    esp_err_t err;
+    for (cfg.out_scale = JPEG_IMAGE_SCALE_0; cfg.out_scale <= JPEG_IMAGE_SCALE_1_8; cfg.out_scale++) {
+        err = esp_jpeg_get_image_info(&cfg, &info);
+        if (err != ESP_OK) {
+            ESP_LOGW(TAG, "not a decodable JPEG (%s)", esp_err_to_name(err));
+            return err;
+        }
+        if (info.width <= N && info.height <= N) {
+            break;
+        }
     }
     if (info.width > N || info.height > N) {
         ESP_LOGW(TAG, "cover %ux%u larger than %dx%d", info.width, info.height, N, N);
